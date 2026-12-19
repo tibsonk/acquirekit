@@ -139,7 +139,13 @@ The CLI in Part 2 needs no deployment. To run the AgentCore agent and the Lambda
 parent account, use AWS CloudShell: a browser tab, nothing installed on your computer, no Docker.
 
 1. Sign in to the **parent** account in the Region you want and open CloudShell.
-2. Run:
+2. CloudShell's default `python3` is 3.9, and AcquireKit needs 3.11 or newer. Install 3.12 first:
+
+```bash
+sudo dnf install -y python3.12
+```
+
+3. Run:
 
 ```bash
 git clone https://github.com/<OWNER>/acquirekit.git && cd acquirekit
@@ -147,6 +153,10 @@ export ACQUIREKIT_ACQUIRED_ACCOUNT_IDS=222222222222
 deploy/scripts/deploy_cloudshell.sh --check   # checks Python, Node.js, disk, credentials; changes nothing
 deploy/scripts/deploy_cloudshell.sh           # venv, pip install, CDK bootstrap if needed, deploy
 ```
+
+CloudShell keeps 1 GB in your home folder and the script needs about 850 MB free. If the check
+reports too little space, add `--clean` (it deletes `deploy/cdk/cdk.out`, `deploy/cdk/.agent-package`
+and the pip cache; the next deploy rebuilds them).
 
 The agent is built as a zip with pip (arm64 wheels) and uploaded by CDK. The script prints a plain
 error if something is missing. On your own machine the same deploy is `deploy/scripts/deploy_agent.sh`

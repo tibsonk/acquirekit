@@ -52,6 +52,7 @@ def test_cloudshell_help_needs_nothing() -> None:
     result = run(CLOUDSHELL, "--help")
     assert result.returncode == 0
     assert "CloudShell" in result.stdout
+    assert "--clean" in result.stdout
 
 
 def test_cloudshell_rejects_an_unknown_option() -> None:

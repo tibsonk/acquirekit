@@ -13,6 +13,8 @@
 # Options:
 #   --check     check the prerequisites and stop (changes nothing)
 #   --offline   skip the checks that call AWS (a dry run without credentials; use with --check)
+#   --clean     delete build output first (deploy/cdk/cdk.out, deploy/cdk/.agent-package and the
+#               pip cache) to free space; it is rebuilt on the next deploy
 #   --yes       pass --require-approval never to cdk deploy (no IAM change prompt)
 #   -h, --help  show this text
 #
@@ -23,7 +25,11 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VENV="${ACQUIREKIT_VENV:-$HOME/.acquirekit-venv}"
-MIN_FREE_MB=800
+# Measured sizes (MB): virtual environment with aws-cdk-lib ~450, cdk.out ~200, agent zip
+# cache ~60, npx and pip caches ~100. CloudShell keeps 1 GB in $HOME, so run with --clean
+# when the check fails.
+MIN_FREE_MB=850
+CLEAN=0
 CHECK_ONLY=0
 OFFLINE=0
 EXTRA=()
@@ -41,6 +47,7 @@ for arg in "$@"; do
   case "$arg" in
     --check) CHECK_ONLY=1 ;;
     --offline) OFFLINE=1 ;;
+    --clean) CLEAN=1 ;;
     --yes) EXTRA+=(--require-approval never) ;;
     -h | --help)
       usage
@@ -49,6 +56,11 @@ for arg in "$@"; do
     *) die "unknown option: $arg (try --help)" ;;
   esac
 done
+
+if [ "$CLEAN" -eq 1 ]; then
+  rm -rf "$ROOT/deploy/cdk/cdk.out" "$ROOT/deploy/cdk/.agent-package" "$HOME/.cache/pip"
+  echo "ok: removed cdk.out, .agent-package and the pip cache"
+fi
 
 # --- Python 3.11 or newer ----------------------------------------------------------------
 PYTHON_BIN=""
@@ -79,7 +91,7 @@ if [ ! -f "$ROOT/pyproject.toml" ] || [ ! -f "$ROOT/deploy/cdk/app.py" ]; then
 fi
 FREE_MB="$(df -Pm "$HOME" | awk 'NR==2 {print $4}')"
 if [ "${FREE_MB:-0}" -lt "$MIN_FREE_MB" ]; then
-  die "only ${FREE_MB:-0} MB free in $HOME; $MIN_FREE_MB MB needed. In CloudShell: remove old virtual environments and ~/.npm, or use Actions > Delete AWS CloudShell home directory"
+  die "only ${FREE_MB:-0} MB free in $HOME; $MIN_FREE_MB MB needed. Run again with --clean, or remove old virtual environments and ~/.npm, or use Actions > Delete AWS CloudShell home directory"
 fi
 echo "ok: ${FREE_MB} MB free in $HOME"
 
@@ -123,7 +135,7 @@ echo "Installing AcquireKit into $VENV ..."
 # shellcheck disable=SC1091
 source "$VENV/bin/activate"
 python -m pip install --quiet --upgrade pip
-python -m pip install --quiet -e "${ROOT}[deploy]"
+python -m pip install --quiet --no-cache-dir -e "${ROOT}[deploy]"
 
 if [ "$BOOTSTRAPPED" != "yes" ]; then
   echo "Bootstrapping CDK in aws://$ACQUIREKIT_PARENT_ACCOUNT_ID/$ACQUIREKIT_REGION ..."
