@@ -6,7 +6,7 @@ Module 4 (Merge Plan Generation) is a Phase 2 deliverable for AcquireKit. It syn
 
 Module 4 is **strictly read-only**: it never modifies any AWS resource. Its only external call is `bedrock:InvokeModel` to generate the integration plan via Claude.
 
-The module follows the established AcquireKit pattern: **schema → components → orchestrator → renderer → CLI**. It is dual-invocable as a Bedrock AgentCore action group and as a standalone CLI (`python -m src.agent.tools.merge_plan`).
+The module follows the established AcquireKit pattern: **schema → components → orchestrator → renderer → CLI**. It is dual-invocable as an AgentCore Gateway Lambda target and as a standalone CLI (`python -m src.agent.tools.merge_plan`).
 
 ---
 

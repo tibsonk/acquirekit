@@ -2420,8 +2420,8 @@ def test_inventory_account_id_matches_arn_and_get_caller_identity(
 # ===========================================================================
 # Section: Entry-point unit tests (task 11.3)
 #
-# Module 1 is dual-invocable per Requirement 9.1 / 9.3 — a Bedrock AgentCore
-# action group hits ``lambda_handler`` and an operator running locally hits
+# Module 1 is dual-invocable per Requirement 9.1 / 9.3 — an AgentCore Gateway
+# Lambda target hits ``lambda_handler`` and an operator running locally hits
 # ``python -m src.agent.tools.discovery`` (which routes through
 # :func:`cli_main`). Both entry points must build the same
 # :class:`DiscoveryRequest`, drive the same :class:`DiscoveryScanner`, and
@@ -2429,8 +2429,8 @@ def test_inventory_account_id_matches_arn_and_get_caller_identity(
 #
 # This section pins three claims at the entry-point boundary:
 #
-#   (a) ``lambda_handler`` returns the AgentCore action-group response
-#       shape (Requirement 9.5) with the six expected body fields, and
+#   (a) ``lambda_handler`` returns the scan summary
+#       dict (Requirement 9.5) with the six expected body fields, and
 #       the artefacts referenced by ``json_path`` / ``markdown_path``
 #       are written to disk.
 #   (b) ``cli_main`` exits 0 and prints ``json_path`` to stdout
@@ -2576,7 +2576,7 @@ def test_lambda_handler_happy_path_returns_agentcore_response_shape(
     """``lambda_handler`` returns the scan summary and writes artefacts.
 
     The AgentCore Gateway passes the returned object on as the tool result, so
-    the handler returns the summary dict itself, not an action-group envelope.
+    the handler returns the summary dict itself, not a wrapper envelope.
 
     The result must contain six fields (Requirement 9.5):
     ``account_id``, ``total_resources``, ``regions_scanned``,

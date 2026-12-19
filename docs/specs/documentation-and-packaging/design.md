@@ -255,7 +255,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Parent Account
-        AgentRole[AcquireKitAgentExecutionRole]
+        AgentRole[AcquireKitDiscoveryRole]
         Bedrock[Amazon Bedrock - Claude]
     end
 

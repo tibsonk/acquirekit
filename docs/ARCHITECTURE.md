@@ -4,6 +4,10 @@
 
 AcquireKit is an AI-powered M&A cloud integration assessment tool built on AWS. It performs read-only scans of acquired AWS environments and produces integration planning deliverables.
 
+The agent runs on Amazon Bedrock AgentCore Runtime and calls five Lambda tools through an AgentCore Gateway. See [AgentCore design](architecture/agentcore.md).
+
+![Overall system](images/acquirekit-overall.svg)
+
 ![High-level architecture](images/high-level-architecture.svg)
 
 > Source: [`architecture/src/high_level_architecture.py`](architecture/src/high_level_architecture.py)
@@ -11,7 +15,7 @@ AcquireKit is an AI-powered M&A cloud integration assessment tool built on AWS. 
 ## Cross-Account Access Pattern
 
 1. Customer deploys `AcquireKitReadOnlyRole` via CloudFormation in their acquired account
-2. Parent-account agent execution role assumes that role with ExternalId
+2. The parent-account `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole` (the Lambda execution roles of those two tools) assume that role with ExternalId. The agent itself cannot.
 3. STS sessions limited to 1 hour; refreshed as needed
 4. All API calls are read-only — explicit Deny on mutating actions
 
@@ -22,8 +26,8 @@ AcquireKit is an AI-powered M&A cloud integration assessment tool built on AWS. 
 ### Trust Chain
 
 1. **Customer deploys** the CloudFormation template → creates `AcquireKitReadOnlyRole`
-2. **Bedrock** is trusted by `AgentExecutionRole` via service principal
-3. **AgentExecutionRole** calls `sts:AssumeRole` with required ExternalId
+2. **Lambda** is trusted by `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole` via service principal
+3. These roles call `sts:AssumeRole` with the required ExternalId, read from Secrets Manager by account alias. The AgentCore Runtime and Gateway roles have no `sts:AssumeRole`
 4. **ReadOnlyRole** grants access via SecurityAudit + ViewOnlyAccess policies
 5. **Explicit Deny** inline policy blocks all create/update/delete/put operations
 

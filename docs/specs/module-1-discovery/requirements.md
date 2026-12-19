@@ -4,7 +4,7 @@
 
 Module 1 (Discovery) is the foundation of AcquireKit's Phase 1 MVP. It performs a strictly read-only inventory scan of an acquired AWS account through a customer-deployed cross-account IAM role, enumerates resources across every enabled region, and emits a single typed `EnvironmentInventory` artifact in two formats: a JSON document (the machine contract consumed by Modules 2, 3, and 4) and a Jinja2-rendered Markdown report (the human deliverable for the operator and the customer).
 
-The module is dual-invocable: it runs as a Bedrock AgentCore action group backed by an AWS Lambda function (`lambda_handler`) and as a standalone CLI (`python -m src.agent.tools.discovery`). Both entry points share the same `DiscoveryScanner` core.
+The module is dual-invocable: it runs as an AgentCore Gateway Lambda target (`lambda_handler`) and as a standalone CLI (`python -m src.agent.tools.discovery`). Both entry points share the same `DiscoveryScanner` core.
 
 The module is defensive by construction. Per-resource failures (permission denials, throttling, regional unavailability, malformed responses) are captured as `PartialDataWarning` entries and the scan continues. The only fatal errors are an inability to assume the cross-account role, an inability to enumerate enabled regions, and an inability to write the output files.
 
@@ -13,7 +13,7 @@ This document defines the requirements that the implementation in `src/agent/too
 ## Glossary
 
 - **Acquired Account**: The AWS account belonging to the company being acquired. Module 1 reads from this account through a cross-account role. It is the target of every `Describe*`, `Get*`, `List*`, `Search`, and `Lookup*` API call.
-- **Parent Account**: The AWS account in which AcquireKit's Bedrock AgentCore agent and Lambda functions run. Holds the agent execution role that performs `sts:AssumeRole`.
+- **Parent Account**: The AWS account in which AcquireKit's AgentCore Runtime, Gateway and Lambda functions run. The Discovery and Tracker Lambda roles perform `sts:AssumeRole`.
 - **AcquireKitReadOnlyRole**: The IAM role deployed by the customer in the Acquired Account via CloudFormation. Trust policy requires the Parent Account principal and an `ExternalId`. Permissions are `SecurityAudit` + `ViewOnlyAccess` managed policies plus an explicit `Deny` on mutating actions.
 - **ExternalId**: The shared secret string passed in `sts:AssumeRole` to satisfy the trust policy of `AcquireKitReadOnlyRole`. It is the confused-deputy mitigation specified by the trust policy.
 - **DiscoveryRequest**: The Pydantic-validated input to a scan. Fields: `target_account_id`, `role_arn`, `external_id`, `regions` (optional), `output_dir`, `include_cost_data`, `cost_lookback_months`.
@@ -32,7 +32,7 @@ This document defines the requirements that the implementation in `src/agent/too
 - **CrossAccountReference**: A Pydantic model recording a single foreign-account principal found in either an S3 bucket policy or an IAM role trust policy.
 - **PartialDataWarning**: A Pydantic model recording one collector or per-resource failure with `service`, `region`, optional `resource_id`, optional `error_code`, and `message`.
 - **Read-Only Verb Set**: The set of AWS API verb prefixes that Module 1 is permitted to invoke: `Describe*`, `Get*`, `List*`, `Search`, `Lookup*`, plus `sts:AssumeRole` and `sts:GetCallerIdentity`.
-- **Bedrock AgentCore**: The Amazon managed agent harness that hosts the AcquireKit agent. Invokes Module 1 via a Lambda-backed action group named `DiscoveryTools` with function `run_discovery`.
+- **Amazon Bedrock AgentCore**: The managed agent platform that hosts the AcquireKit agent (Runtime) and exposes its tools (Gateway). The agent invokes Module 1 through the Gateway target `discovery` with tool `run_discovery`.
 - **CLI**: The standalone command-line entry point invoked as `python -m src.agent.tools.discovery`.
 
 ## Requirements
@@ -151,17 +151,17 @@ This document defines the requirements that the implementation in `src/agent/too
 9. WHERE `EnvironmentInventory.warnings` is non-empty, THE rendered Markdown SHALL include a "Partial Data Warnings" section listing every warning with its service, region, and message.
 10. IF the Markdown file cannot be written to `DiscoveryRequest.output_dir`, THEN THE DiscoveryScanner SHALL raise `OutputWriteError` (per Requirement 7.6).
 
-### Requirement 9: Support Dual Invocation as Bedrock AgentCore Action Group and Standalone CLI
+### Requirement 9: Support Dual Invocation as an AgentCore Gateway Lambda Target and Standalone CLI
 
-**User Story:** As the Bedrock AgentCore agent and as an operator running the tool locally, I want to invoke the same discovery scanner through two entry points — a Lambda-backed action group and a Python CLI — so that the agent and an operator can both produce identical inventories.
+**User Story:** As the AgentCore agent and as an operator running the tool locally, I want to invoke the same discovery scanner through two entry points — a Gateway Lambda target and a Python CLI — so that the agent and an operator can both produce identical inventories.
 
 #### Acceptance Criteria
 
-1. THE Module SHALL expose a Lambda entry point named `lambda_handler` in `src/agent/tools/discovery.py` that the Bedrock AgentCore action group `DiscoveryTools` invokes via the function name `run_discovery`.
-2. WHEN `lambda_handler` is invoked, THE handler SHALL parse `event["parameters"]` into a `DiscoveryRequest` containing `target_account_id`, `role_arn`, `external_id`, optional `regions`, and `output_dir` defaulting to `/tmp/outputs`.
+1. THE Module SHALL expose a Lambda entry point named `lambda_handler` in `src/agent/tools/discovery.py` that the AgentCore Gateway target `discovery` invokes as the tool `run_discovery`.
+2. WHEN `lambda_handler` is invoked, THE handler SHALL parse the flat event (the tool arguments) into a `DiscoveryRequest` containing `target_account_id`, `role_arn`, an `external_id` read from Secrets Manager by `account_alias`, optional `regions`, and `output_dir` defaulting to `/tmp/outputs`.
 3. THE Module SHALL expose a CLI entry point invokable as `python -m src.agent.tools.discovery` accepting the arguments `--target-account`, `--role-arn`, `--external-id`, optional `--regions`, `--output-dir` defaulting to `./outputs`, and `--no-cost`.
 4. THE Lambda handler and the CLI entry point SHALL both build a `DiscoveryRequest`, instantiate a `DiscoveryScanner`, and call `DiscoveryScanner.run` with that request.
-5. WHEN `lambda_handler` returns, THE return value SHALL be a dict shaped per the AgentCore action-group response contract containing `account_id`, `total_resources`, `regions_scanned`, `warning_count`, `json_path`, and `markdown_path`.
+5. WHEN `lambda_handler` returns, THE return value SHALL be a JSON-serialisable dict (the Gateway passes it on as the tool result) containing `account_id`, `total_resources`, `regions_scanned`, `warning_count`, `json_path`, and `markdown_path`.
 6. WHEN the CLI entry point completes successfully, THE CLI SHALL print the `json_path`, the `markdown_path`, the resource count, and the warning count to standard output, and SHALL exit with status code 0.
 
 ### Requirement 10: Maintain Account-ID Consistency End-to-End
@@ -188,13 +188,13 @@ This document defines the requirements that the implementation in `src/agent/too
 4. THE Module's structured logger SHALL NOT emit the values of `external_id`, `aws_session_token`, or `aws_secret_access_key` at level INFO or above.
 5. WHERE the structured logger is configured at level DEBUG, THE Module SHALL still redact `external_id`, `aws_session_token`, and `aws_secret_access_key` from log records.
 
-### Requirement 12: Operate Within the AgentCore Lambda Execution Envelope
+### Requirement 12: Operate Within the Lambda Execution Envelope
 
-**User Story:** As the platform engineer deploying AcquireKit, I want Module 1 to fit within the Lambda timeout and memory limits used for Bedrock AgentCore action groups, so that the agent can complete a discovery without hitting infrastructure limits during the MVP.
+**User Story:** As the platform engineer deploying AcquireKit, I want Module 1 to fit within the Lambda timeout and memory limits used for AgentCore Gateway Lambda targets, so that the agent can complete a discovery without hitting infrastructure limits during the MVP.
 
 #### Acceptance Criteria
 
-1. THE Lambda function backing the action group SHALL be configured with timeout 900 seconds and memory 1024 MB.
+1. THE Lambda function backing the Gateway target SHALL be configured with timeout 900 seconds and memory 1024 MB.
 2. THE DiscoveryScanner SHALL execute regional collectors sequentially in the MVP and SHALL NOT introduce concurrent execution that would change the API call rate profile.
 3. WHERE the input payload sets `include_cost_data=true`, THE CostExplorerCollector SHALL issue exactly one `ce.get_cost_and_usage` call covering the full lookback window.
 4. WHEN the Lambda execution completes, THE LambdaHandler SHALL write the JSON and Markdown artifacts under `/tmp/outputs` so they remain within the writable Lambda filesystem.

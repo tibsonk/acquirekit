@@ -159,7 +159,7 @@ Configure these before running any module:
 ```bash
 export ACQUIREKIT_REGION=us-east-1
 export ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
-export ACQUIREKIT_AGENT_ROLE_ARN=arn:aws:iam::<id>:role/AcquireKitAgentExecutionRole
+export ACQUIREKIT_AGENT_RUNTIME_ARN=arn:aws:bedrock-agentcore:<region>:<id>:runtime/<name>  # only for `acquirekit agent invoke`
 export ACQUIREKIT_BASELINE_PATH=./src/baselines/
 export ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
@@ -168,7 +168,8 @@ export ACQUIREKIT_OUTPUT_PATH=./outputs/
 |----------|-------------|
 | `ACQUIREKIT_REGION` | AWS region for Bedrock calls. Required for Modules 2 and 4. It picks the inference profile (see below). There is no default. `AWS_REGION` and `AWS_DEFAULT_REGION` are used as fallbacks |
 | `ACQUIREKIT_PARENT_ACCOUNT_ID` | The parent (operator) account where AcquireKit runs |
-| `ACQUIREKIT_AGENT_ROLE_ARN` | ARN of the agent execution role in the parent account |
+| `ACQUIREKIT_AGENT_RUNTIME_ARN` | ARN of the deployed AgentCore Runtime (the `AgentRuntimeArn` stack output). Used by `acquirekit agent invoke` |
+| `ACQUIREKIT_GATEWAY_URL` | Runtime container only. URL of the AgentCore Gateway. The CDK stack sets it |
 | `ACQUIREKIT_MODEL_ID` | Optional. Overrides the model or inference profile ID used by Modules 2 and 4 |
 | `ACQUIREKIT_MAX_TOKENS` | Optional. Output token cap per Bedrock call (default 8192 for Module 4, 4096 for Module 2) |
 | `ACQUIREKIT_GUARDRAIL_ID`, `ACQUIREKIT_GUARDRAIL_VERSION` | Optional. Apply a Bedrock Guardrail to every model call. The version defaults to `DRAFT`; use a numbered version in production |
@@ -197,6 +198,10 @@ Data residency: a `us.`, `eu.`, `au.` or `jp.` profile keeps requests inside tha
 ### Prompt injection
 
 Resource names, tags and policy text from the scanned account go into the Claude prompt. AcquireKit wraps that text in `<untrusted_data>` tags and tells the model to treat it as data. For stronger protection, create a Bedrock Guardrail with the prompt-attack filter and set `ACQUIREKIT_GUARDRAIL_ID`.
+
+### Run the agent
+
+`acquirekit agent local` runs the agent flow offline on the bundled sample data (needs no AWS account). After deploying the CDK stacks, `acquirekit agent invoke --prompt "..."` calls the AgentCore Runtime. Install the `agent` extra (`pip install "acquirekit[agent]"`) only to run the agent app itself with `python -m src.agent.runtime.app`. See the [deployment guide](DEPLOYMENT_AGENT_GUIDE.md).
 
 ### ExternalId in the agent
 

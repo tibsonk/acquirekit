@@ -20,6 +20,7 @@ Read next: [docs/project/product.md](docs/project/product.md) (goals and princip
 
 - `src/agent/tools/<module>.py`: one file per module. Modules never import each other. They exchange the Pydantic models in `src/outputs/schemas/`.
 - `src/agent/session.py`: the only place that calls `sts:AssumeRole`.
+- `src/agent/runtime/`: the agent for Amazon Bedrock AgentCore Runtime (Strands). It calls the tools through the AgentCore Gateway and has no AWS access to acquired accounts. `src/agent/lambda_utils.py` adapts the Gateway event for the tool Lambdas. Tool schemas are generated into `src/agent/gateway_tools.json` by `python -m src.agent.tool_schemas`; never add `external_id` or `output_dir` to a tool schema. Design notes: `docs/architecture/agentcore.md`.
 - `src/iam/`: IAM templates (JSON and YAML must stay equal; a test checks this). `deploy/cdk/`: CDK stacks. `deploy/scripts/`: shell helpers.
 - `src/baselines/`, `src/agent/prompts/`, `src/outputs/templates/`, `src/demo_data/`: data files loaded at run time. Resolve them from `Path(__file__)`, never from the working directory. They are listed in `pyproject.toml` package-data.
 - New data type that crosses modules: a Pydantic model in `src/outputs/schemas/`. New report: a Jinja2 template. New Claude prompt: a text file in `src/agent/prompts/`.

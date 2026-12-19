@@ -5,8 +5,11 @@ This diagram shows the cross-account IAM trust relationships that enable Acquire
 ```mermaid
 flowchart TB
     subgraph parent["Parent Account"]
-        AgentRole["AcquireKitAgentExecutionRole"]
-        Bedrock["Amazon Bedrock\n(Claude Sonnet)"]
+        AgentCore["bedrock-agentcore.amazonaws.com"]
+        RuntimeRole["AcquireKitAgentCoreRuntimeRole\n(no sts:AssumeRole)"]
+        GatewayRole["AcquireKitGatewayRole\n(invoke the 5 tool Lambdas)"]
+        LambdaSvc["lambda.amazonaws.com"]
+        ToolRoles["AcquireKitDiscoveryRole\nAcquireKitTrackerRole"]
     end
 
     subgraph acquired["Acquired Account"]
@@ -14,16 +17,20 @@ flowchart TB
         Resources["AWS Resources"]
     end
 
-    Bedrock -- "Trusted by" --> AgentRole
-    AgentRole -- "sts:AssumeRole\n+ ExternalId\n(1-hour session limit)" --> ReadOnly
+    AgentCore -- "Trusted by\n(SourceAccount + SourceArn)" --> RuntimeRole
+    AgentCore -- "Trusted by\n(SourceAccount + SourceArn)" --> GatewayRole
+    LambdaSvc -- "Trusted by" --> ToolRoles
+    ToolRoles -- "sts:AssumeRole\n+ ExternalId\n(1-hour session limit)" --> ReadOnly
     ReadOnly -- "SecurityAudit\n+ ViewOnlyAccess" --> Resources
     ReadOnly -. "Explicit Deny:\niam:Create*, ec2:Run*,\ns3:Put*, rds:Delete*,\nall mutating actions" .-> Resources
 ```
 
+![IAM trust model](../images/iam-trust-model.svg)
+
 ## Trust Chain Summary
 
-1. **Amazon Bedrock** is trusted by `AcquireKitAgentExecutionRole` via the service principal `bedrock.amazonaws.com` in the role's trust policy.
-2. **AgentExecutionRole** assumes `AcquireKitReadOnlyRole` in the acquired account using `sts:AssumeRole` with a required `ExternalId` condition. STS sessions are limited to **1 hour** maximum duration.
+1. **AgentCore** (`bedrock-agentcore.amazonaws.com`) is trusted by `AcquireKitAgentCoreRuntimeRole` and `AcquireKitGatewayRole`. Both trust policies require `aws:SourceAccount`. The Runtime role may call Bedrock (one Claude model and the Guardrail) and the Gateway. The Gateway role may invoke the five tool functions. Neither role has `sts:AssumeRole`.
+2. **Lambda** is trusted by `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole`. Only these two roles assume `AcquireKitReadOnlyRole` in the acquired account, using `sts:AssumeRole` with a required `ExternalId` condition. The ExternalId is read from Secrets Manager by account alias; the model never sees it. STS sessions are limited to **1 hour** maximum duration.
 3. **ReadOnlyRole** grants access to AWS resources through two AWS managed policies:
    - `SecurityAudit` - read access to security configuration
    - `ViewOnlyAccess` - read access to resource metadata

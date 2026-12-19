@@ -6,7 +6,7 @@ Module 1 (Discovery) is the foundation of AcquireKit's Phase 1 MVP. It performs 
 
 The module is **defensive by construction**: any single resource fetch, region, or service that fails (permissions, throttling, regional unavailability) is logged as a `PartialDataWarning` and the scan continues. A scan never aborts because of a single failure — the only fatal errors are the initial AssumeRole and an inability to list enabled regions.
 
-The module is **dual-invocable**: as a Bedrock AgentCore action group (Lambda handler `lambda_handler`) and as a standalone CLI (`python -m src.agent.tools.discovery`). Both entry points share the same core scanner.
+The module is **dual-invocable**: as an AgentCore Gateway Lambda target (handler `lambda_handler`) and as a standalone CLI (`python -m src.agent.tools.discovery`). Both entry points share the same core scanner.
 
 ---
 
@@ -15,10 +15,10 @@ The module is **dual-invocable**: as a Bedrock AgentCore action group (Lambda ha
 ```mermaid
 graph TD
     subgraph Parent["Parent AWS Account"]
-        AC[Bedrock AgentCore Agent]
+        AC[AgentCore Gateway]
         L[Lambda: acquirekit-discovery]
         CLI[CLI: python -m src.agent.tools.discovery]
-        AC -->|action group invoke| L
+        AC -->|tool call| L
         L --> SC[DiscoveryScanner]
         CLI --> SC
         SC --> SM[SessionManager<br/>STS AssumeRole + ExternalId]
@@ -873,61 +873,40 @@ if __name__ == "__main__":
     raise SystemExit(cli_main())
 ```
 
-### As a Bedrock AgentCore action group (Lambda)
+### As an AgentCore Gateway Lambda target
 
 ```python
 # src/agent/tools/discovery.py — Lambda handler
-import json
+from src.agent.lambda_utils import build_response, parse_parameters
 from src.agent.session import SessionManager
-from src.agent.tools.discovery import DiscoveryScanner, DiscoveryRequest
+from src.agent.tools.discovery import DiscoveryScanner, _build_request_from_params
 
 def lambda_handler(event: dict, context) -> dict:
-    """AgentCore action group invocation.
+    """AgentCore Gateway Lambda target for the ``run_discovery`` tool.
 
-    Expected event shape (AgentCore Lambda action group):
+    The event is the flat map of tool arguments from the tool's inputSchema:
         {
-          "actionGroup": "DiscoveryTools",
-          "function": "run_discovery",
-          "parameters": [
-            {"name": "target_account_id", "value": "987654321098"},
-            {"name": "role_arn",           "value": "arn:aws:iam::...:role/AcquireKitReadOnlyRole"},
-            {"name": "external_id",        "value": "..."},
-            ...
-          ]
+          "target_account_id": "987654321098",
+          "role_arn": "arn:aws:iam::...:role/AcquireKitReadOnlyRole",
+          "account_alias": "acquired-co",
+          ...
         }
+    The ExternalId is never an argument: it is read from Secrets Manager by alias.
     """
-    params = {p["name"]: p["value"] for p in event.get("parameters", [])}
-    request = DiscoveryRequest(
-        target_account_id=params["target_account_id"],
-        role_arn=params["role_arn"],
-        external_id=params["external_id"],
-        regions=params.get("regions"),
-        output_dir=params.get("output_dir", "/tmp/outputs"),
-    )
+    params = parse_parameters(event, context, tool="run_discovery")
+    request = _build_request_from_params(params)
     scanner = DiscoveryScanner(session=SessionManager())
     result = scanner.run(request)
-
-    # AgentCore expects a structured response that the LLM can read
-    return {
-        "response": {
-            "actionGroup": event["actionGroup"],
-            "function": event["function"],
-            "functionResponse": {
-                "responseBody": {
-                    "application/json": {
-                        "body": json.dumps({
-                            "account_id": result.inventory.account_id,
-                            "total_resources": result.inventory.total_resources,
-                            "regions_scanned": result.inventory.regions_scanned,
-                            "warning_count": len(result.inventory.warnings),
-                            "json_path": result.json_path,
-                            "markdown_path": result.markdown_path,
-                        })
-                    }
-                }
-            }
-        }
-    }
+    # ... write the JSON and Markdown files ...
+    # The Gateway passes the returned object on as the tool result.
+    return build_response(params, {
+        "account_id": result.inventory.account_id,
+        "total_resources": result.inventory.total_resources,
+        "regions_scanned": result.inventory.regions_scanned,
+        "warning_count": len(result.inventory.warnings),
+        "json_path": result.json_path,
+        "markdown_path": result.markdown_path,
+    })
 ```
 
 ---
@@ -1159,7 +1138,7 @@ for r in requested_regions:
 - **Lazy enrichment**. Per-bucket or per-role enrichment calls (e.g., `get_bucket_policy`, `get_role_last_used`) are batched per resource and skipped when listing alone is sufficient for the schema.
 - **Forward hook for parallelism (Phase 2)**. The `DiscoveryScanner` is structured so that the per-region loop can be moved to `concurrent.futures.ThreadPoolExecutor(max_workers=8)` without changing collector contracts. Cost Explorer remains serialized to avoid `ce.GetCostAndUsage` quota issues.
 - **Cost Explorer call budget**. Limited to a single `get_cost_and_usage` call with `Granularity=MONTHLY` and `TimePeriod` covering `cost_lookback_months`. Cost Explorer charges $0.01 per paginated request — the design uses one call, not per-service.
-- **Lambda timeout sizing**. When invoked as an action group, the Lambda is configured for **15 minutes** (the AWS Lambda max) and **1 GB memory**. For accounts that exceed 15 minutes, the design reserves the option to switch to Step Functions orchestration in Phase 2 — out of scope for MVP.
+- **Lambda timeout sizing**. When invoked as a Gateway target, the Lambda is configured for **15 minutes** (the AWS Lambda max) and **1 GB memory**. For accounts that exceed 15 minutes, the design reserves the option to switch to Step Functions orchestration in Phase 2 — out of scope for MVP.
 
 ---
 

@@ -66,7 +66,7 @@ Module 4 is strictly read-only: it never modifies any AWS resource. Its only ext
 5. THE MergePlan_Generator SHALL retry up to 2 times (3 total attempts), injecting increasingly explicit error feedback with each retry.
 6. IF all 3 attempts fail to produce a valid MergePlan, THEN THE MergePlan_Generator SHALL raise a clear error describing the last validation failure, the number of attempts exhausted, and the raw response from the final attempt.
 7. THE MergePlan_Generator SHALL not provide any degraded or partial fallback output when all retries are exhausted.
-8. WHEN invoking Bedrock, THE MergePlan_Generator SHALL use the agent execution role credentials (via the common session manager in `src/agent/session.py`).
+8. WHEN invoking Bedrock, THE MergePlan_Generator SHALL use the credentials of the Lambda execution role (via the common session manager in `src/agent/session.py`).
 
 ### Requirement 4: MergePlan Output Schema
 

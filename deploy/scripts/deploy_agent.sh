@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Deploy the AcquireKit storage, IAM and agent stacks into the parent account.
+# Deploy the AcquireKit storage, IAM, tool (Lambda) and AgentCore (Gateway, Runtime)
+# stacks into the parent account.
 #
 # Usage:
 #   ACQUIREKIT_PARENT_ACCOUNT_ID=<PARENT_ACCOUNT_ID> \
@@ -7,12 +8,15 @@
 #   deploy/scripts/deploy_agent.sh
 #
 # Optional: ACQUIREKIT_ACQUIRED_ORG_ID (adds an aws:ResourceOrgID condition),
-# ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN (boundary on every role). Extra
-# arguments go to `cdk deploy`.
+# ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN (boundary on every role),
+# ACQUIREKIT_RESERVED_CONCURRENCY (per tool Lambda; unset by default),
+# ACQUIREKIT_RUNTIME_JWT_DISCOVERY_URL and ACQUIREKIT_RUNTIME_JWT_ALLOWED_CLIENTS
+# (require a JWT to invoke the agent). Extra arguments go to `cdk deploy`.
 # Needs: python3.11+ with pip, the AWS CDK CLI (npx aws-cdk works), and AWS
 # credentials for the parent account in the environment. CDK builds the
 # Lambda dependency layer (arm64 Linux wheels) during synth with the local
-# pip, or with Docker if pip cannot.
+# pip, or with Docker if pip cannot. Docker is needed to build the arm64 agent
+# image at deploy time.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -29,6 +33,14 @@ if [ -n "${ACQUIREKIT_ACQUIRED_ORG_ID:-}" ]; then
 fi
 if [ -n "${ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN:-}" ]; then
   CONTEXT+=(-c "permissions_boundary_arn=$ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN")
+fi
+
+if [ -n "${ACQUIREKIT_RESERVED_CONCURRENCY:-}" ]; then
+  CONTEXT+=(-c "reserved_concurrency=$ACQUIREKIT_RESERVED_CONCURRENCY")
+fi
+if [ -n "${ACQUIREKIT_RUNTIME_JWT_DISCOVERY_URL:-}" ]; then
+  CONTEXT+=(-c "runtime_jwt_discovery_url=$ACQUIREKIT_RUNTIME_JWT_DISCOVERY_URL")
+  CONTEXT+=(-c "runtime_jwt_allowed_clients=${ACQUIREKIT_RUNTIME_JWT_ALLOWED_CLIENTS:?set ACQUIREKIT_RUNTIME_JWT_ALLOWED_CLIENTS}")
 fi
 
 cd "$ROOT/deploy/cdk"

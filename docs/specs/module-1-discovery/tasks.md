@@ -350,12 +350,12 @@ and the files declared as inputs.
     - _Validates: Property 6 (schema round-trip), Property 8 (no secret leakage)_
 
 - [x] 11. Implement the dual entry points (Lambda handler + CLI)
-  - [x] 11.1 Implement the `lambda_handler` for AgentCore action group `DiscoveryTools`
+  - [x] 11.1 Implement the `lambda_handler` for the AgentCore Gateway target `discovery`
     - Files: `src/agent/tools/discovery.py`
-    - Parse `event["parameters"]` (list of `{name, value}`) into a `DiscoveryRequest`,
+    - Parse the flat event (tool arguments) into a `DiscoveryRequest`,
       defaulting `output_dir="/tmp/outputs"` if not provided. Run the scanner. Return the
-      AgentCore action-group response shape from design.md §"As a Bedrock AgentCore action
-      group" with body containing `account_id`, `total_resources`, `regions_scanned`,
+      summary dict from design.md §"As an AgentCore Gateway Lambda target"
+      containing `account_id`, `total_resources`, `regions_scanned`,
       `warning_count`, `json_path`, `markdown_path`.
     - _Requirements: 9.1, 9.2, 9.4, 9.5, 12.1, 12.4_
 
@@ -370,7 +370,7 @@ and the files declared as inputs.
   - [x] 11.3 Unit tests for the entry points
     - Files: `tests/unit/test_discovery.py`
     - (a) `lambda_handler` happy-path against a moto-mocked account; assert response shape
-      matches AgentCore contract. (b) CLI: invoke via `subprocess.run([sys.executable, "-m",
+      matches the Gateway contract. (b) CLI: invoke via `subprocess.run([sys.executable, "-m",
       "src.agent.tools.discovery", ...])` against a moto-backed sandbox; assert exit code 0
       and stdout contains `json_path`. (c) Both entry points produce identical
       `EnvironmentInventory` JSON (excluding `scan_timestamp` and `scan_duration_seconds`).

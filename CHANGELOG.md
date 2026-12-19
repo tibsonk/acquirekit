@@ -9,13 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Amazon Bedrock AgentCore: new `AcquireKitAgentCore` stack with an IAM-auth Gateway (five Lambda targets, tool schemas in `src/agent/gateway_tools.json`) and an arm64 container Runtime with its own least-privilege role (no `sts:AssumeRole`). Optional JWT on the Runtime through the CDK context values `runtime_jwt_discovery_url` and `runtime_jwt_allowed_clients`
+- Agent app in `src/agent/runtime/` (Strands Agents SDK, Claude through the inference profile, optional Guardrail, Gateway over SigV4), Dockerfile with a pinned base digest and pinned requirements, new `agent` extra
+- `acquirekit agent invoke --prompt ...` (calls the deployed Runtime) and `acquirekit agent local` (offline run on the sample data)
+- Tools hand files to each other through the outputs bucket (`s3://` URIs); path arguments are limited to that bucket
+- Lambda log groups encrypted with the project key; alarms publish to an encrypted SNS topic; Gateway error alarm
+- Design notes with the checked AWS documentation: `docs/architecture/agentcore.md`
 - Release workflow: on a `v*` tag it builds the package, runs `twine check`, attests build provenance and creates a GitHub release from this file. PyPI trusted publishing is present but off until the repository variable `PUBLISH_TO_PYPI` is `true`
 - Security workflow: CodeQL, bandit, pip-audit, CycloneDX SBOM and gitleaks
 - Hashed lock file `requirements-lock.txt` (built from `pyproject.toml`) used by CI
 - CI: `ruff format --check`, coverage threshold, shellcheck, package build check, macOS and Windows CLI and demo jobs
 - Combined `report.html`, org-wide scan (`discover-org`), Launch Stack link (`role-link`), `gen-external-id`, `run --dry-run` and `--token-budget`, and a cost estimate (`docs/COST.md`)
 - `AcquireKitStorage` stack: KMS-encrypted, versioned, private outputs bucket with a TLS-only policy and lifecycle rules
-- Per-module Lambda roles, log groups with retention, X-Ray tracing, a dead-letter queue, reserved concurrency, alarms and a Bedrock guardrail with a prompt-attack filter
+- Per-module Lambda roles, log groups with retention, X-Ray tracing, a dead-letter queue, optional reserved concurrency, alarms and a Bedrock guardrail with a prompt-attack filter
 - cdk-nag (AwsSolutions) on every synth, cfn-lint and cfn-guard rules for `src/iam` (`make check-iac`)
 - ExternalId read from Secrets Manager by account alias, retries with adaptive backoff, token cap and usage logging, `<untrusted_data>` wrapping of scanned text
 - MkDocs Material docs site and a GitHub Pages workflow; SVG versions of the architecture diagrams
@@ -23,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** Bedrock Agents is replaced by Amazon Bedrock AgentCore. The Bedrock agent resource, `AcquireKitAgentExecutionRole`, `src/iam/agent_execution_role.json`, `src/agent/agent_config.json` and `ACQUIREKIT_AGENT_ROLE_ARN` are removed (`ACQUIREKIT_AGENT_RUNTIME_ARN` is new). The Lambda handlers take the flat Gateway event instead of the action-group `parameters` list and return a plain JSON object. Customer role templates are unchanged: only the Discovery and Tracker Lambda roles still assume into acquired accounts
+- Reserved concurrency is off by default; set it with the CDK context value `reserved_concurrency`
+- Discovery redacts Lambda environment variable values in the inventory (names are kept)
+- The security tool's `baseline_path` is optional and defaults to the bundled baseline
 - **Breaking:** the customer role template parameter `AgentRoleArn` is now `DiscoveryRoleArn` (required) and `TrackerRoleArn` (optional). `AGENT_ROLE_ARN` in `setup_cross_account_role.sh` is now `DISCOVERY_ROLE_ARN` and `TRACKER_ROLE_ARN`
 - Default model is Claude Sonnet 4.6 through a cross-region inference profile chosen from `ACQUIREKIT_REGION`. `ACQUIREKIT_REGION` is required for Modules 2 and 4
 - Lambda runtime is Python 3.15 on arm64; `deploy_agent.sh` needs `ACQUIREKIT_ACQUIRED_ACCOUNT_IDS`

@@ -10,7 +10,7 @@
 
 **The problem it solves:** When Company A acquires Company B, Company B's AWS accounts (resources, IAM roles, networking, security policies, workloads) must be merged into Company A's infrastructure. Today this takes 4-12 weeks of manual work per acquisition. AcquireKit compresses this to under 1 week.
 
-**Built on:** Amazon Bedrock AgentCore (Managed Harness) with Claude for merge plan generation.
+**Built on:** Amazon Bedrock AgentCore (Runtime and Gateway) with Claude for merge plan generation.
 
 **Access model:** Strictly read-only. A cross-account IAM role with no write permissions. All data stays in the customer's account.
 
@@ -20,7 +20,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                     AcquireKit Agent (Bedrock AgentCore)          │
+│                     AcquireKit Agent (AgentCore Runtime + Gateway)   │
 │                                                                   │
 │  ┌──────────┐  ┌──────────────┐  ┌──────────────┐               │
 │  │ Module 1 │  │   Module 2   │  │   Module 3   │               │
@@ -63,7 +63,8 @@ acquirekit/
 │   └── project/                 # Product, structure and tech context
 ├── src/
 │   ├── agent/
-│   │   ├── agent_config.json    # AgentCore agent definition
+│   │   ├── gateway_tools.json   # AgentCore Gateway tool schemas (generated)
+│   │   ├── runtime/             # Agent app (Strands), Dockerfile, local mode
 │   │   ├── tools/
 │   │   │   ├── discovery.py     # Module 1 tool implementation
 │   │   │   ├── security.py      # Module 2 tool implementation
@@ -76,8 +77,7 @@ acquirekit/
 │   │       └── assessment_prompt.txt   # Module 2 Claude prompt
 │   ├── iam/
 │   │   ├── acquired_role.json          # CloudFormation for acquired account role
-│   │   ├── parent_role.json            # CloudFormation for parent account role
-│   │   └── agent_execution_role.json   # Role for AgentCore agent execution
+│   │   └── parent_role.json            # CloudFormation for parent account role
 │   ├── baselines/
 │   │   ├── security_baseline.json      # Default security baseline template
 │   │   ├── network_baseline.json       # Default network standards
@@ -109,7 +109,8 @@ acquirekit/
 │   ├── cdk/
 │   │   ├── app.py
 │   │   ├── stacks/
-│   │   │   ├── agent_stack.py          # AgentCore deployment
+│   │   │   ├── agent_stack.py          # Lambda tools, Guardrail, alarms
+│   │   │   ├── agentcore_stack.py      # AgentCore Gateway, targets, Runtime
 │   │   │   └── iam_stack.py            # Cross-account roles
 │   │   └── cdk.json
 │   └── scripts/
@@ -133,7 +134,7 @@ acquirekit/
 ### Core Services:
 | Service | Purpose | API Actions Needed |
 |---------|---------|-------------------|
-| **Bedrock AgentCore** | Agent hosting and orchestration | CreateAgent, InvokeAgent, CreateAgentActionGroup |
+| **Bedrock AgentCore** | Agent hosting (Runtime) and tool access (Gateway) | CreateAgentRuntime, CreateGateway, CreateGatewayTarget, InvokeAgentRuntime, InvokeGateway |
 | **Bedrock (Claude)** | Merge plan generation (Module 4) | InvokeModel (anthropic.claude-sonnet-4-20250514) |
 | **AWS Organizations** | List accounts, get org structure | ListAccounts, DescribeOrganization, ListRoots |
 | **AWS Config** | Resource inventory, compliance state | ListDiscoveredResources, GetResourceConfigHistory, DescribeComplianceByResource |
@@ -171,7 +172,7 @@ acquirekit/
     "Statement": [{
       "Effect": "Allow",
       "Principal": {
-        "AWS": "arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitAgentExecutionRole"
+        "AWS": "arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitDiscoveryRole"
       },
       "Action": "sts:AssumeRole",
       "Condition": {
@@ -235,60 +236,17 @@ acquirekit/
 }
 ```
 
-### Role 2: AcquireKit Agent Execution Role (in PARENT account)
+### Role 2: AgentCore roles and tool roles (in PARENT account)
 
-```json
-{
-  "RoleName": "AcquireKitAgentExecutionRole",
-  "Description": "Execution role for AcquireKit Bedrock AgentCore agent",
-  "AssumeRolePolicyDocument": {
-    "Version": "2012-10-17",
-    "Statement": [{
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "bedrock.amazonaws.com"
-      },
-      "Action": "sts:AssumeRole"
-    }]
-  },
-  "InlinePolicies": {
-    "AcquireKitAgentPolicy": {
-      "Version": "2012-10-17",
-      "Statement": [
-        {
-          "Sid": "AssumeAcquiredAccountRole",
-          "Effect": "Allow",
-          "Action": "sts:AssumeRole",
-          "Resource": "arn:aws:iam::*:role/AcquireKitReadOnlyRole"
-        },
-        {
-          "Sid": "InvokeBedrock",
-          "Effect": "Allow",
-          "Action": [
-            "bedrock:InvokeModel",
-            "bedrock:InvokeModelWithResponseStream"
-          ],
-          "Resource": "arn:aws:bedrock:*::foundation-model/anthropic.claude-*"
-        },
-        {
-          "Sid": "ReadParentBaseline",
-          "Effect": "Allow",
-          "Action": [
-            "config:Describe*",
-            "config:Get*",
-            "organizations:Describe*",
-            "organizations:List*",
-            "ec2:Describe*",
-            "iam:List*",
-            "iam:Get*"
-          ],
-          "Resource": "*"
-        }
-      ]
-    }
-  }
-}
-```
+The CDK app (`deploy/cdk/stacks/`) creates them. See [AgentCore design](architecture/agentcore.md) and the [deployment guide](DEPLOYMENT_AGENT_GUIDE.md) for the exact statements.
+
+| Role | Trusted by | Allowed |
+|------|-----------|---------|
+| `AcquireKitAgentCoreRuntimeRole` | `bedrock-agentcore.amazonaws.com` (`aws:SourceAccount`, `aws:SourceArn`) | Pull the agent image, logs, X-Ray, metrics, `bedrock:InvokeModel*` on one Claude model, `bedrock:ApplyGuardrail`, `bedrock-agentcore:InvokeGateway`. No `sts:AssumeRole` |
+| `AcquireKitGatewayRole` | `bedrock-agentcore.amazonaws.com` (`aws:SourceAccount`, `aws:SourceArn`) | `lambda:InvokeFunction` on the five tool functions |
+| `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` | `lambda.amazonaws.com` | `sts:AssumeRole` into `AcquireKitReadOnlyRole` of the listed accounts, read the ExternalId secret, write their own output prefix |
+| `AcquireKitSecurityRole`, `AcquireKitMergePlanRole` | `lambda.amazonaws.com` | Invoke one Claude model, apply the Guardrail, read and write their output prefixes |
+| `AcquireKitConflictsRole` | `lambda.amazonaws.com` | Logging and output prefixes only |
 
 ### Role 3: Parent Account Baseline Reader (optional, in PARENT account)
 
@@ -298,40 +256,9 @@ Used when the parent's baseline is defined in their own AWS Config rules, SCPs, 
 
 ## 6. Agent Configuration (Bedrock AgentCore)
 
-### Agent Definition:
-
-```json
-{
-  "agentName": "AcquireKit",
-  "description": "AI-powered M&A cloud environment integration tool. Discovers, assesses, and plans the integration of acquired company AWS environments.",
-  "foundationModel": "anthropic.claude-sonnet-4-20250514",
-  "agentResourceRoleArn": "arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitAgentExecutionRole",
-  "instruction": "You are AcquireKit, an AI agent that helps infrastructure teams integrate acquired company cloud environments into their parent organization's AWS infrastructure. You have access to tools that scan AWS accounts (read-only), assess security posture, detect conflicts, and generate integration plans. Always operate in read-only mode. Never suggest or attempt modifications to any account. Present findings in structured, actionable format with severity ratings and prioritized recommendations.",
-  "idleSessionTTLInSeconds": 1800,
-  "actionGroups": [
-    {
-      "actionGroupName": "DiscoveryTools",
-      "description": "Scan and inventory acquired AWS accounts",
-      "actionGroupExecutor": { "lambda": "arn:aws:lambda:<REGION>:<ACCOUNT>:function:acquirekit-discovery" }
-    },
-    {
-      "actionGroupName": "SecurityAssessment",
-      "description": "Evaluate security posture against parent baseline",
-      "actionGroupExecutor": { "lambda": "arn:aws:lambda:<REGION>:<ACCOUNT>:function:acquirekit-security" }
-    },
-    {
-      "actionGroupName": "ConflictDetection",
-      "description": "Identify infrastructure conflicts between accounts",
-      "actionGroupExecutor": { "lambda": "arn:aws:lambda:<REGION>:<ACCOUNT>:function:acquirekit-conflicts" }
-    },
-    {
-      "actionGroupName": "IntegrationTracker",
-      "description": "Monitor remediation progress",
-      "actionGroupExecutor": { "lambda": "arn:aws:lambda:<REGION>:<ACCOUNT>:function:acquirekit-tracker" }
-    }
-  ]
-}
-```
+- **Runtime** `acquirekit_agent`: arm64 container built from `src/agent/runtime/Dockerfile` (Strands Agents SDK and the `bedrock-agentcore` SDK). Protocol HTTP, IAM (SigV4) inbound auth by default, optional JWT. The system prompt is `src/agent/prompts/system_prompt.txt`. The model is Claude Sonnet through the regional inference profile, with the optional Guardrail.
+- **Gateway** `acquirekit-gateway`: MCP, IAM (SigV4) inbound auth. Five Lambda targets: `discovery` (`run_discovery`), `security` (`assess`), `conflicts` (`detect`), `merge-plan` (`generate`), `tracker` (`track`). The tool schemas are in `src/agent/gateway_tools.json`, generated from `src/agent/tool_schemas.py`. No tool takes an `external_id`; discovery and tracker take an `account_alias`.
+- **Hand-over between tools:** each tool writes its output files to the outputs bucket and returns `s3://` URIs, which the agent passes to the next tool.
 
 ---
 
@@ -521,7 +448,7 @@ Produce the plan in the following format:
 ### Prerequisites:
 1. **AWS Account** (parent/operator account where AcquireKit runs)
 2. **Bedrock access** enabled in the region (Claude Sonnet model access)
-3. **AgentCore** access (may require preview/GA access)
+3. **AgentCore** available in the region, and Docker to build the arm64 agent image
 4. **Python 3.11+**
 5. **AWS CDK** (for deployment)
 6. **AWS CLI** configured with appropriate credentials
@@ -530,7 +457,7 @@ Produce the plan in the following format:
 ```bash
 ACQUIREKIT_REGION=us-east-1
 ACQUIREKIT_PARENT_ACCOUNT_ID=<PARENT_ACCOUNT_ID>
-ACQUIREKIT_AGENT_ROLE_ARN=arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitAgentExecutionRole
+ACQUIREKIT_AGENT_RUNTIME_ARN=arn:aws:bedrock-agentcore:<REGION>:<PARENT_ACCOUNT_ID>:runtime/<NAME>
 ACQUIREKIT_MODEL_ID=anthropic.claude-sonnet-4-20250514
 ACQUIREKIT_BASELINE_PATH=./src/baselines/
 ACQUIREKIT_OUTPUT_PATH=./outputs/
@@ -641,7 +568,7 @@ An AI agent that:
 ### Phase 1 Build Order:
 1. Set up project structure, IAM role CloudFormation, and a working STS AssumeRole flow. Build Module 1 Discovery (core API calls + output schema). Test against a sandbox account.
 2. Complete Module 1 (all resource types). Build Module 3 Conflict Detection (CIDR overlap + naming collisions). Write unit tests with moto.
-3. Deploy to AgentCore. Connect Module 1 + 3 as action groups. Test end-to-end agent invocation. Deploy the IAM role to a test or acquired account.
+3. Deploy to AgentCore. Connect Module 1 + 3 as Gateway targets. Test end-to-end agent invocation. Deploy the IAM role to a test or acquired account.
 4. Deployment: run against a real acquired account. Validate output accuracy. Iterate on output formatting.
 
 ### How to Run Locally (without AgentCore):
@@ -814,7 +741,7 @@ Resources:
         Statement:
           - Effect: Allow
             Principal:
-              AWS: !Sub 'arn:aws:iam::${ParentAccountId}:role/AcquireKitAgentExecutionRole'
+              AWS: !Sub 'arn:aws:iam::${ParentAccountId}:role/AcquireKitDiscoveryRole'
             Action: 'sts:AssumeRole'
             Condition:
               StringEquals:

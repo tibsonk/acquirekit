@@ -11,7 +11,7 @@ Prices change and differ by region. Check the pages in [Sources](#sources) befor
 | Bedrock output tokens (assess + plan) | up to 12,288 (limits set in the code: 4,096 + 8,192) | $15.00 per 1M tokens | up to about $0.18 |
 | Cost Explorer API | 1 `GetCostAndUsage` call per scan (`--no-cost` skips it) | $0.01 per request | $0.01 |
 | STS, Organizations, EC2/S3/IAM/etc. describe and list calls | thousands of calls | no charge for these API calls | $0.00 |
-| Lambda, Bedrock Agent (only if you deploy the CDK stacks) | a few invocations | pay per use | cents |
+| Lambda, AgentCore Runtime and Gateway (only if you deploy the CDK stacks) | a few invocations | pay per use | cents |
 | Storage of the reports | a few MB | S3 / local disk | negligible |
 
 Total: about **$0.25** per account for the sample size, mostly Bedrock output tokens.

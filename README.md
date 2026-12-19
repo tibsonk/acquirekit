@@ -69,7 +69,7 @@ The CDK stacks and deploy scripts have unit tests only and have not been deploye
 
 ![AcquireKit Architecture](docs/images/readme-architecture.svg)
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details including IAM trust model, data flow, and AWS service maps.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details including IAM trust model, data flow, and AWS service maps. The agent runs on Amazon Bedrock AgentCore: [docs/architecture/agentcore.md](docs/architecture/agentcore.md). Try it offline with `acquirekit agent local`.
 
 ## Prerequisites
 
@@ -85,12 +85,12 @@ Set the following environment variables:
 ```bash
 ACQUIREKIT_REGION=us-east-1
 ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
-ACQUIREKIT_AGENT_ROLE_ARN=arn:aws:iam::<id>:role/AcquireKitAgentExecutionRole
+ACQUIREKIT_AGENT_RUNTIME_ARN=arn:aws:bedrock-agentcore:<region>:<id>:runtime/<name>   # only for 'acquirekit agent invoke'
 ACQUIREKIT_BASELINE_PATH=./src/baselines/
 ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
 
-The deployed Lambdas also read `ACQUIREKIT_OUTPUT_BUCKET`, `ACQUIREKIT_GUARDRAIL_ID` and `ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX`. The CDK stacks set them. The ExternalId is never a tool parameter. It is read from Secrets Manager by account alias.
+The deployed Lambdas also read `ACQUIREKIT_OUTPUT_BUCKET`, `ACQUIREKIT_GUARDRAIL_ID` and `ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX`. The AgentCore Runtime container reads `ACQUIREKIT_GATEWAY_URL`. The CDK stacks set them. The ExternalId is never a tool parameter. It is read from Secrets Manager by account alias.
 
 The model defaults to Claude Sonnet 4.6 through a cross-region inference profile chosen from `ACQUIREKIT_REGION`. Set `ACQUIREKIT_MODEL_ID` to override it, and `ACQUIREKIT_GUARDRAIL_ID` to add a Bedrock Guardrail. All variables are in [docs/SETUP.md](docs/SETUP.md#environment-variables).
 

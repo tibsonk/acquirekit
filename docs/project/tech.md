@@ -5,7 +5,7 @@
 - **Pydantic v2** for all input/output schemas — every module's output must be a typed model
 
 ## AI / Agent Platform
-- **Amazon Bedrock AgentCore** (Managed Harness) hosts the agent, action groups map to Lambda-backed tools
+- **Amazon Bedrock AgentCore** hosts the agent: the Runtime runs the container in `src/agent/runtime/` (Strands Agents SDK, `bedrock-agentcore` SDK), and the Gateway exposes the five Lambda tools as MCP tools with IAM (SigV4) auth. See docs/architecture/agentcore.md
 - **Claude Sonnet on Bedrock** for Module 4 (merge plan generation) and Module 2 (assessment reasoning)
   - Default model: Claude Sonnet 4.6 via a cross-region inference profile (`<us|eu|au|jp|global>.anthropic.claude-sonnet-4-6`), chosen from `ACQUIREKIT_REGION`. `ACQUIREKIT_MODEL_ID` overrides it. See docs/SETUP.md.
   - Use `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`
@@ -42,9 +42,11 @@ ipaddress           # stdlib, for CIDR overlap calculations
   - Uses `SecurityAudit` + `ViewOnlyAccess` managed policies
   - Inline policy with explicit `Deny` on all mutating actions (iam:Create*, ec2:Run*, s3:Put*, rds:Delete*, etc.)
   - Trust policy requires ExternalId
-- **Agent execution role** in parent account: `AcquireKitAgentExecutionRole`
-  - Trusted by `bedrock.amazonaws.com`
-  - Permitted to assume any `AcquireKitReadOnlyRole` and invoke Bedrock Claude models
+- **AgentCore Runtime role** in parent account: `AcquireKitAgentCoreRuntimeRole`
+  - Trusted by `bedrock-agentcore.amazonaws.com` (with `aws:SourceAccount` and `aws:SourceArn`)
+  - Invokes the one Claude model, the Guardrail and the Gateway. No `sts:AssumeRole`
+- **Gateway role**: `AcquireKitGatewayRole` invokes only the five tool Lambdas
+- **Tool Lambda roles**: only `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole` assume `AcquireKitReadOnlyRole`
 
 ## Deployment
 - **AWS CDK** (Python) for parent account infrastructure (`deploy/cdk/`)
@@ -67,14 +69,14 @@ ipaddress           # stdlib, for CIDR overlap calculations
 ## Local Development
 - Virtualenv: `python -m venv .venv && source .venv/bin/activate`
 - Install: `pip install -r requirements.txt`
-- Modules can be invoked standalone via `python -m src.agent.tools.<module>` for local testing without AgentCore
+- Modules can be invoked standalone via `python -m src.agent.tools.<module>` for local testing without AgentCore (or `acquirekit agent local` for the agent flow)
 - Makefile wraps common workflows (test, lint, deploy)
 
 ## Required Environment Variables
 ```
 ACQUIREKIT_REGION=us-east-1
 ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
-ACQUIREKIT_AGENT_ROLE_ARN=arn:aws:iam::<id>:role/AcquireKitAgentExecutionRole
+ACQUIREKIT_AGENT_RUNTIME_ARN=arn:aws:bedrock-agentcore:<region>:<id>:runtime/<name>
 ACQUIREKIT_BASELINE_PATH=./src/baselines/
 ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
@@ -84,5 +86,5 @@ ACQUIREKIT_OUTPUT_PATH=./outputs/
 - Pydantic models for all data crossing module boundaries — no untyped dicts
 - Error handling: catch per-resource failures, log them, continue scanning. A single resource error must never abort the full scan.
 - Logging via `logging` stdlib (no print). Structured fields where possible.
-- No secrets in code or fixtures. ExternalId values come from environment or AgentCore session.
+- No secrets in code or fixtures. ExternalId values come from Secrets Manager (by account alias) or the environment; never from a tool argument.
 - Inclusive language per inclusive-language standards (allowlist/denylist, primary/replica, etc.)
