@@ -27,6 +27,18 @@ import networkx as nx
 from botocore.exceptions import ClientError
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.agent.bedrock_config import (
+    DEFAULT_BASE_MODEL_ID,
+    UNTRUSTED_NOTICE,
+    client_config,
+    explain_client_error,
+    guardrail_kwargs,
+    log_usage,
+    max_tokens,
+    resolve_model_id,
+    resolve_region,
+    wrap_untrusted,
+)
 from src.outputs.schemas.conflict_schema import ConflictReport
 from src.outputs.schemas.inventory_schema import EnvironmentInventory
 from src.outputs.schemas.merge_plan_schema import MergePlan, validate_response
@@ -123,9 +135,10 @@ class PromptAssembler:
         schema_spec = self._get_schema_spec()
 
         rendered = self._template.render(
-            inventory_summary=inventory_summary,
-            conflict_summary=conflict_summary,
-            scorecard_summary=scorecard_summary,
+            untrusted_notice=UNTRUSTED_NOTICE,
+            inventory_summary=wrap_untrusted(inventory_summary),
+            conflict_summary=wrap_untrusted(conflict_summary),
+            scorecard_summary=wrap_untrusted(scorecard_summary) if scorecard_summary else "",
             schema_spec=schema_spec,
         )
         return str(rendered)
@@ -369,7 +382,8 @@ class MergePlanGenerator:
     - Error feedback injection on retry
     """
 
-    MODEL_ID: str = "anthropic.claude-sonnet-4-20250514"
+    MODEL_ID: str = DEFAULT_BASE_MODEL_ID
+    MAX_TOKENS: int = 8192
     MAX_ATTEMPTS: int = 3
 
     def __init__(
@@ -385,18 +399,18 @@ class MergePlanGenerator:
             session_manager: The common session manager for Bedrock
                 credentials. If None, Bedrock calls will use the default
                 boto3 credential chain.
-            model_id: Bedrock model ID to use. Defaults to the
-                ACQUIREKIT_MODEL_ID env var, then
-                ``anthropic.claude-sonnet-4-20250514``.
-            region: AWS region for Bedrock calls. Defaults to the
-                ACQUIREKIT_REGION env var or ``us-east-1``.
+            model_id: Bedrock model or inference profile ID. Defaults to the
+                ACQUIREKIT_MODEL_ID env var, then the cross-region inference
+                profile for the region (for example
+                ``us.anthropic.claude-sonnet-4-6``).
+            region: AWS region for Bedrock calls. Defaults to ACQUIREKIT_REGION,
+                then AWS_REGION / AWS_DEFAULT_REGION. Raises
+                ``BedrockConfigError`` when none is set.
             logger: Logger instance. Defaults to the module-level logger.
         """
-        import os
-
         self._session_manager = session_manager
-        self._model_id = model_id or os.environ.get("ACQUIREKIT_MODEL_ID") or self.MODEL_ID
-        self._region = region or os.environ.get("ACQUIREKIT_REGION", "us-east-1")
+        self._region = resolve_region(region)
+        self._model_id = resolve_model_id(model_id, self._region)
         self._logger = logger or globals()["logger"]
         self._prompt_assembler = PromptAssembler()
 
@@ -542,17 +556,25 @@ class MergePlanGenerator:
         request_body = json.dumps(
             {
                 "anthropic_version": "bedrock-2023-05-31",
-                "max_tokens": 8192,
+                "max_tokens": max_tokens(self.MAX_TOKENS),
                 "messages": [{"role": "user", "content": prompt}],
             }
         )
-        response = client.invoke_model(
-            modelId=self._model_id,
-            contentType="application/json",
-            accept="application/json",
-            body=request_body,
-        )
+        try:
+            response = client.invoke_model(
+                modelId=self._model_id,
+                contentType="application/json",
+                accept="application/json",
+                body=request_body,
+                **guardrail_kwargs(),
+            )
+        except ClientError as exc:
+            friendly = explain_client_error(exc, self._model_id)
+            if friendly is not None:
+                raise friendly from exc
+            raise
         response_body = json.loads(response["body"].read())
+        log_usage(self._logger, self._model_id, response_body)
         return str(response_body.get("content", [{}])[0].get("text", ""))
 
     def _get_bedrock_client(self) -> Any:
@@ -565,10 +587,10 @@ class MergePlanGenerator:
             A boto3 bedrock-runtime client.
         """
         if self._session_manager:
-            return self._session_manager.client("bedrock-runtime")
+            return self._session_manager.client("bedrock-runtime", region=self._region)
         import boto3
 
-        return boto3.client("bedrock-runtime", region_name=self._region or "us-east-1")
+        return boto3.client("bedrock-runtime", region_name=self._region, config=client_config())
 
 
 # ---------------------------------------------------------------------------

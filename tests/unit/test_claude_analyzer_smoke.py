@@ -41,10 +41,7 @@ class TestClaudeAnalyzerInit:
         assert ca._session_manager is mock_session
 
     def test_model_id(self) -> None:
-        assert ClaudeAnalyzer.MODEL_ID == "anthropic.claude-sonnet-4-20250514"
-
-    def test_timeout_seconds(self) -> None:
-        assert ClaudeAnalyzer.TIMEOUT_SECONDS == 60
+        assert ClaudeAnalyzer.MODEL_ID == "anthropic.claude-sonnet-4-6"
 
 
 class TestParseResponse:

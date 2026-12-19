@@ -20,7 +20,6 @@ import argparse
 import hashlib
 import json
 import logging
-import os
 import sys
 from collections import Counter
 from datetime import UTC, datetime
@@ -31,8 +30,21 @@ if TYPE_CHECKING:
     from src.agent.session import SessionManager
 
 import jinja2
+from botocore.exceptions import ClientError
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.agent.bedrock_config import (
+    DEFAULT_BASE_MODEL_ID,
+    UNTRUSTED_NOTICE,
+    client_config,
+    explain_client_error,
+    guardrail_kwargs,
+    log_usage,
+    max_tokens,
+    resolve_model_id,
+    resolve_region,
+    wrap_untrusted,
+)
 from src.outputs.schemas.inventory_schema import (
     EnvironmentInventory,
     IamRoleSummary,
@@ -1819,8 +1831,8 @@ class ClaudeAnalyzer:
     for immediate execution against the acquired account (Req 10.3, 4.5).
     """
 
-    MODEL_ID: str = "anthropic.claude-sonnet-4-20250514"
-    TIMEOUT_SECONDS: int = 60
+    MODEL_ID: str = DEFAULT_BASE_MODEL_ID
+    MAX_TOKENS: int = 4096
 
     # System prompt enforcing read-only analysis semantics (Req 10.3, 4.5).
     _SYSTEM_PROMPT: str = (
@@ -1847,13 +1859,14 @@ class ClaudeAnalyzer:
         "- resource_id: the ARN or identifier of the affected resource\n"
         "- check_type: a short snake_case label for the finding type\n\n"
         "Return ONLY the JSON array. No markdown, no explanation outside "
-        "the array."
+        "the array.\n\n" + UNTRUSTED_NOTICE
     )
 
     def __init__(
         self,
         session_manager: SessionManager | None = None,
         logger_instance: logging.Logger | None = None,
+        region: str | None = None,
     ) -> None:
         """Initialize ClaudeAnalyzer with optional dependency injection.
 
@@ -1865,6 +1878,7 @@ class ClaudeAnalyzer:
         """
         self._session_manager = session_manager
         self._logger = logger_instance or logger
+        self._region = region
 
     def analyze(
         self,
@@ -1898,7 +1912,7 @@ class ClaudeAnalyzer:
             request_body = _json.dumps(
                 {
                     "anthropic_version": "bedrock-2023-05-31",
-                    "max_tokens": 4096,
+                    "max_tokens": max_tokens(self.MAX_TOKENS),
                     "system": system_prompt,
                     "messages": [
                         {"role": "user", "content": user_prompt},
@@ -1911,15 +1925,24 @@ class ClaudeAnalyzer:
 
             # Invoke the model (Req 4.6).
 
-            response = client.invoke_model(
-                modelId=os.environ.get("ACQUIREKIT_MODEL_ID") or self.MODEL_ID,
-                contentType="application/json",
-                accept="application/json",
-                body=request_body,
-            )
+            model_id = resolve_model_id(None, resolve_region(self._region))
+            try:
+                response = client.invoke_model(
+                    modelId=model_id,
+                    contentType="application/json",
+                    accept="application/json",
+                    body=request_body,
+                    **guardrail_kwargs(),
+                )
+            except ClientError as exc:
+                friendly = explain_client_error(exc, model_id)
+                if friendly is not None:
+                    raise friendly from exc
+                raise
 
             # Parse the Bedrock response.
             response_body = _json.loads(response["body"].read())
+            log_usage(self._logger, model_id, response_body)
             response_text = response_body.get("content", [{}])[0].get("text", "")
 
             if not response_text.strip():
@@ -1983,11 +2006,13 @@ class ClaudeAnalyzer:
             "findings. Focus on trust policy contradictions, IAM permission "
             "chains, and cross-service risk correlations.\n\n",
             "## IAM Roles with Complex Trust Policies\n\n",
-            _json.dumps(relevant_data.get("complex_roles", []), indent=2),
+            wrap_untrusted(_json.dumps(relevant_data.get("complex_roles", []), indent=2)),
             "\n\n## Cross-Account References\n\n",
-            _json.dumps(relevant_data.get("cross_account_refs", []), indent=2),
+            wrap_untrusted(_json.dumps(relevant_data.get("cross_account_refs", []), indent=2)),
             "\n\n## Security-Relevant Resource Configurations\n\n",
-            _json.dumps(relevant_data.get("security_relevant_resources", []), indent=2),
+            wrap_untrusted(
+                _json.dumps(relevant_data.get("security_relevant_resources", []), indent=2)
+            ),
             "\n\n## Baseline Expected State\n\n",
             _json.dumps(relevant_data.get("baseline_context", {}), indent=2),
         ]
@@ -2228,20 +2253,14 @@ class ClaudeAnalyzer:
             A boto3 bedrock-runtime client.
         """
         import boto3 as _boto3
-        from botocore.config import Config as _Config
 
-        timeout_config = _Config(
-            read_timeout=self.TIMEOUT_SECONDS,
-            connect_timeout=10,
-            retries={"mode": "standard", "max_attempts": 3},
-        )
-
+        region = resolve_region(self._region)
         if self._session_manager is not None:
             # Use SessionManager's client method for cross-account access.
-            return self._session_manager.client("bedrock-runtime")
+            return self._session_manager.client("bedrock-runtime", region=region)
         else:
             # Fallback: use default credentials (local testing).
-            return _boto3.client("bedrock-runtime", config=timeout_config)
+            return _boto3.client("bedrock-runtime", region_name=region, config=client_config())
 
     @staticmethod
     def _is_complex_trust_policy(role: IamRoleSummary) -> bool:

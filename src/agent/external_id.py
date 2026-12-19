@@ -57,7 +57,7 @@ def resolve_external_id(account_alias: str | None, client: Any | None = None) ->
         raise ExternalIdLookupError(
             f"cannot read secret {secret_id!r} (code={code}); check the alias and IAM access"
         ) from exc
-    value = raw
+    value: str = str(raw)
     if raw.lstrip().startswith("{"):
         try:
             value = str(json.loads(raw)["external_id"])
