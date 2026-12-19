@@ -93,7 +93,7 @@ class PromptAssembler:
                 ``src/agent/prompts/merge_plan_prompt.txt``.
         """
         if template_path is None:
-            template_path = Path("src/agent/prompts/merge_plan_prompt.txt")
+            template_path = Path(__file__).resolve().parent.parent / "prompts" / "merge_plan_prompt.txt"
         self._template_path = template_path
         template_text = template_path.read_text(encoding="utf-8")
         self._template = jinja2.Template(template_text)
