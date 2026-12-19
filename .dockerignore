@@ -1,0 +1,14 @@
+# Docker build context for acquirekit/agent/runtime/Dockerfile (build from the repo root).
+# Keep in step with IMAGE_CONTEXT in deploy/cdk/stacks/agentcore_stack.py (a test compares them).
+**
+!acquirekit/__init__.py
+!acquirekit/agent/__init__.py
+!acquirekit/agent/errors.py
+!acquirekit/agent/logging_config.py
+!acquirekit/agent/verbs.py
+!acquirekit/agent/bedrock_config.py
+!acquirekit/agent/prompts/system_prompt.txt
+!acquirekit/agent/runtime
+acquirekit/agent/runtime/__pycache__
+acquirekit/agent/runtime/local.py
+acquirekit/agent/runtime/client.py

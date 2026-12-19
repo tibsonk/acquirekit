@@ -362,3 +362,97 @@ def test_function_names_match_tool_schemas() -> None:
         fn_name, module, _, _ = TOOLS[entry["target"]]
         assert (fn_name, module) == (entry["function"], entry["module"])
         assert FUNCTION_NAMES[module] == fn_name
+
+
+_NEVER_SHIPPED = {
+    ".git", ".github", ".venv", "tests", "docs", "site", "deploy", "scripts", "examples",
+    "build", "dist", "cdk.out", "demo-output", "outputs", "__pycache__", ".pytest_cache",
+    ".mypy_cache", ".ruff_cache", ".hypothesis",
+}  # fmt: skip
+
+
+def _asset_dirs(assembly: Path) -> tuple[list[Path], list[Path]]:
+    """Return (Lambda code directories, Docker build contexts) the assembly staged."""
+    code: list[Path] = []
+    images: list[Path] = []
+    for name in STACKS:
+        manifest = json.loads((assembly / f"{name}.assets.json").read_text())
+        for entry in manifest.get("files", {}).values():
+            if entry["source"]["packaging"] == "zip" and "acquirekit" in (
+                p.name for p in (assembly / entry["source"]["path"]).iterdir()
+            ):
+                code.append(assembly / entry["source"]["path"])
+        for entry in manifest.get("dockerImages", {}).values():
+            images.append(assembly / entry["source"]["directory"])
+    return code, images
+
+
+def _all_paths(root: Path) -> list[Path]:
+    return [p.relative_to(root) for p in root.rglob("*")]
+
+
+def test_lambda_code_asset_is_only_the_package(
+    synth_dir: Path, templates: dict[str, dict[str, Any]]
+) -> None:
+    code, _ = _asset_dirs(ASSEMBLY_DIRS[str(synth_dir)])
+    assert code, "no Lambda code asset found"
+    for root in code:
+        assert {p.name for p in root.iterdir()} == {"acquirekit"}
+        paths = _all_paths(root)
+        assert not [p for p in paths if p.parts[0] in _NEVER_SHIPPED or "__pycache__" in p.parts], (
+            paths
+        )
+        assert not [p for p in paths if p.suffix == ".pyc"]
+        assert Path("acquirekit/agent/tools/discovery/__init__.py") in paths
+        assert Path("acquirekit/baselines/security_baseline.json") in paths
+
+
+def test_lambda_code_asset_handlers_import(
+    synth_dir: Path, templates: dict[str, dict[str, Any]]
+) -> None:
+    """Every handler string in the template resolves inside the narrowed asset."""
+    import subprocess
+
+    code, _ = _asset_dirs(ASSEMBLY_DIRS[str(synth_dir)])
+    handlers = {
+        r["Properties"]["Handler"]
+        for r in _resources(templates["AcquireKitAgent"], "AWS::Lambda::Function").values()
+        if r["Properties"].get("Handler")
+    }
+    assert len(handlers) == 5
+    for handler in handlers:
+        module, _, func = handler.rpartition(".")
+        probe = f"import importlib; assert callable(getattr(importlib.import_module({module!r}), {func!r}))"
+        result = subprocess.run(  # noqa: S603
+            [sys.executable, "-c", probe],
+            cwd=code[0],
+            env={"PYTHONPATH": str(code[0]), "PATH": ""},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, (handler, result.stderr)
+
+
+def test_docker_context_is_only_what_the_dockerfile_copies(
+    synth_dir: Path, templates: dict[str, dict[str, Any]]
+) -> None:
+    _, images = _asset_dirs(ASSEMBLY_DIRS[str(synth_dir)])
+    assert len(images) == 1
+    paths = _all_paths(images[0])
+    assert not [p for p in paths if p.parts[0] in _NEVER_SHIPPED or "__pycache__" in p.parts], paths
+    assert {p.parts[0] for p in paths} <= {"acquirekit", ".dockerignore"}
+    assert Path("acquirekit/agent/runtime/Dockerfile") in paths
+    assert Path("acquirekit/agent/runtime/app.py") in paths
+    assert Path("acquirekit/agent/tools") not in paths
+
+
+def test_dockerignore_matches_the_cdk_image_context() -> None:
+    from stacks.agentcore_stack import IMAGE_CONTEXT
+
+    rules = [
+        line
+        for line in (ROOT / ".dockerignore").read_text().splitlines()
+        if line and not line.startswith("#")
+    ]
+    assert rules == IMAGE_CONTEXT

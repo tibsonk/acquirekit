@@ -29,6 +29,7 @@ from aws_cdk import (
     BundlingOptions,
     CfnOutput,
     Duration,
+    IgnoreMode,
     ILocalBundling,
     RemovalPolicy,
     Stack,
@@ -71,7 +72,7 @@ DEFAULT_LOG_RETENTION = logs.RetentionDays.THREE_MONTHS
 DEFAULT_RESERVED_CONCURRENCY: int | None = None
 
 # Gateway target name -> (lambda function name, handler module, timeout s, memory MB).
-# Keep in step with src/agent/tool_schemas.py (a test compares them).
+# Keep in step with acquirekit/agent/tool_schemas.py (a test compares them).
 TOOLS: dict[str, tuple[str, str, int, int]] = {
     "discovery": ("acquirekit-discovery", "discovery", 900, 2048),
     "security": ("acquirekit-security", "security", 300, 512),
@@ -94,24 +95,18 @@ BEDROCK_MODULES = ("security", "merge_plan")
 ASSUME_ROLE_MODULES = ("discovery", "tracker")
 EXTERNAL_ID_SECRET_PREFIX = "acquirekit/external-id/"
 
+# The function code is the ``acquirekit`` package and nothing else (no tests, docs, site,
+# caches, .git or cdk.out). Docker-ignore rules: drop everything, then add the package back.
+# The agent runtime and the sample data are not used by the Lambda handlers.
 _CODE_EXCLUDES = [
-    "/.git",
-    "/.venv",
-    "/deploy",
-    "/docs",
-    "/tests",
-    "/outputs",
-    "/demo-output",
-    "/examples",
-    "/Project_Docs",
-    "/build",
-    "/dist",
-    "/site",
-    "/scripts",
-    "cdk.out",
+    "**",
+    "!acquirekit",
+    "!acquirekit/**",
+    "acquirekit/agent/runtime",
+    "acquirekit/demo_data",
+    "acquirekit/iam/guard",
     "**/__pycache__",
-    "*.egg-info",
-    ".*",
+    "**/*.pyc",
 ]
 
 
@@ -203,7 +198,9 @@ class AgentStack(Stack):
             compatible_architectures=[ARCHITECTURE],
             description="AcquireKit Python dependencies",
         )
-        code = lambda_.Code.from_asset(str(REPO_ROOT), exclude=_CODE_EXCLUDES)
+        code = lambda_.Code.from_asset(
+            str(REPO_ROOT), exclude=_CODE_EXCLUDES, ignore_mode=IgnoreMode.DOCKER
+        )
 
         self.dlq = sqs.Queue(
             self,
@@ -268,7 +265,7 @@ class AgentStack(Stack):
                 function_name=fn_name,
                 runtime=RUNTIME,
                 architecture=ARCHITECTURE,
-                handler=f"src.agent.tools.{module}.lambda_handler",
+                handler=f"acquirekit.agent.tools.{module}.lambda_handler",
                 code=code,
                 layers=[layer],
                 role=role,
