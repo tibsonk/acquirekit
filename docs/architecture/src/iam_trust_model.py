@@ -10,7 +10,7 @@ from _common import (ACQUIRED_CLUSTER, EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR
                      PARENT_CLUSTER)
 
 with Diagram("AcquireKit: IAM trust model", filename=str(OUT_DIR / "iam-trust-model"),
-             outformat="png", show=False, direction="LR",
+             outformat=["png", "svg"], show=False, direction="LR",
              graph_attr=GRAPH_ATTR, node_attr=NODE_ATTR, edge_attr=EDGE_ATTR):
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
         bedrock = Bedrock("bedrock.amazonaws.com")

@@ -160,19 +160,47 @@ Configure these before running any module:
 export ACQUIREKIT_REGION=us-east-1
 export ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
 export ACQUIREKIT_AGENT_ROLE_ARN=arn:aws:iam::<id>:role/AcquireKitAgentExecutionRole
-export ACQUIREKIT_MODEL_ID=anthropic.claude-sonnet-4-20250514
 export ACQUIREKIT_BASELINE_PATH=./src/baselines/
 export ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
 
 | Variable | Description |
 |----------|-------------|
-| `ACQUIREKIT_REGION` | AWS region for Bedrock and API calls |
+| `ACQUIREKIT_REGION` | AWS region for Bedrock calls. Required for Modules 2 and 4. It picks the inference profile (see below). There is no default. `AWS_REGION` and `AWS_DEFAULT_REGION` are used as fallbacks |
 | `ACQUIREKIT_PARENT_ACCOUNT_ID` | The parent (operator) account where AcquireKit runs |
-| `ACQUIREKIT_AGENT_ROLE_ARN` | ARN of the AgentCore execution role in the parent account |
-| `ACQUIREKIT_MODEL_ID` | Bedrock model ID for Claude (used by Modules 2 and 4) |
+| `ACQUIREKIT_AGENT_ROLE_ARN` | ARN of the agent execution role in the parent account |
+| `ACQUIREKIT_MODEL_ID` | Optional. Overrides the model or inference profile ID used by Modules 2 and 4 |
+| `ACQUIREKIT_MAX_TOKENS` | Optional. Output token cap per Bedrock call (default 8192 for Module 4, 4096 for Module 2) |
+| `ACQUIREKIT_GUARDRAIL_ID`, `ACQUIREKIT_GUARDRAIL_VERSION` | Optional. Apply a Bedrock Guardrail to every model call. The version defaults to `DRAFT`; use a numbered version in production |
+| `ACQUIREKIT_MAX_ATTEMPTS` | Optional. Retry budget for the AWS calls Discovery makes (default 5, adaptive mode) |
+| `ACQUIREKIT_BEDROCK_MAX_ATTEMPTS`, `ACQUIREKIT_BEDROCK_READ_TIMEOUT` | Optional. Retry budget (default 5) and read timeout in seconds (default 120) for the Bedrock client |
+| `ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX` | Lambda only. Prefix of the Secrets Manager secrets that hold customer ExternalIds. See "ExternalId in the agent" below |
 | `ACQUIREKIT_BASELINE_PATH` | Path to baseline JSON files for comparison |
 | `ACQUIREKIT_OUTPUT_PATH` | Directory where module outputs are written |
+
+### Model and region
+
+Modules 2 and 4 call Claude Sonnet 4.6 through a cross-region inference profile, because Anthropic models on Bedrock are not called by the bare model ID. The profile prefix follows `ACQUIREKIT_REGION`:
+
+| Region | Default model ID |
+|--------|------------------|
+| `us-*`, `ca-*` | `us.anthropic.claude-sonnet-4-6` |
+| `eu-*` | `eu.anthropic.claude-sonnet-4-6` |
+| `ap-southeast-2`, `-4`, `-6` | `au.anthropic.claude-sonnet-4-6` |
+| `ap-northeast-1`, `-3` | `jp.anthropic.claude-sonnet-4-6` |
+| any other region | `global.anthropic.claude-sonnet-4-6` |
+
+IDs come from the [Claude Sonnet 4.6 model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-4-6.html). Check that the model is enabled for your account. The calling role needs `bedrock:InvokeModel` on the inference profile and on the foundation model in every region the profile routes to. A Service Control Policy that blocks one of those regions makes the call fail. To pin a model, set `ACQUIREKIT_MODEL_ID`. If access is missing, AcquireKit says so and names the model ID it tried.
+
+Data residency: a `us.`, `eu.`, `au.` or `jp.` profile keeps requests inside that geography. A `global.` profile can route anywhere. Run `aws bedrock get-inference-profile` from your source region to see the destinations.
+
+### Prompt injection
+
+Resource names, tags and policy text from the scanned account go into the Claude prompt. AcquireKit wraps that text in `<untrusted_data>` tags and tells the model to treat it as data. For stronger protection, create a Bedrock Guardrail with the prompt-attack filter and set `ACQUIREKIT_GUARDRAIL_ID`.
+
+### ExternalId in the agent
+
+The ExternalId is a shared secret. The agent never receives it as a parameter, because anything the model sees can appear in traces and logs. The agent passes an `account_alias`. The Lambda reads the secret named `<ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX><account_alias>` from Secrets Manager. The secret value is the ExternalId, or JSON with an `external_id` key. The Lambda role needs `secretsmanager:GetSecretValue` on that prefix only. The command-line tools still take `--external-id`.
 
 ---
 

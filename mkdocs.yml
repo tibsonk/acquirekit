@@ -1,0 +1,92 @@
+site_name: AcquireKit
+site_description: Assess an acquired company's AWS account and plan its merge. Read-only.
+docs_dir: docs
+site_dir: site
+# Set repo_url when the repository has a public home.
+# repo_url: https://github.com/<OWNER>/acquirekit
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+validation:
+  omitted_files: info
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Quickstart: QUICKSTART.md
+      - Setup: SETUP.md
+  - Guides:
+      - Customer guide: CUSTOMER_GUIDE.md
+      - Operator playbook: OPERATOR_PLAYBOOK.md
+      - Deployment agent guide: DEPLOYMENT_AGENT_GUIDE.md
+  - Architecture:
+      - Overview: ARCHITECTURE.md
+      - Data flow: architecture/data-flow.md
+      - IAM trust model: architecture/iam-trust-model.md
+      - Module interactions: architecture/module-interactions.md
+      - Diagram sources: architecture/README.md
+  - Project:
+      - Product: project/product.md
+      - Structure: project/structure.md
+      - Tech: project/tech.md
+      - Technical specification: AcquireKit_Technical_Specification.md
+  - Specs:
+      - Discovery:
+          - Requirements: specs/module-1-discovery/requirements.md
+          - Design: specs/module-1-discovery/design.md
+          - Tasks: specs/module-1-discovery/tasks.md
+      - Extended collectors:
+          - Requirements: specs/extended-discovery-collectors/requirements.md
+          - Design: specs/extended-discovery-collectors/design.md
+          - Tasks: specs/extended-discovery-collectors/tasks.md
+      - Security posture:
+          - Requirements: specs/security-posture-assessment/requirements.md
+          - Design: specs/security-posture-assessment/design.md
+          - Tasks: specs/security-posture-assessment/tasks.md
+      - Conflict detection:
+          - Requirements: specs/conflict-detection/requirements.md
+          - Design: specs/conflict-detection/design.md
+          - Tasks: specs/conflict-detection/tasks.md
+      - Merge plan:
+          - Requirements: specs/merge-plan-generation/requirements.md
+          - Design: specs/merge-plan-generation/design.md
+          - Tasks: specs/merge-plan-generation/tasks.md
+      - Integration tracker:
+          - Requirements: specs/integration-tracker/requirements.md
+          - Design: specs/integration-tracker/design.md
+          - Tasks: specs/integration-tracker/tasks.md
+      - Documentation and packaging:
+          - Requirements: specs/documentation-and-packaging/requirements.md
+          - Design: specs/documentation-and-packaging/design.md
+          - Tasks: specs/documentation-and-packaging/tasks.md
+  - Examples:
+      - Inventory: examples/inventory-sample.md
+      - Conflicts: examples/conflicts-sample.md
+      - Merge plan: examples/merge-plan-sample.md
+      - Scorecard: examples/scorecard-sample.md

@@ -45,3 +45,6 @@ deploy/cdk/.cdk.staging/
 .protoshield/
 .hypothesis/
 _tmp_*
+
+# Docs site build
+site/

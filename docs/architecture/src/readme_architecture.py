@@ -11,7 +11,7 @@ from _common import (ACQUIRED_CLUSTER, EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR
                      PARENT_CLUSTER)
 
 with Diagram("AcquireKit: architecture overview", filename=str(OUT_DIR / "readme-architecture"),
-             outformat="png", show=False, direction="LR",
+             outformat=["png", "svg"], show=False, direction="LR",
              graph_attr=GRAPH_ATTR, node_attr=NODE_ATTR, edge_attr=EDGE_ATTR):
     operator = User("Operator")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):

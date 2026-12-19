@@ -47,7 +47,8 @@ for _name, _fn in (
 
 def load_yaml_template(path: Path) -> dict[str, Any]:
     """Parse a CloudFormation YAML file into the equivalent JSON structure."""
-    loaded = yaml.load(  # noqa: S506  # nosec B506 - _CfnLoader subclasses SafeLoader and only adds the !Ref/!Sub/!GetAtt/!Join tags CloudFormation needs
+    # Bandit B506 is a false positive here: _CfnLoader subclasses SafeLoader and only adds the !Ref/!Sub/!GetAtt/!Join tags CloudFormation needs
+    loaded = yaml.load(  # noqa: S506  # nosec B506
         path.read_text(encoding="utf-8"), Loader=_CfnLoader
     )
     if not isinstance(loaded, dict):

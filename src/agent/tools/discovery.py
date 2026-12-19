@@ -78,6 +78,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.agent.errors import RegionEnumerationError
 from src.agent.external_id import resolve_external_id
+from src.agent.lambda_utils import DEFAULT_OUTPUT_DIR
 from src.agent.session import SessionManager
 from src.outputs.renderer import InventoryRenderer
 from src.outputs.schemas.inventory_schema import (
@@ -6850,7 +6851,7 @@ def _build_request_from_event(event: dict[str, Any]) -> DiscoveryRequest:
 
     # Lambda's writable filesystem is /tmp; default there when the caller
     # does not pass an explicit output_dir (Requirement 9.4).
-    kwargs["output_dir"] = params.get("output_dir") or "/tmp/outputs"  # nosec B108 - the only writable path in Lambda
+    kwargs["output_dir"] = params.get("output_dir") or DEFAULT_OUTPUT_DIR
 
     if "include_cost_data" in params:
         kwargs["include_cost_data"] = _coerce_bool(params["include_cost_data"])

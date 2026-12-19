@@ -24,7 +24,8 @@ from src.agent.logging_config import register_secret
 
 logger = logging.getLogger(__name__)
 
-SECRET_PREFIX_ENV = "ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX"  # nosec B105 - an env var name, not a secret
+# Bandit B105 is a false positive here: an env var name, not a secret
+SECRET_PREFIX_ENV = "ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX"  # nosec B105
 _ALIAS_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 
 

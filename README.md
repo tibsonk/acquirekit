@@ -70,10 +70,11 @@ Set the following environment variables:
 ACQUIREKIT_REGION=us-east-1
 ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
 ACQUIREKIT_AGENT_ROLE_ARN=arn:aws:iam::<id>:role/AcquireKitAgentExecutionRole
-ACQUIREKIT_MODEL_ID=anthropic.claude-sonnet-4-20250514
 ACQUIREKIT_BASELINE_PATH=./src/baselines/
 ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
+
+The model defaults to Claude Sonnet 4.6 through a cross-region inference profile chosen from `ACQUIREKIT_REGION`. Set `ACQUIREKIT_MODEL_ID` to override it, and `ACQUIREKIT_GUARDRAIL_ID` to add a Bedrock Guardrail. All variables are in [docs/SETUP.md](docs/SETUP.md#environment-variables).
 
 ## Security
 
