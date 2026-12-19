@@ -112,6 +112,17 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help=f"Markdown artifact filename (default: {_DEFAULT_MARKDOWN_NAME}).",
     )
     parser.add_argument(
+        "--expected-role",
+        action="append",
+        default=[],
+        metavar="PATTERN",
+        help=(
+            "Role name pattern (fnmatch, repeatable) for a role that exists in every account, "
+            "such as the operator sign-in role. It is not raised as a conflict. "
+            "ACQUIREKIT_EXPECTED_ROLES (comma-separated) does the same."
+        ),
+    )
+    parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
@@ -148,7 +159,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # --- Load + analyze (input-error boundary) ---------------------------
     try:
         acquired = _load_acquired_inventory(args.acquired)
-        detector = ConflictDetector()
+        detector = ConflictDetector(expected_roles=args.expected_role)
         report = detector.detect_from_paths(acquired, args.parent)
     except BaselineLoadError as exc:
         logger.error("Conflict detection aborted: %s", exc)
