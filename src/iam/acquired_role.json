@@ -18,9 +18,9 @@
       "Type": "String",
       "Description": "Shared secret enforced by the role's trust policy. Provided by AcquireKit during onboarding. Treated as a credential \u2014 never logged or shared in plaintext.",
       "NoEcho": true,
-      "MinLength": 1,
+      "MinLength": 16,
       "MaxLength": 1224,
-      "ConstraintDescription": "ExternalId must be a non-empty string."
+      "ConstraintDescription": "ExternalId must be 16 to 1224 characters."
     }
   },
   "Resources": {
@@ -145,6 +145,21 @@
                     "trustedadvisor:Get*",
                     "trustedadvisor:List*",
                     "support:Describe*"
+                  ]
+                },
+                {
+                  "Sid": "DenySensitiveDataReads",
+                  "Effect": "Deny",
+                  "Resource": "*",
+                  "Action": [
+                    "s3:GetObject*",
+                    "ec2:GetPasswordData",
+                    "ec2:GetConsoleOutput",
+                    "ec2:GetConsoleScreenshot",
+                    "secretsmanager:GetSecretValue",
+                    "ssm:GetParameter*",
+                    "kms:Decrypt",
+                    "lambda:GetFunction"
                   ]
                 }
               ]

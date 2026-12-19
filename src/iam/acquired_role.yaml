@@ -16,13 +16,13 @@
 # CUSTOMER-FACING PARAMETERS:
 #   - ParentAccountId : 12-digit AWS account ID of the AcquireKit parent
 #                       account that hosts the agent and Lambda functions.
-#   - ExternalId      : Shared secret string (NoEcho, min length 1) configured
+#   - ExternalId      : Shared secret string (NoEcho, min length 16) configured
 #                       on both sides to satisfy the trust policy's
 #                       confused-deputy check. Treat like a credential — store
 #                       it in a secrets manager. AcquireKit operators SHOULD
 #                       generate a high-entropy value (e.g., 32+ random chars)
-#                       even though the CloudFormation parameter only enforces
-#                       non-empty.
+#                       although the CloudFormation parameter only enforces
+#                       a 16-character minimum.
 #
 # SECURITY POSTURE (defense-in-depth):
 #   1. Trust policy names the agent role ARN (AgentRoleArn) as the principal and
@@ -85,9 +85,9 @@ Parameters:
       during onboarding. Treated as a credential — never logged or shared in
       plaintext.
     NoEcho: true
-    MinLength: 1
+    MinLength: 16
     MaxLength: 1224
-    ConstraintDescription: ExternalId must be a non-empty string.
+    ConstraintDescription: ExternalId must be 16 to 1224 characters.
 
 Resources:
   AcquireKitReadOnlyRole:
@@ -213,6 +213,18 @@ Resources:
                   - 'trustedadvisor:Get*'
                   - 'trustedadvisor:List*'
                   - 'support:Describe*'
+              - Sid: DenySensitiveDataReads
+                Effect: Deny
+                Resource: '*'
+                Action:
+                  - 's3:GetObject*'
+                  - 'ec2:GetPasswordData'
+                  - 'ec2:GetConsoleOutput'
+                  - 'ec2:GetConsoleScreenshot'
+                  - 'secretsmanager:GetSecretValue'
+                  - 'ssm:GetParameter*'
+                  - 'kms:Decrypt'
+                  - 'lambda:GetFunction'
       Tags:
         - Key: Project
           Value: AcquireKit

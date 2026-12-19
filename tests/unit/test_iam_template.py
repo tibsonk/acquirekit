@@ -97,3 +97,48 @@ def test_parent_role_trusts_agent_only() -> None:
     stmt = props["AssumeRolePolicyDocument"]["Statement"][0]
     assert stmt["Principal"]["AWS"] == {"Ref": "AgentRoleArn"}
     assert [a for a in _not_actions(props) if _MUTATING.search(a)] == []
+
+
+_SENSITIVE_DENY = {
+    "s3:GetObject*",
+    "ec2:GetPasswordData",
+    "ec2:GetConsoleOutput",
+    "ec2:GetConsoleScreenshot",
+    "secretsmanager:GetSecretValue",
+    "ssm:GetParameter*",
+    "kms:Decrypt",
+    "lambda:GetFunction",
+}
+
+
+def _sensitive_deny(props: dict[str, Any]) -> set[str]:
+    stmts = props["Policies"][0]["PolicyDocument"]["Statement"]
+    deny = [s for s in stmts if s["Sid"] == "DenySensitiveDataReads"]
+    assert len(deny) == 1 and deny[0]["Effect"] == "Deny"
+    return set(deny[0]["Action"])
+
+
+def test_read_roles_deny_sensitive_data_reads(acquired: dict[str, Any]) -> None:
+    assert _sensitive_deny(_role(acquired, "AcquireKitReadOnlyRole")) == _SENSITIVE_DENY
+    parent = json.loads((IAM_DIR / "parent_role.json").read_text())
+    assert _sensitive_deny(_role(parent, "AcquireKitParentReaderRole")) == _SENSITIVE_DENY
+
+
+def test_discovery_never_calls_denied_apis() -> None:
+    source = DISCOVERY.read_text()
+    for call in ("get_object(", "get_function(", "get_secret_value(", "get_parameter", "decrypt("):
+        assert call not in source
+
+
+def test_external_id_min_length_16(acquired: dict[str, Any]) -> None:
+    assert acquired["Parameters"]["ExternalId"]["MinLength"] == 16
+
+
+def test_lambda_trust_is_scoped_to_account() -> None:
+    template = json.loads((IAM_DIR / "agent_execution_role.json").read_text())
+    props = _role(template, "AcquireKitAgentExecutionRole")
+    lam = [
+        s for s in props["AssumeRolePolicyDocument"]["Statement"]
+        if s["Principal"].get("Service") == "lambda.amazonaws.com"
+    ]  # fmt: skip
+    assert lam[0]["Condition"]["StringEquals"]["aws:SourceAccount"] == {"Ref": "AWS::AccountId"}

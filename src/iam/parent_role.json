@@ -66,6 +66,21 @@
                     "organizations:List*",
                     "tag:Get*"
                   ]
+                },
+                {
+                  "Sid": "DenySensitiveDataReads",
+                  "Effect": "Deny",
+                  "Resource": "*",
+                  "Action": [
+                    "s3:GetObject*",
+                    "ec2:GetPasswordData",
+                    "ec2:GetConsoleOutput",
+                    "ec2:GetConsoleScreenshot",
+                    "secretsmanager:GetSecretValue",
+                    "ssm:GetParameter*",
+                    "kms:Decrypt",
+                    "lambda:GetFunction"
+                  ]
                 }
               ]
             }
