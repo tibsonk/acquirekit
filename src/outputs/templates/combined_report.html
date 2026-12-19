@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>AcquireKit assessment report</title>
+<style>
+:root{--bg:#fff;--fg:#1b1f24;--muted:#57606a;--line:#d0d7de;--card:#f6f8fa;--accent:#0b5cad;
+--critical:#8e1b1b;--high:#b3400a;--medium:#7a5b00;--low:#1a5e8a;--info:#4b5563}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--fg:#e6e9ee;--muted:#9aa4b0;--line:#2d3640;--card:#171d24;--accent:#6cb2ff;
+--critical:#ff9b9b;--high:#ffb27a;--medium:#f0d072;--low:#8cc8f0;--info:#b6bec9}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,header{max-width:72rem;margin:0 auto;padding:1rem 1.25rem}
+a{color:var(--accent)}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem;z-index:9}
+h1{font-size:1.75rem;margin:.5rem 0}
+h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25rem;margin-top:2.5rem}
+h3{font-size:1.05rem;margin:1.5rem 0 .25rem}
+.muted{color:var(--muted)}
+nav ul{display:flex;flex-wrap:wrap;gap:.25rem 1rem;list-style:none;padding:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.75rem}
+.card b{display:block;font-size:1.6rem}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+caption{text-align:left;color:var(--muted);padding:.25rem 0}
+th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.sev{font-weight:700;white-space:nowrap}
+.sev-CRITICAL,.pri-critical{color:var(--critical)}.sev-HIGH,.pri-high{color:var(--high)}
+.sev-MEDIUM,.pri-medium{color:var(--medium)}.sev-LOW,.pri-low{color:var(--low)}.sev-INFO{color:var(--info)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;word-break:break-all}
+progress{width:100%;height:1rem}
+.note{border-left:4px solid var(--line);padding:.25rem .75rem;background:var(--card)}
+@media print{
+body{background:#fff;color:#000;font-size:11pt}
+:root{--bg:#fff;--fg:#000;--muted:#333;--line:#999;--card:#eee;--accent:#000;--critical:#000;--high:#000;--medium:#000;--low:#000;--info:#000}
+nav,.skip{display:none}
+h2{break-after:avoid}table,.card{break-inside:auto}tr{break-inside:avoid}
+main,header{max-width:none;padding:0}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to report</a>
+<header>
+<h1>AcquireKit assessment report</h1>
+<p class="muted">
+{% if inventory %}Acquired account <code>{{ inventory.account_id }}</code>{% elif conflicts %}Acquired account <code>{{ conflicts.acquired_account_id }}</code>{% endif %}
+{% if conflicts %} &middot; parent account <code>{{ conflicts.parent_account_id }}</code>{% elif plan %} &middot; parent account <code>{{ plan.parent_account_id }}</code>{% endif %}
+ &middot; generated {{ generated_at }}</p>
+<nav aria-label="Report sections"><ul>
+<li><a href="#summary">Summary</a></li>
+{% if scorecard %}<li><a href="#scorecard">Security scorecard</a></li>{% endif %}
+{% if conflicts %}<li><a href="#conflicts">Conflicts</a></li>{% endif %}
+{% if plan %}<li><a href="#plan">Merge plan</a></li>{% endif %}
+{% if tracker %}<li><a href="#tracker">Tracker</a></li>{% endif %}
+</ul></nav>
+</header>
+<main id="main">
+
+<section aria-labelledby="summary">
+<h2 id="summary">Summary</h2>
+<div class="cards">
+{% if inventory %}<div class="card"><b>{{ inventory.total_resources }}</b>resources in {{ inventory.regions_scanned|length }} region(s)</div>{% endif %}
+{% if scorecard %}<div class="card"><b>{{ scorecard.summary.total_gaps }}</b>security gaps</div>{% endif %}
+{% if conflicts %}<div class="card"><b>{{ conflicts.summary.total_conflicts }}</b>conflicts</div>{% endif %}
+{% if plan %}<div class="card"><b>{{ plan.total_estimated_weeks }}</b>estimated weeks, {{ plan.phases|length }} phases</div>{% endif %}
+{% if tracker %}<div class="card"><b>{{ tracker.summary.completion_percentage }}%</b>of {{ tracker.summary.total_tasks }} tasks complete</div>{% endif %}
+</div>
+{% if scorecard or conflicts %}
+<div class="table-wrap"><table>
+<caption>Findings by severity</caption>
+<thead><tr><th scope="col">Source</th>{% for s in severities %}<th scope="col">{{ s }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% if scorecard %}<tr><th scope="row">Security gaps</th>{% for s in severities %}<td>{{ scorecard.summary.gaps_by_severity.get(s, 0) }}</td>{% endfor %}</tr>{% endif %}
+{% if conflicts %}<tr><th scope="row">Conflicts</th>{% for s in severities %}<td>{{ conflicts.summary.conflicts_by_severity.get(s, 0) }}</td>{% endfor %}</tr>{% endif %}
+</tbody></table></div>
+{% endif %}
+{% if missing %}<p class="note">Not included (file missing or unreadable): {{ missing|join(", ") }}.</p>{% endif %}
+</section>
+
+{% if scorecard %}
+<section aria-labelledby="scorecard">
+<h2 id="scorecard">Security scorecard</h2>
+<p class="muted">Compared against <code>{{ scorecard.baseline_path }}</code>. Highest severity first.</p>
+<div class="table-wrap"><table>
+<caption>Security gaps ({{ scorecard.gaps|length }})</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Dimension</th><th scope="col">Finding</th><th scope="col">Recommended fix</th><th scope="col">Effort (h)</th></tr></thead>
+<tbody>
+{% for g in scorecard.gaps %}
+<tr><td class="sev sev-{{ g.severity }}">{{ g.severity }}</td><td>{{ g.dimension }}</td><td>{{ g.finding }}</td><td>{{ g.remediation }}</td><td>{{ g.estimated_effort_hours }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+{% endif %}
+
+{% if conflicts %}
+<section aria-labelledby="conflicts">
+<h2 id="conflicts">Conflicts</h2>
+<div class="table-wrap"><table>
+<caption>Conflicts between the acquired and parent accounts ({{ conflicts.conflicts|length }})</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Type</th><th scope="col">Conflict</th><th scope="col">Resources</th><th scope="col">Recommended resolution</th></tr></thead>
+<tbody>
+{% for c in conflicts.conflicts %}
+<tr><td class="sev sev-{{ c.severity }}">{{ c.severity }}</td><td>{{ c.conflict_type }}</td><td>{{ c.title }}</td>
+<td><code>{{ c.acquired_resource_id }}</code> (acquired)<br><code>{{ c.parent_resource_id }}</code> (parent)</td><td>{{ c.recommended_resolution }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+{% endif %}
+
+{% if plan %}
+<section aria-labelledby="plan">
+<h2 id="plan">Merge plan</h2>
+<p class="muted">{{ plan.phases|length }} phases, about {{ plan.total_estimated_weeks }} weeks. Model: <code>{{ plan.metadata.model_id }}</code>. Quick wins: {{ plan.quick_wins|length }}.</p>
+{% for ph in plan.phases %}
+<h3 id="phase-{{ ph.phase_number }}">Phase {{ ph.phase_number }}: {{ ph.name }} ({{ ph.estimated_duration_weeks }} wk)</h3>
+{% if ph.objectives %}<p>Objectives: {{ ph.objectives|join("; ") }}</p>{% endif %}
+<div class="table-wrap"><table>
+<caption>Tasks in phase {{ ph.phase_number }}</caption>
+<thead><tr><th scope="col">Task</th><th scope="col">Description</th><th scope="col">Owner</th><th scope="col">Priority</th><th scope="col">Hours</th><th scope="col">Depends on</th></tr></thead>
+<tbody>
+{% for t in ph.tasks %}
+<tr><td><code>{{ t.task_id }}</code>{% if t.is_quick_win %} (quick win){% endif %}</td><td>{{ t.description }}</td><td>{{ t.owner }}</td><td class="sev pri-{{ t.priority }}">{{ t.priority }}</td><td>{{ t.effort_hours }}</td><td>{{ t.dependencies|join(", ") or "none" }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% if ph.risk_factors %}<p><strong>Risks:</strong> {{ ph.risk_factors|join("; ") }}</p>{% endif %}
+{% if ph.success_criteria %}<p><strong>Done when:</strong> {{ ph.success_criteria|join("; ") }}</p>{% endif %}
+{% endfor %}
+</section>
+{% endif %}
+
+{% if tracker %}
+<section aria-labelledby="tracker">
+<h2 id="tracker">Integration tracker</h2>
+<p class="muted">Polled {{ tracker.polled_at }}.</p>
+<progress max="100" value="{{ tracker.summary.completion_percentage }}" aria-label="Overall completion">{{ tracker.summary.completion_percentage }}%</progress>
+<p>{{ tracker.summary.completed }} complete, {{ tracker.summary.in_progress }} in progress, {{ tracker.summary.not_started }} not started, {{ tracker.summary.blocked }} blocked.</p>
+<div class="table-wrap"><table>
+<caption>Task progress</caption>
+<thead><tr><th scope="col">Task</th><th scope="col">Phase</th><th scope="col">Description</th><th scope="col">Status</th><th scope="col">Config rules</th></tr></thead>
+<tbody>
+{% for t in tracker.task_progress %}
+<tr><td><code>{{ t.task_id }}</code></td><td>{{ t.phase_number }}</td><td>{{ t.description }}</td><td>{{ t.status }}</td><td>{% for r in t.mapped_config_rules %}<code>{{ r }}</code>{% if not loop.last %}<br>{% endif %}{% else %}none{% endfor %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% if tracker.blockers %}
+<h3>Blocked tasks</h3>
+<ul>{% for b in tracker.blockers %}<li><code>{{ b.blocked_task_id }}</code>: {{ b.reason }}</li>{% endfor %}</ul>
+{% endif %}
+</section>
+{% endif %}
+
+<p class="muted">Generated by AcquireKit. Read-only assessment; no changes were made to any account. Not an official AWS product.</p>
+</main>
+</body>
+</html>

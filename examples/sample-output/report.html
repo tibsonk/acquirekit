@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>AcquireKit assessment report</title>
+<style>
+:root{--bg:#fff;--fg:#1b1f24;--muted:#57606a;--line:#d0d7de;--card:#f6f8fa;--accent:#0b5cad;
+--critical:#8e1b1b;--high:#b3400a;--medium:#7a5b00;--low:#1a5e8a;--info:#4b5563}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--fg:#e6e9ee;--muted:#9aa4b0;--line:#2d3640;--card:#171d24;--accent:#6cb2ff;
+--critical:#ff9b9b;--high:#ffb27a;--medium:#f0d072;--low:#8cc8f0;--info:#b6bec9}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,header{max-width:72rem;margin:0 auto;padding:1rem 1.25rem}
+a{color:var(--accent)}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem;z-index:9}
+h1{font-size:1.75rem;margin:.5rem 0}
+h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25rem;margin-top:2.5rem}
+h3{font-size:1.05rem;margin:1.5rem 0 .25rem}
+.muted{color:var(--muted)}
+nav ul{display:flex;flex-wrap:wrap;gap:.25rem 1rem;list-style:none;padding:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.75rem}
+.card b{display:block;font-size:1.6rem}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+caption{text-align:left;color:var(--muted);padding:.25rem 0}
+th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.sev{font-weight:700;white-space:nowrap}
+.sev-CRITICAL,.pri-critical{color:var(--critical)}.sev-HIGH,.pri-high{color:var(--high)}
+.sev-MEDIUM,.pri-medium{color:var(--medium)}.sev-LOW,.pri-low{color:var(--low)}.sev-INFO{color:var(--info)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;word-break:break-all}
+progress{width:100%;height:1rem}
+.note{border-left:4px solid var(--line);padding:.25rem .75rem;background:var(--card)}
+@media print{
+body{background:#fff;color:#000;font-size:11pt}
+:root{--bg:#fff;--fg:#000;--muted:#333;--line:#999;--card:#eee;--accent:#000;--critical:#000;--high:#000;--medium:#000;--low:#000;--info:#000}
+nav,.skip{display:none}
+h2{break-after:avoid}table,.card{break-inside:auto}tr{break-inside:avoid}
+main,header{max-width:none;padding:0}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to report</a>
+<header>
+<h1>AcquireKit assessment report</h1>
+<p class="muted">
+Acquired account <code>123456789012</code> &middot; parent account <code>987654321098</code> &middot; generated 2026-12-19 04:22 UTC</p>
+<nav aria-label="Report sections"><ul>
+<li><a href="#summary">Summary</a></li>
+<li><a href="#scorecard">Security scorecard</a></li><li><a href="#conflicts">Conflicts</a></li><li><a href="#plan">Merge plan</a></li><li><a href="#tracker">Tracker</a></li></ul></nav>
+</header>
+<main id="main">
+
+<section aria-labelledby="summary">
+<h2 id="summary">Summary</h2>
+<div class="cards">
+<div class="card"><b>10</b>resources in 2 region(s)</div><div class="card"><b>36</b>security gaps</div><div class="card"><b>14</b>conflicts</div><div class="card"><b>3.0</b>estimated weeks, 3 phases</div><div class="card"><b>0.0%</b>of 14 tasks complete</div></div>
+<div class="table-wrap"><table>
+<caption>Findings by severity</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">CRITICAL</th><th scope="col">HIGH</th><th scope="col">MEDIUM</th><th scope="col">LOW</th><th scope="col">INFO</th></tr></thead>
+<tbody>
+<tr><th scope="row">Security gaps</th><td>7</td><td>9</td><td>20</td><td>0</td><td>0</td></tr><tr><th scope="row">Conflicts</th><td>3</td><td>9</td><td>2</td><td>0</td><td>0</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="scorecard">
+<h2 id="scorecard">Security scorecard</h2>
+<p class="muted">Compared against <code>security_baseline.json</code>. Highest severity first.</p>
+<div class="table-wrap"><table>
+<caption>Security gaps (36)</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Dimension</th><th scope="col">Finding</th><th scope="col">Recommended fix</th><th scope="col">Effort (h)</th></tr></thead>
+<tbody>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>DataProtection</td><td>S3 bucket &#39;acme-shared-with-partner-east-1&#39; has public access enabled or Block Public Access is not fully configured.</td><td>Enable S3 Block Public Access on bucket &#39;acme-shared-with-partner-east-1&#39;. Set all four Block Public Access settings to True: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets.</td><td>0.5</td></tr>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>DataProtection</td><td>S3 bucket &#39;acme-app-logs-east-1&#39; has public access enabled or Block Public Access is not fully configured.</td><td>Enable S3 Block Public Access on bucket &#39;acme-app-logs-east-1&#39;. Set all four Block Public Access settings to True: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets.</td><td>0.5</td></tr>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>DataProtection</td><td>S3 bucket &#39;acme-backups-west-2&#39; has public access enabled or Block Public Access is not fully configured.</td><td>Enable S3 Block Public Access on bucket &#39;acme-backups-west-2&#39;. Set all four Block Public Access settings to True: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets.</td><td>0.5</td></tr>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>DataProtection</td><td>S3 bucket &#39;acme-data-archive-west-2&#39; has public access enabled or Block Public Access is not fully configured.</td><td>Enable S3 Block Public Access on bucket &#39;acme-data-archive-west-2&#39;. Set all four Block Public Access settings to True: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets.</td><td>0.5</td></tr>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>IAM</td><td>IAM role &#39;AcmeAnalyticsRole&#39; has policies with wildcard actions (&#39;Action&#39;: &#39;*&#39;).</td><td>Replace wildcard action with explicit, least-privilege action list. Use IAM Access Analyzer to identify used actions.</td><td>2.0</td></tr>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>Logging</td><td>No CloudTrail trail detected in the account. Audit logging is not configured.</td><td>Enable CloudTrail with a multi-region trail and configure log file validation. Store logs in an S3 bucket with appropriate lifecycle policies.</td><td>1.0</td></tr>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>Network</td><td>Security group &#39;sg-acq001&#39; allows unrestricted ingress (0.0.0.0/0) on sensitive port(s) 22.</td><td>Restrict the ingress rule to specific CIDR blocks or security groups that require access. For SSH (22), use a bastion host or AWS Systems Manager Session Manager instead.</td><td>1.0</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>Compliance</td><td>AWS Config is not recording resource configuration changes in the acquired account.</td><td>Enable AWS Config with a configuration recorder to track resource configuration changes and evaluate compliance rules.</td><td>2.0</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>IAM</td><td>IAM role &#39;AcmeAnalyticsRole&#39; does not enforce MFA in its trust policy.</td><td>Add an MFA condition (aws:MultiFactorAuthPresent) to the role&#39;s trust policy.</td><td>0.5</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>IAM</td><td>IAM role &#39;AcmeAppRole&#39; does not enforce MFA in its trust policy.</td><td>Add an MFA condition (aws:MultiFactorAuthPresent) to the role&#39;s trust policy.</td><td>0.5</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>IAM</td><td>IAM role &#39;AcmePartnerAuditRole&#39; does not enforce MFA in its trust policy.</td><td>Add an MFA condition (aws:MultiFactorAuthPresent) to the role&#39;s trust policy.</td><td>0.5</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>IncidentResponse</td><td>Amazon GuardDuty is not enabled in the acquired account.</td><td>Enable Amazon GuardDuty to provide continuous threat detection and monitoring for malicious activity and unauthorized behavior.</td><td>1.0</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>IncidentResponse</td><td>AWS Security Hub is not active in the acquired account.</td><td>Enable AWS Security Hub to centralize and prioritize security findings from multiple AWS services and partner tools.</td><td>1.0</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>Logging</td><td>VPC &#39;vpc-acq-west2&#39; does not have VPC Flow Logs enabled.</td><td>Enable VPC Flow Logs for this VPC. Configure delivery to CloudWatch Logs or S3 for network traffic analysis.</td><td>0.5</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>Logging</td><td>VPC &#39;vpc-acq-east1&#39; does not have VPC Flow Logs enabled.</td><td>Enable VPC Flow Logs for this VPC. Configure delivery to CloudWatch Logs or S3 for network traffic analysis.</td><td>0.5</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>Network</td><td>Security group &#39;sg-acq003&#39; allows unrestricted ingress (0.0.0.0/0) on port(s) 8080.</td><td>Restrict the ingress rule to specific CIDR blocks or security groups that require access. Use VPC endpoints for AWS service access where possible.</td><td>1.0</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Compliance</td><td>AWS Trusted Advisor checks are not accessible in the acquired account.</td><td>Ensure the account has Business or Enterprise support plan to access Trusted Advisor checks for cost optimization and security recommendations.</td><td>0.5</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Encryption</td><td>S3 bucket &#39;acme-app-logs-east-1&#39; does not have default encryption enabled.</td><td>Enable default encryption on the bucket using SSE-S3 (AES-256) or SSE-KMS. Use aws s3api put-bucket-encryption to apply.</td><td>0.5</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Encryption</td><td>S3 bucket &#39;acme-shared-with-partner-east-1&#39; does not have default encryption enabled.</td><td>Enable default encryption on the bucket using SSE-S3 (AES-256) or SSE-KMS. Use aws s3api put-bucket-encryption to apply.</td><td>0.5</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Encryption</td><td>S3 bucket &#39;acme-data-archive-west-2&#39; does not have default encryption enabled.</td><td>Enable default encryption on the bucket using SSE-S3 (AES-256) or SSE-KMS. Use aws s3api put-bucket-encryption to apply.</td><td>0.5</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Encryption</td><td>S3 bucket &#39;acme-backups-west-2&#39; does not have default encryption enabled.</td><td>Enable default encryption on the bucket using SSE-S3 (AES-256) or SSE-KMS. Use aws s3api put-bucket-encryption to apply.</td><td>0.5</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>IAM</td><td>IAM role &#39;AcmeEc2Role&#39; has stale credentials (never used since last use).</td><td>Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.</td><td>1.0</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>IAM</td><td>IAM role &#39;AcmeLambdaRole&#39; has stale credentials (never used since last use).</td><td>Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.</td><td>1.0</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>IAM</td><td>IAM role &#39;AcmePartnerAuditRole&#39; has stale credentials (never used since last use).</td><td>Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.</td><td>1.0</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>IAM</td><td>IAM role &#39;AcmeAppRole&#39; has stale credentials (never used since last use).</td><td>Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.</td><td>1.0</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>IAM</td><td>IAM role &#39;AcmeAnalyticsRole&#39; has stale credentials (never used since last use).</td><td>Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.</td><td>1.0</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;AcmeOrderProcessor&#39; (AWS::Lambda::Function) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;AcmeOrderProcessor&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;acme-backups-west-2&#39; (AWS::S3::Bucket) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;acme-backups-west-2&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;acme-app-logs-east-1&#39; (AWS::S3::Bucket) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;acme-app-logs-east-1&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;sg-acq003&#39; (AWS::EC2::SecurityGroup) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;sg-acq003&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;sg-acq002&#39; (AWS::EC2::SecurityGroup) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;sg-acq002&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;sg-acq001&#39; (AWS::EC2::SecurityGroup) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;sg-acq001&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;acme-shared-with-partner-east-1&#39; (AWS::S3::Bucket) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;acme-shared-with-partner-east-1&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;acme-data-archive-west-2&#39; (AWS::S3::Bucket) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;acme-data-archive-west-2&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;eipalloc-acq001&#39; (AWS::EC2::EIP) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;eipalloc-acq001&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>Tagging</td><td>Resource &#39;eipalloc-acq002&#39; (AWS::EC2::EIP) is missing required tags: Environment, Owner, CostCenter.</td><td>Add the missing tags (Environment, Owner, CostCenter) to resource &#39;eipalloc-acq002&#39;. Use AWS Tag Editor for bulk tagging operations.</td><td>0.25</td></tr>
+</tbody></table></div>
+</section>
+
+<section aria-labelledby="conflicts">
+<h2 id="conflicts">Conflicts</h2>
+<div class="table-wrap"><table>
+<caption>Conflicts between the acquired and parent accounts (14)</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Type</th><th scope="col">Conflict</th><th scope="col">Resources</th><th scope="col">Recommended resolution</th></tr></thead>
+<tbody>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>CIDR_OVERLAP</td><td>CIDR overlap (vpc/vpc): 10.0.0.0/16 (acquired) overlaps 10.0.0.0/16 (parent)</td>
+<td><code>vpc-acq-east1</code> (acquired)<br><code>vpc-par-east1</code> (parent)</td><td>Acquired VPC requires full CIDR re-addressing before peering: the acquired and parent VPC address ranges overlap, so a VPC peering connection cannot be established until one side is renumbered onto a non-overlapping CIDR block.</td></tr>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>NAMING_COLLISION</td><td>Naming collision (S3 bucket): &#39;acme-app-logs-east-1&#39; exists in both accounts</td>
+<td><code>arn:aws:s3:::acme-app-logs-east-1</code> (acquired)<br><code>arn:aws:s3:::acme-app-logs-east-1</code> (parent)</td><td>Apply a naming prefix convention before integration: rename the acquired S3 bucket to &#39;acquired-acme-app-logs-east-1&#39; (or adopt an equivalent namespace strategy) so the acquired and parent resources no longer collide.</td></tr>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>SECURITY_GROUP_OVERLAP</td><td>Security group sg-acq001 allows tcp/22 from 0.0.0.0/0</td>
+<td><code>sg-acq001</code> (acquired)<br><code></code> (parent)</td><td>Restrict the source CIDR on security group sg-acq001 from 0.0.0.0/0 to the specific required ranges (e.g. the parent VPC or trusted office CIDRs) before peering, and narrow the port range to only the ports the workload requires.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>CIDR_OVERLAP</td><td>CIDR overlap (subnet/vpc): 10.0.1.0/24 (acquired) overlaps 10.0.0.0/16 (parent)</td>
+<td><code>subnet-acq-east1a</code> (acquired)<br><code>vpc-par-east1</code> (parent)</td><td>Subnet-level re-addressing or VPC segmentation is required before peering: re-number the overlapping subnet(s) onto a non-overlapping range, or segment the affected workloads into a separate VPC, so routing between the connected networks stays unambiguous.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>CIDR_OVERLAP</td><td>CIDR overlap (vpc/subnet): 10.0.0.0/16 (acquired) overlaps 10.0.10.0/24 (parent)</td>
+<td><code>vpc-acq-east1</code> (acquired)<br><code>subnet-par-east1a</code> (parent)</td><td>Subnet-level re-addressing or VPC segmentation is required before peering: re-number the overlapping subnet(s) onto a non-overlapping range, or segment the affected workloads into a separate VPC, so routing between the connected networks stays unambiguous.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>CIDR_OVERLAP</td><td>CIDR overlap (vpc/subnet): 10.0.0.0/16 (acquired) overlaps 10.0.20.0/24 (parent)</td>
+<td><code>vpc-acq-east1</code> (acquired)<br><code>subnet-par-east1b</code> (parent)</td><td>Subnet-level re-addressing or VPC segmentation is required before peering: re-number the overlapping subnet(s) onto a non-overlapping range, or segment the affected workloads into a separate VPC, so routing between the connected networks stays unambiguous.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>CIDR_OVERLAP</td><td>CIDR overlap (subnet/vpc): 10.0.2.0/24 (acquired) overlaps 10.0.0.0/16 (parent)</td>
+<td><code>subnet-acq-east1b</code> (acquired)<br><code>vpc-par-east1</code> (parent)</td><td>Subnet-level re-addressing or VPC segmentation is required before peering: re-number the overlapping subnet(s) onto a non-overlapping range, or segment the affected workloads into a separate VPC, so routing between the connected networks stays unambiguous.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>IAM_CONTRADICTION</td><td>Overly permissive policy &#39;AdministratorAccess&#39; on IAM role &#39;AcmeAnalyticsRole&#39;</td>
+<td><code>arn:aws:iam::123456789012:role/AcmeAnalyticsRole</code> (acquired)<br><code></code> (parent)</td><td>Scope role &#39;AcmeAnalyticsRole&#39; down to least-privilege: replace &#39;AdministratorAccess&#39; with a policy granting only the specific actions and resources the role actually needs.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>IAM_CONTRADICTION</td><td>External-account trust on IAM role &#39;AcmePartnerAuditRole&#39; (account 999988887777)</td>
+<td><code>arn:aws:iam::123456789012:role/AcmePartnerAuditRole</code> (acquired)<br><code></code> (parent)</td><td>Confirm whether external account 999988887777 still requires access. If so, re-document and constrain the trust (add an ExternalId / condition keys); otherwise remove the external principal from role &#39;AcmePartnerAuditRole&#39; before integration.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>NAMING_COLLISION</td><td>Naming collision (IAM role): &#39;AcmeAppRole&#39; exists in both accounts</td>
+<td><code>arn:aws:iam::123456789012:role/AcmeAppRole</code> (acquired)<br><code>arn:aws:iam::987654321098:role/AcmeAppRole</code> (parent)</td><td>Apply a naming prefix convention before integration: rename the acquired IAM role to &#39;acquired-AcmeAppRole&#39; (or adopt an equivalent namespace strategy) so the acquired and parent resources no longer collide.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>SECURITY_GROUP_OVERLAP</td><td>Security group sg-acq002 ingress tcp/443 from 10.0.0.0/16 overlaps parent VPC vpc-par-east1</td>
+<td><code>sg-acq002</code> (acquired)<br><code>vpc-par-east1</code> (parent)</td><td>Restrict the source CIDR on security group sg-acq002 to the specific required ranges before peering, or add a matching scoped ingress allowance on the parent side, so cross-VPC access is explicit and symmetric rather than implicit.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>SECURITY_GROUP_OVERLAP</td><td>Security group sg-acq003 allows tcp/8080 from 0.0.0.0/0</td>
+<td><code>sg-acq003</code> (acquired)<br><code></code> (parent)</td><td>Restrict the source CIDR on security group sg-acq003 from 0.0.0.0/0 to the specific required ranges (e.g. the parent VPC or trusted office CIDRs) before peering, and narrow the port range to only the ports the workload requires.</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>NAMING_COLLISION</td><td>Naming collision (Lambda function): &#39;AcmeOrderProcessor&#39; exists in both accounts</td>
+<td><code>arn:aws:lambda:us-east-1:123456789012:function:AcmeOrderProcessor</code> (acquired)<br><code>arn:aws:lambda:us-east-1:987654321098:function:AcmeOrderProcessor</code> (parent)</td><td>Apply a naming prefix convention before integration: rename the acquired Lambda function to &#39;acquired-AcmeOrderProcessor&#39; (or adopt an equivalent namespace strategy) so the acquired and parent resources no longer collide.</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>RESOURCE_QUOTA</td><td>Resource quota: combined AWS::EC2::EIP count (6) for region us-east-1 exceeds the default limit of 5</td>
+<td><code>123456789012</code> (acquired)<br><code>987654321098</code> (parent)</td><td>Request a service quota increase for AWS::EC2::EIP via AWS Service Quotas before migration: the combined region us-east-1 count (6) exceeds the default limit of 5. Plan the increase ahead of consolidation so the migration is not blocked by the quota.</td></tr>
+</tbody></table></div>
+</section>
+
+<section aria-labelledby="plan">
+<h2 id="plan">Merge plan</h2>
+<p class="muted">3 phases, about 3.0 weeks. Model: <code>demo-offline-model</code>. Quick wins: 12.</p>
+<h3 id="phase-1">Phase 1: Network readiness (1.0 wk)</h3>
+<p>Objectives: Close all network readiness conflicts</p><div class="table-wrap"><table>
+<caption>Tasks in phase 1</caption>
+<thead><tr><th scope="col">Task</th><th scope="col">Description</th><th scope="col">Owner</th><th scope="col">Priority</th><th scope="col">Hours</th><th scope="col">Depends on</th></tr></thead>
+<tbody>
+<tr><td><code>T1.1</code> (quick win)</td><td>Resolve: CIDR overlap (vpc/vpc): 10.0.0.0/16 (acquired) overlaps 10.0.0.0/16 (parent)</td><td>both</td><td class="sev pri-critical">critical</td><td>4.0</td><td>none</td></tr>
+<tr><td><code>T1.2</code> (quick win)</td><td>Resolve: CIDR overlap (subnet/vpc): 10.0.1.0/24 (acquired) overlaps 10.0.0.0/16 (parent)</td><td>both</td><td class="sev pri-high">high</td><td>4.0</td><td>none</td></tr>
+<tr><td><code>T1.3</code> (quick win)</td><td>Resolve: CIDR overlap (vpc/subnet): 10.0.0.0/16 (acquired) overlaps 10.0.10.0/24 (parent)</td><td>both</td><td class="sev pri-high">high</td><td>4.0</td><td>none</td></tr>
+<tr><td><code>T1.4</code> (quick win)</td><td>Resolve: CIDR overlap (vpc/subnet): 10.0.0.0/16 (acquired) overlaps 10.0.20.0/24 (parent)</td><td>both</td><td class="sev pri-high">high</td><td>4.0</td><td>none</td></tr>
+<tr><td><code>T1.5</code> (quick win)</td><td>Resolve: CIDR overlap (subnet/vpc): 10.0.2.0/24 (acquired) overlaps 10.0.0.0/16 (parent)</td><td>both</td><td class="sev pri-high">high</td><td>4.0</td><td>none</td></tr>
+<tr><td><code>T1.6</code> (quick win)</td><td>Resolve: Security group sg-acq001 allows tcp/22 from 0.0.0.0/0</td><td>both</td><td class="sev pri-critical">critical</td><td>4.0</td><td>none</td></tr>
+<tr><td><code>T1.7</code> (quick win)</td><td>Resolve: Security group sg-acq002 ingress tcp/443 from 10.0.0.0/16 overlaps parent VPC vpc-par-east1</td><td>both</td><td class="sev pri-high">high</td><td>4.0</td><td>none</td></tr>
+<tr><td><code>T1.8</code> (quick win)</td><td>Resolve: Security group sg-acq003 allows tcp/8080 from 0.0.0.0/0</td><td>both</td><td class="sev pri-high">high</td><td>4.0</td><td>none</td></tr>
+</tbody></table></div>
+<p><strong>Risks:</strong> Demo data only; this plan is canned, not model-generated.</p><p><strong>Done when:</strong> Conflict report shows no open items in this area</p><h3 id="phase-2">Phase 2: Identity alignment (1.0 wk)</h3>
+<p>Objectives: Close all identity alignment conflicts</p><div class="table-wrap"><table>
+<caption>Tasks in phase 2</caption>
+<thead><tr><th scope="col">Task</th><th scope="col">Description</th><th scope="col">Owner</th><th scope="col">Priority</th><th scope="col">Hours</th><th scope="col">Depends on</th></tr></thead>
+<tbody>
+<tr><td><code>T2.1</code> (quick win)</td><td>Resolve: Overly permissive policy &#39;AdministratorAccess&#39; on IAM role &#39;AcmeAnalyticsRole&#39;</td><td>both</td><td class="sev pri-high">high</td><td>4.0</td><td>T1.8</td></tr>
+<tr><td><code>T2.2</code> (quick win)</td><td>Resolve: External-account trust on IAM role &#39;AcmePartnerAuditRole&#39; (account 999988887777)</td><td>both</td><td class="sev pri-high">high</td><td>4.0</td><td>none</td></tr>
+</tbody></table></div>
+<p><strong>Risks:</strong> Demo data only; this plan is canned, not model-generated.</p><p><strong>Done when:</strong> Conflict report shows no open items in this area</p><h3 id="phase-3">Phase 3: Naming and quotas (1.0 wk)</h3>
+<p>Objectives: Close all naming and quotas conflicts</p><div class="table-wrap"><table>
+<caption>Tasks in phase 3</caption>
+<thead><tr><th scope="col">Task</th><th scope="col">Description</th><th scope="col">Owner</th><th scope="col">Priority</th><th scope="col">Hours</th><th scope="col">Depends on</th></tr></thead>
+<tbody>
+<tr><td><code>T3.1</code> (quick win)</td><td>Resolve: Naming collision (S3 bucket): &#39;acme-app-logs-east-1&#39; exists in both accounts</td><td>both</td><td class="sev pri-critical">critical</td><td>4.0</td><td>T2.2</td></tr>
+<tr><td><code>T3.2</code> (quick win)</td><td>Resolve: Naming collision (IAM role): &#39;AcmeAppRole&#39; exists in both accounts</td><td>both</td><td class="sev pri-high">high</td><td>4.0</td><td>none</td></tr>
+<tr><td><code>T3.3</code></td><td>Resolve: Naming collision (Lambda function): &#39;AcmeOrderProcessor&#39; exists in both accounts</td><td>both</td><td class="sev pri-medium">medium</td><td>2.0</td><td>none</td></tr>
+<tr><td><code>T3.4</code></td><td>Resolve: Resource quota: combined AWS::EC2::EIP count (6) for region us-east-1 exceeds the default limit of 5</td><td>both</td><td class="sev pri-medium">medium</td><td>2.0</td><td>none</td></tr>
+</tbody></table></div>
+<p><strong>Risks:</strong> Demo data only; this plan is canned, not model-generated.</p><p><strong>Done when:</strong> Conflict report shows no open items in this area</p></section>
+
+<section aria-labelledby="tracker">
+<h2 id="tracker">Integration tracker</h2>
+<p class="muted">Polled 2026-12-19T04:22:04.778974Z.</p>
+<progress max="100" value="0.0" aria-label="Overall completion">0.0%</progress>
+<p>0 complete, 0 in progress, 12 not started, 2 blocked.</p>
+<div class="table-wrap"><table>
+<caption>Task progress</caption>
+<thead><tr><th scope="col">Task</th><th scope="col">Phase</th><th scope="col">Description</th><th scope="col">Status</th><th scope="col">Config rules</th></tr></thead>
+<tbody>
+<tr><td><code>T1.1</code></td><td>1</td><td>Resolve: CIDR overlap (vpc/vpc): 10.0.0.0/16 (acquired) overlaps 10.0.0.0/16 (parent)</td><td>NOT_STARTED</td><td><code>securityhub-vpc-flow-logs-enabled</code><br><code>securityhub-vpc-default-security-group-closed</code></td></tr>
+<tr><td><code>T1.2</code></td><td>1</td><td>Resolve: CIDR overlap (subnet/vpc): 10.0.1.0/24 (acquired) overlaps 10.0.0.0/16 (parent)</td><td>NOT_STARTED</td><td><code>securityhub-vpc-flow-logs-enabled</code><br><code>securityhub-vpc-default-security-group-closed</code></td></tr>
+<tr><td><code>T1.3</code></td><td>1</td><td>Resolve: CIDR overlap (vpc/subnet): 10.0.0.0/16 (acquired) overlaps 10.0.10.0/24 (parent)</td><td>NOT_STARTED</td><td><code>securityhub-vpc-flow-logs-enabled</code><br><code>securityhub-vpc-default-security-group-closed</code></td></tr>
+<tr><td><code>T1.4</code></td><td>1</td><td>Resolve: CIDR overlap (vpc/subnet): 10.0.0.0/16 (acquired) overlaps 10.0.20.0/24 (parent)</td><td>NOT_STARTED</td><td><code>securityhub-vpc-flow-logs-enabled</code><br><code>securityhub-vpc-default-security-group-closed</code></td></tr>
+<tr><td><code>T1.5</code></td><td>1</td><td>Resolve: CIDR overlap (subnet/vpc): 10.0.2.0/24 (acquired) overlaps 10.0.0.0/16 (parent)</td><td>NOT_STARTED</td><td><code>securityhub-vpc-flow-logs-enabled</code><br><code>securityhub-vpc-default-security-group-closed</code></td></tr>
+<tr><td><code>T1.6</code></td><td>1</td><td>Resolve: Security group sg-acq001 allows tcp/22 from 0.0.0.0/0</td><td>NOT_STARTED</td><td><code>securityhub-restricted-ssh</code><br><code>securityhub-vpc-sg-open-only-to-authorized-ports</code></td></tr>
+<tr><td><code>T1.7</code></td><td>1</td><td>Resolve: Security group sg-acq002 ingress tcp/443 from 10.0.0.0/16 overlaps parent VPC vpc-par-east1</td><td>NOT_STARTED</td><td><code>securityhub-restricted-ssh</code><br><code>securityhub-vpc-sg-open-only-to-authorized-ports</code><br><code>securityhub-vpc-flow-logs-enabled</code></td></tr>
+<tr><td><code>T1.8</code></td><td>1</td><td>Resolve: Security group sg-acq003 allows tcp/8080 from 0.0.0.0/0</td><td>NOT_STARTED</td><td><code>securityhub-restricted-ssh</code><br><code>securityhub-vpc-sg-open-only-to-authorized-ports</code></td></tr>
+<tr><td><code>T2.1</code></td><td>2</td><td>Resolve: Overly permissive policy &#39;AdministratorAccess&#39; on IAM role &#39;AcmeAnalyticsRole&#39;</td><td>BLOCKED</td><td><code>securityhub-iam-policy-no-statements-with-admin-access</code><br><code>securityhub-iam-no-inline-policy-check</code></td></tr>
+<tr><td><code>T2.2</code></td><td>2</td><td>Resolve: External-account trust on IAM role &#39;AcmePartnerAuditRole&#39; (account 999988887777)</td><td>NOT_STARTED</td><td><code>securityhub-iam-policy-no-statements-with-admin-access</code><br><code>securityhub-iam-no-inline-policy-check</code></td></tr>
+<tr><td><code>T3.1</code></td><td>3</td><td>Resolve: Naming collision (S3 bucket): &#39;acme-app-logs-east-1&#39; exists in both accounts</td><td>BLOCKED</td><td>none</td></tr>
+<tr><td><code>T3.2</code></td><td>3</td><td>Resolve: Naming collision (IAM role): &#39;AcmeAppRole&#39; exists in both accounts</td><td>NOT_STARTED</td><td><code>securityhub-iam-policy-no-statements-with-admin-access</code><br><code>securityhub-iam-no-inline-policy-check</code></td></tr>
+<tr><td><code>T3.3</code></td><td>3</td><td>Resolve: Naming collision (Lambda function): &#39;AcmeOrderProcessor&#39; exists in both accounts</td><td>NOT_STARTED</td><td>none</td></tr>
+<tr><td><code>T3.4</code></td><td>3</td><td>Resolve: Resource quota: combined AWS::EC2::EIP count (6) for region us-east-1 exceeds the default limit of 5</td><td>NOT_STARTED</td><td>none</td></tr>
+</tbody></table></div>
+<h3>Blocked tasks</h3>
+<ul><li><code>T2.1</code>: Depends on incomplete tasks: [&#39;T1.8&#39;]</li><li><code>T3.1</code>: Depends on incomplete tasks: [&#39;T2.2&#39;]</li></ul>
+</section>
+
+<p class="muted">Generated by AcquireKit. Read-only assessment; no changes were made to any account. Not an official AWS product.</p>
+</main>
+</body>
+</html>

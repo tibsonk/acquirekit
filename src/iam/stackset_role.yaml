@@ -1,0 +1,210 @@
+# =============================================================================
+# AcquireKit - Module 1 (Discovery)
+# Read-Only Cross-Account Role, StackSet Copy
+# =============================================================================
+#
+# WHAT THIS IS:
+#   A copy of `acquired_role.yaml` for deploying the same read-only role to many
+#   member accounts at once with CloudFormation StackSets (used with
+#   `acquirekit discover-org`). Resources, trust policy and both Deny
+#   statements are identical to `acquired_role.yaml`. If you change one file,
+#   change the other: a unit test fails when they differ.
+#
+# HOW TO DEPLOY (service-managed StackSet, from the management account or a
+# delegated administrator): create a StackSet from this file with permission
+# model SERVICE_MANAGED and capability CAPABILITY_NAMED_IAM. Parameters:
+#   ParentAccountId = <PARENT_ACCOUNT_ID>
+#   AgentRoleArn    = arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitAgentExecutionRole
+#   ExternalId      = <EXTERNAL_ID>
+# Then add stack instances for the target OUs or accounts. Use one ExternalId
+# for all accounts in the StackSet, and pass the same value to
+# `acquirekit discover-org --external-id`.
+# =============================================================================
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  AcquireKit Module 1 (Discovery) — read-only cross-account IAM role, StackSet
+  copy for deploying to many member accounts of an AWS Organization. Trusts the parent account principal under an
+  ExternalId condition and combines SecurityAudit + ViewOnlyAccess managed
+  policies with an explicit Deny on all mutating actions.
+
+Parameters:
+  ParentAccountId:
+    Type: String
+    Description: 12-digit AWS account ID of the AcquireKit parent account.
+    AllowedPattern: ^\d{12}$
+    ConstraintDescription: ParentAccountId must be exactly 12 digits.
+
+  AgentRoleArn:
+    Type: String
+    Description: >-
+      ARN of the AcquireKitAgentExecutionRole in the parent account. Only this
+      role may assume the read-only role.
+    AllowedPattern: ^arn:aws:iam::\d{12}:role/[\w+=,.@/-]+$
+    ConstraintDescription: AgentRoleArn must be an IAM role ARN.
+
+  ExternalId:
+    Type: String
+    Description: >-
+      Shared secret enforced by the role's trust policy. Provided by AcquireKit
+      during onboarding. Treated as a credential — never logged or shared in
+      plaintext.
+    NoEcho: true
+    MinLength: 16
+    MaxLength: 1224
+    ConstraintDescription: ExternalId must be 16 to 1224 characters.
+
+Resources:
+  AcquireKitReadOnlyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: AcquireKitReadOnlyRole
+      Description: Read-only role for AcquireKit cross-account M&A discovery.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowParentAccountAssumeWithExternalId
+            Effect: Allow
+            Principal:
+              AWS: !Ref AgentRoleArn
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+                aws:PrincipalAccount: !Ref ParentAccountId
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/SecurityAudit
+        - arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
+      Policies:
+        - PolicyName: AcquireKitMutationDeny
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: DenyAllExceptReadOnly
+                Effect: Deny
+                Resource: '*'
+                NotAction:
+                  # --- STS (session management) ---
+                  - 'sts:GetCallerIdentity'
+                  # --- Core collectors (13 services) ---
+                  - 'ec2:Describe*'
+                  - 'ec2:Get*'
+                  - 'ec2:Search*'
+                  - 'rds:Describe*'
+                  - 'rds:List*'
+                  - 's3:Get*'
+                  - 's3:List*'
+                  - 'iam:Get*'
+                  - 'iam:List*'
+                  - 'lambda:Get*'
+                  - 'lambda:List*'
+                  - 'ecs:Describe*'
+                  - 'ecs:List*'
+                  - 'eks:Describe*'
+                  - 'eks:List*'
+                  - 'cloudformation:Describe*'
+                  - 'cloudformation:Get*'
+                  - 'cloudformation:List*'
+                  - 'config:Describe*'
+                  - 'config:Get*'
+                  - 'config:List*'
+                  - 'resource-explorer-2:Search'
+                  - 'resource-explorer-2:List*'
+                  - 'resource-explorer-2:Get*'
+                  - 'ce:GetCostAndUsage'
+                  - 'account:ListRegions'
+                  - 'organizations:Describe*'
+                  - 'organizations:List*'
+                  # --- Extended collectors (14 services) ---
+                  # DynamoDB (Requirement 3)
+                  - 'dynamodb:Describe*'
+                  - 'dynamodb:List*'
+                  # ElastiCache (Requirement 4)
+                  - 'elasticache:Describe*'
+                  - 'elasticache:List*'
+                  # Route 53 (Requirement 5)
+                  - 'route53:Get*'
+                  - 'route53:List*'
+                  # CloudFront (Requirement 6)
+                  - 'cloudfront:Get*'
+                  - 'cloudfront:List*'
+                  # ELBv2 (Requirement 7) — ec2:Describe* already covers ELB
+                  - 'elasticloadbalancing:Describe*'
+                  # EBS — covered by ec2:Describe* above
+                  # EFS (Requirement 9)
+                  - 'elasticfilesystem:Describe*'
+                  # SQS (Requirement 10)
+                  - 'sqs:Get*'
+                  - 'sqs:List*'
+                  # SNS (Requirement 11)
+                  - 'sns:Get*'
+                  - 'sns:List*'
+                  # Secrets Manager — metadata only (Requirement 12)
+                  - 'secretsmanager:Describe*'
+                  - 'secretsmanager:List*'
+                  # KMS — management plane only (Requirement 13)
+                  - 'kms:Describe*'
+                  - 'kms:List*'
+                  - 'kms:GetKeyPolicy'
+                  - 'kms:GetKeyRotationStatus'
+                  # ECR (Requirement 14)
+                  - 'ecr:Describe*'
+                  - 'ecr:List*'
+                  - 'ecr:GetRepositoryPolicy'
+                  # Redshift (Requirement 15)
+                  - 'redshift:Describe*'
+                  - 'redshift:List*'
+                  # OpenSearch (Requirement 16)
+                  - 'es:Describe*'
+                  - 'es:List*'
+                  # --- Monitoring and security services ---
+                  - 'cloudtrail:Describe*'
+                  - 'cloudtrail:Get*'
+                  - 'cloudtrail:List*'
+                  - 'cloudtrail:LookupEvents'
+                  - 'cloudwatch:Describe*'
+                  - 'cloudwatch:Get*'
+                  - 'cloudwatch:List*'
+                  - 'tag:Get*'
+                  - 'securityhub:Get*'
+                  - 'securityhub:List*'
+                  - 'securityhub:Describe*'
+                  - 'guardduty:Get*'
+                  - 'guardduty:List*'
+                  - 'access-analyzer:Get*'
+                  - 'access-analyzer:List*'
+                  - 'trustedadvisor:Describe*'
+                  - 'trustedadvisor:Get*'
+                  - 'trustedadvisor:List*'
+                  - 'support:Describe*'
+              - Sid: DenySensitiveDataReads
+                Effect: Deny
+                Resource: '*'
+                Action:
+                  - 's3:GetObject*'
+                  - 'ec2:GetPasswordData'
+                  - 'ec2:GetConsoleOutput'
+                  - 'ec2:GetConsoleScreenshot'
+                  - 'secretsmanager:GetSecretValue'
+                  - 'ssm:GetParameter*'
+                  - 'kms:Decrypt'
+                  - 'lambda:GetFunction'
+      Tags:
+        - Key: Project
+          Value: AcquireKit
+        - Key: Module
+          Value: Discovery
+        - Key: AccessPosture
+          Value: ReadOnly
+        - Key: acquirekit:purpose
+          Value: read-only-discovery
+
+Outputs:
+  RoleArn:
+    Description: >-
+      ARN of the AcquireKit read-only role; pass this to the AcquireKit
+      operator.
+    Value: !GetAtt AcquireKitReadOnlyRole.Arn
+    Export:
+      Name: !Sub ${AWS::StackName}-RoleArn

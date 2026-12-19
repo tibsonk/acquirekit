@@ -23,6 +23,29 @@ Deploy the CloudFormation template (`src/iam/acquired_role.yaml`) in your acquir
 
 Deployment takes approximately 2 minutes and creates a single IAM role.
 
+**One-click link.** Your integration engineer can send you a link that opens the CloudFormation
+console with the template and parameters filled in. They build it with:
+
+```bash
+acquirekit role-link --template-url https://<BUCKET>.s3.amazonaws.com/acquired_role.yaml \
+  --parent-account <PARENT_ACCOUNT_ID>
+```
+
+The template must be hosted by the person who sends the link, in their own S3 bucket that the
+customer's account can read (for example a presigned URL, or a bucket policy that allows
+the customer account). AcquireKit does not host it. Check the template contents in the console
+before you create the stack. You still type the ExternalId yourself; it is not put in the link.
+
+**Many accounts.** If the acquired company has an AWS Organization, deploy
+`src/iam/stackset_role.yaml` as a service-managed StackSet instead. It has the same permissions
+and the same Deny statements.
+
+**About the ExternalId.** The ExternalId is a CloudFormation parameter and ends up in the role's
+trust policy. Anyone who can call `iam:GetRole` in your account can read it. `NoEcho` only hides it
+in the CloudFormation console and API output. It is a guard against the confused-deputy problem, not
+a password. Use a fresh random value for each engagement (`acquirekit gen-external-id`), and
+delete the stack when the assessment ends.
+
 ### Step 3: Send the Role ARN Back
 
 Once the stack completes, send the resulting role ARN back to your integration contact. This is the only piece of information needed to begin the assessment.
