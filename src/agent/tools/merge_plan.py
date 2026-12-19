@@ -396,7 +396,8 @@ class MergePlanGenerator:
             session_manager: The common session manager for Bedrock
                 credentials. If None, Bedrock calls will use the default
                 boto3 credential chain.
-            model_id: Bedrock model ID to use. Defaults to
+            model_id: Bedrock model ID to use. Defaults to the
+                ACQUIREKIT_MODEL_ID env var, then
                 ``anthropic.claude-sonnet-4-20250514``.
             region: AWS region for Bedrock calls. Defaults to the
                 ACQUIREKIT_REGION env var or ``us-east-1``.
@@ -405,7 +406,9 @@ class MergePlanGenerator:
         import os
 
         self._session_manager = session_manager
-        self._model_id = model_id or self.MODEL_ID
+        self._model_id = (
+            model_id or os.environ.get("ACQUIREKIT_MODEL_ID") or self.MODEL_ID
+        )
         self._region = region or os.environ.get(
             "ACQUIREKIT_REGION", "us-east-1"
         )

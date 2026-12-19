@@ -20,6 +20,7 @@ import argparse
 import hashlib
 import json
 import logging
+import os
 import sys
 from collections import Counter
 from datetime import UTC, datetime
@@ -1995,7 +1996,7 @@ class ClaudeAnalyzer:
             # Invoke the model (Req 4.6).
 
             response = client.invoke_model(
-                modelId=self.MODEL_ID,
+                modelId=os.environ.get("ACQUIREKIT_MODEL_ID") or self.MODEL_ID,
                 contentType="application/json",
                 accept="application/json",
                 body=request_body,
