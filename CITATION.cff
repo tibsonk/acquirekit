@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use AcquireKit, please cite it as below."
+title: "AcquireKit"
+abstract: "Read-only assessment and integration planning for acquired AWS environments."
+type: software
+version: 0.1.0
+license: Apache-2.0
+repository-code: "https://github.com/<OWNER>/acquirekit"
+authors:
+  - name: "AcquireKit contributors"

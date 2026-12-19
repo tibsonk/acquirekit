@@ -1,0 +1,24 @@
+AcquireKit
+Copyright 2026 AcquireKit contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+AcquireKit is an independent open-source project. It is not an official AWS
+product and is not endorsed by or affiliated with Amazon Web Services.
+
+Third-party software
+--------------------
+AcquireKit depends on open-source packages. Their licenses are listed in
+THIRD_PARTY_LICENSES.md.
+
+AWS Architecture Icons
+----------------------
+The architecture diagrams in docs/images/ are rendered with the "diagrams"
+library (MIT) and use AWS Architecture Icons. The icons are provided by
+Amazon Web Services under the AWS Trademark Guidelines and the AWS
+Architecture Icons terms of use:
+  https://aws.amazon.com/architecture/icons/
+  https://aws.amazon.com/trademark-guidelines/
+Use of these icons does not imply endorsement by AWS. Do not alter the icons
+(colors, proportions, shapes). "AWS", "Amazon" and the service names are
+trademarks of Amazon.com, Inc. or its affiliates.
