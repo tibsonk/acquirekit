@@ -30,6 +30,7 @@ Documentation = "https://github.com/<OWNER>/acquirekit/tree/main/docs"
 
 [project.optional-dependencies]
 dev = [
+    "acquirekit[agent]",
     "pytest>=7.0",
     "pytest-timeout>=2.0",
     "moto>=5.0",
@@ -51,6 +52,13 @@ docs = [
     "diagrams>=0.23",   # needs the Graphviz "dot" program on PATH
     "mkdocs>=1.6",
     "mkdocs-material>=9.5",
+]
+# The agent that runs on AgentCore Runtime (src/agent/runtime). The container image
+# pins its own set in src/agent/runtime/requirements.txt and adds ADOT tracing.
+agent = [
+    "strands-agents>=1.0",
+    "bedrock-agentcore>=1.0",
+    "mcp-proxy-for-aws>=2.0",
 ]
 deploy = [
     "aws-cdk-lib>=2.279.0",
@@ -86,6 +94,7 @@ src = [
     "baselines/*.json",
     "agent/prompts/*.txt",
     "agent/*.json",
+    "agent/runtime/requirements.txt",
     "outputs/templates/*.md",
     "outputs/templates/*.html",
     "demo_data/*.json",

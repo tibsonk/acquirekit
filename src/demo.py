@@ -11,6 +11,9 @@ from __future__ import annotations
 import json
 import os
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -87,11 +90,39 @@ def _canned_plan(conflicts_path: Path) -> str:
     return json.dumps(plan)
 
 
+class _FakeBedrock:
+    def invoke_model(self, **_: Any) -> dict[str, Any]:
+        return {"body": BytesIO(json.dumps({"content": [{"text": "[]"}]}).encode())}
+
+
+@contextmanager
+def offline_bedrock(output_dir: Path) -> Iterator[None]:
+    """Replace both Bedrock calls (Module 2 reasoning, Module 4 plan) with canned answers.
+
+    Also sets dummy credentials so no real profile is read. Nothing leaves the process.
+    """
+    from src.agent.tools.merge_plan import MergePlanGenerator
+    from src.agent.tools.security import ClaudeAnalyzer
+
+    def fake_plan(self: MergePlanGenerator, prompt: str) -> str:
+        return _canned_plan(output_dir / "conflict_report.json")
+
+    env = {
+        "AWS_ACCESS_KEY_ID": "demo",
+        "AWS_SECRET_ACCESS_KEY": "demo",  # noqa: S106  # nosec B105 - dummy value, never sent anywhere
+        "AWS_DEFAULT_REGION": "us-east-1",
+    }
+    with (
+        patch.dict(os.environ, env),
+        patch.object(MergePlanGenerator, "_invoke_bedrock", fake_plan),
+        patch.object(ClaudeAnalyzer, "_get_bedrock_client", lambda self: _FakeBedrock()),
+    ):
+        yield
+
+
 def run_demo(output_dir: Path) -> int:
     """Run the five modules offline and write JSON + Markdown to ``output_dir``."""
     from src import cli
-    from src.agent.tools.merge_plan import MergePlanGenerator
-    from src.agent.tools.security import ClaudeAnalyzer
 
     acquired = _SAMPLES / "acquired_inventory.json"
     parent = _SAMPLES / "sample_parent_baseline.json"
@@ -114,27 +145,9 @@ def run_demo(output_dir: Path) -> int:
         output_dir / "inventory.md",
     )
 
-    def fake_plan(self: MergePlanGenerator, prompt: str) -> str:
-        return _canned_plan(output_dir / "conflict_report.json")
-
-    class _FakeBedrock:
-        def invoke_model(self, **_: Any) -> dict[str, Any]:
-            from io import BytesIO
-
-            return {"body": BytesIO(json.dumps({"content": [{"text": "[]"}]}).encode())}
-
     print("AcquireKit offline demo: sample data, no AWS calls.")
     print("Module 1 is skipped (it needs a live account); a sample inventory is used.")
-    env = {
-        "AWS_ACCESS_KEY_ID": "demo",
-        "AWS_SECRET_ACCESS_KEY": "demo",  # noqa: S106  # nosec B105 - dummy value, never sent anywhere
-        "AWS_DEFAULT_REGION": "us-east-1",
-    }
-    with (
-        patch.dict(os.environ, env),
-        patch.object(MergePlanGenerator, "_invoke_bedrock", fake_plan),
-        patch.object(ClaudeAnalyzer, "_get_bedrock_client", lambda self: _FakeBedrock()),
-    ):
+    with offline_bedrock(output_dir):
         code = cli.run_pipeline(
             [
                 "--inventory",

@@ -423,6 +423,45 @@ def gen_external_id_command(argv: Sequence[str]) -> int:
     return 0
 
 
+def agent_command(argv: Sequence[str]) -> int:
+    """``acquirekit agent``: talk to the AgentCore agent, deployed or local."""
+    import os
+
+    p = argparse.ArgumentParser(prog="acquirekit agent", description=agent_command.__doc__)
+    sub = p.add_subparsers(dest="action", required=True)
+    inv = sub.add_parser("invoke", help="Send a prompt to the deployed AgentCore Runtime")
+    inv.add_argument("--prompt", required=True, help="What to ask the agent.")
+    inv.add_argument(
+        "--runtime-arn",
+        default=os.environ.get("ACQUIREKIT_AGENT_RUNTIME_ARN"),
+        help="Runtime ARN (default: $ACQUIREKIT_AGENT_RUNTIME_ARN; the AgentRuntimeArn stack output).",
+    )
+    inv.add_argument("--region", help="Default: $ACQUIREKIT_REGION or $AWS_REGION.")
+    inv.add_argument("--session-id", help="At least 33 characters. Reuse to continue a chat.")
+    loc = sub.add_parser("local", help="Run the agent flow offline on the bundled sample data")
+    loc.add_argument("--prompt", default="Assess the sample acquired account.")
+    loc.add_argument("--output-dir", default="./agent-local-output", help="Default: %(default)s")
+    ns = p.parse_args(argv)
+    if ns.action == "local":
+        from src.agent.runtime.local import run_local
+
+        print(run_local(ns.prompt, Path(ns.output_dir)))
+        return 0
+    from src.agent.bedrock_config import BedrockConfigError, resolve_region
+    from src.agent.runtime.client import invoke_runtime
+
+    if not ns.runtime_arn:
+        print("error: set --runtime-arn or ACQUIREKIT_AGENT_RUNTIME_ARN", file=sys.stderr)
+        return 2
+    try:
+        region = resolve_region(ns.region)
+        print(invoke_runtime(ns.runtime_arn, ns.prompt, region=region, session_id=ns.session_id))
+    except (ValueError, BedrockConfigError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="acquirekit",
@@ -437,6 +476,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub.add_parser("discover-org", help="Scan all accounts of an AWS Organization", add_help=False)
     sub.add_parser("role-link", help="Build a CloudFormation quick-create link", add_help=False)
     sub.add_parser("gen-external-id", help="Print a random ExternalId", add_help=False)
+    sub.add_parser("agent", help="Invoke the AgentCore agent, or run it offline", add_help=False)
     demo = sub.add_parser("demo", help="Run everything offline on bundled sample data")
     demo.add_argument("--output-dir", default="./demo-output", help="Default: ./demo-output")
     return p
@@ -462,6 +502,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "discover-org": discover_org_command,
         "role-link": role_link_command,
         "gen-external-id": gen_external_id_command,
+        "agent": agent_command,
     }
     if command in extra:
         return extra[command](rest)
