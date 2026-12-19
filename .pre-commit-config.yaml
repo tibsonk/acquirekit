@@ -6,7 +6,7 @@ repos:
       - id: trailing-whitespace
       - id: check-yaml
         args: [--allow-multiple-documents, --unsafe]  # CloudFormation tags
-        exclude: ^src/iam/
+        exclude: ^acquirekit/iam/
       - id: check-json
       - id: check-added-large-files
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -18,7 +18,7 @@ repos:
     rev: v1.14.1
     hooks:
       - id: mypy
-        files: ^src/
+        files: ^acquirekit/
         additional_dependencies: [pydantic>=2.0, types-PyYAML, boto3-stubs-lite]
   - repo: https://github.com/Yelp/detect-secrets
     rev: v1.5.0
@@ -28,7 +28,7 @@ repos:
     rev: v1.22.3
     hooks:
       - id: cfn-lint
-        files: ^src/iam/
+        files: ^acquirekit/iam/
   - repo: https://github.com/koalaman/shellcheck-precommit
     rev: v0.10.0
     hooks:

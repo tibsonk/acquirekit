@@ -268,7 +268,7 @@ def test_runtime_is_an_arm64_container_with_a_least_privilege_role(
     )["dockerImages"]
     image = next(iter(assets.values()))["source"]
     assert image["platform"] == "linux/arm64"
-    assert image["dockerFile"] == "src/agent/runtime/Dockerfile"
+    assert image["dockerFile"] == "acquirekit/agent/runtime/Dockerfile"
 
     stmts = _role_statements(templates, "AcquireKitAgentCoreRuntimeRole")
     acts = _actions(stmts)
@@ -356,7 +356,7 @@ def test_function_names_match_tool_schemas() -> None:
     from stacks.agent_stack import TOOLS
     from stacks.iam_stack import FUNCTION_NAMES
 
-    from src.agent import tool_schemas
+    from acquirekit.agent import tool_schemas
 
     for entry in tool_schemas.load():
         fn_name, module, _, _ = TOOLS[entry["target"]]

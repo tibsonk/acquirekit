@@ -10,7 +10,7 @@ Read next: [docs/project/product.md](docs/project/product.md) (goals and princip
 
 ## Safety rules (never break)
 
-1. **Read-only.** Never add an Allow or remove a Deny so that AcquireKit can write, create, delete or read secrets in any account. Never edit the IAM Deny lists in `src/iam/` or `deploy/cdk/` to widen access. Change both the JSON and YAML templates and the CDK stack together if a Deny must change for another reason, and have a person review it.
+1. **Read-only.** Never add an Allow or remove a Deny so that AcquireKit can write, create, delete or read secrets in any account. Never edit the IAM Deny lists in `acquirekit/iam/` or `deploy/cdk/` to widen access. Change both the JSON and YAML templates and the CDK stack together if a Deny must change for another reason, and have a person review it.
 2. **Defensive.** One failed resource or missing permission is logged and skipped. It never aborts a scan.
 3. **Customer-safe.** Data stays in the customer's account. Only assessment outputs leave it. No secrets, ExternalIds or real account IDs in code, fixtures, docs or reports. Use placeholders such as `123456789012`.
 4. **Actionable.** Every finding has a severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`) and a recommended fix.
@@ -18,12 +18,12 @@ Read next: [docs/project/product.md](docs/project/product.md) (goals and princip
 
 ## Structure and boundaries
 
-- `src/agent/tools/<module>.py`: one file per module. Modules never import each other. They exchange the Pydantic models in `src/outputs/schemas/`.
-- `src/agent/session.py`: the only place that calls `sts:AssumeRole`.
-- `src/agent/runtime/`: the agent for Amazon Bedrock AgentCore Runtime (Strands). It calls the tools through the AgentCore Gateway and has no AWS access to acquired accounts. `src/agent/lambda_utils.py` adapts the Gateway event for the tool Lambdas. Tool schemas are generated into `src/agent/gateway_tools.json` by `python -m src.agent.tool_schemas`; never add `external_id` or `output_dir` to a tool schema. Design notes: `docs/architecture/agentcore.md`.
-- `src/iam/`: IAM templates (JSON and YAML must stay equal; a test checks this). `deploy/cdk/`: CDK stacks. `deploy/scripts/`: shell helpers.
-- `src/baselines/`, `src/agent/prompts/`, `src/outputs/templates/`, `src/demo_data/`: data files loaded at run time. Resolve them from `Path(__file__)`, never from the working directory. They are listed in `pyproject.toml` package-data.
-- New data type that crosses modules: a Pydantic model in `src/outputs/schemas/`. New report: a Jinja2 template. New Claude prompt: a text file in `src/agent/prompts/`.
+- `acquirekit/agent/tools/<module>.py`: one file per module. Modules never import each other. They exchange the Pydantic models in `acquirekit/outputs/schemas/`.
+- `acquirekit/agent/session.py`: the only place that calls `sts:AssumeRole`.
+- `acquirekit/agent/runtime/`: the agent for Amazon Bedrock AgentCore Runtime (Strands). It calls the tools through the AgentCore Gateway and has no AWS access to acquired accounts. `acquirekit/agent/lambda_utils.py` adapts the Gateway event for the tool Lambdas. Tool schemas are generated into `acquirekit/agent/gateway_tools.json` by `python -m acquirekit.agent.tool_schemas`; never add `external_id` or `output_dir` to a tool schema. Design notes: `docs/architecture/agentcore.md`.
+- `acquirekit/iam/`: IAM templates (JSON and YAML must stay equal; a test checks this). `deploy/cdk/`: CDK stacks. `deploy/scripts/`: shell helpers.
+- `acquirekit/baselines/`, `acquirekit/agent/prompts/`, `acquirekit/outputs/templates/`, `acquirekit/demo_data/`: data files loaded at run time. Resolve them from `Path(__file__)`, never from the working directory. They are listed in `pyproject.toml` package-data.
+- New data type that crosses modules: a Pydantic model in `acquirekit/outputs/schemas/`. New report: a Jinja2 template. New Claude prompt: a text file in `acquirekit/agent/prompts/`.
 - Reports must not contain local file paths.
 
 ## Conventions

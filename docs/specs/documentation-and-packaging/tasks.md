@@ -16,11 +16,11 @@ This plan wraps the existing AcquireKit codebase (5 modules, 612 passing tests) 
 
   - [x] 1.2 Add console script entry points to pyproject.toml
     - Add `[project.scripts]` section mapping all 5 CLI commands to module functions
-    - `acquirekit-discover = "src.agent.tools.discovery:cli_main"`
-    - `acquirekit-assess = "src.agent.tools.security:main"`
-    - `acquirekit-conflicts = "src.agent.tools.conflicts:main"`
-    - `acquirekit-plan = "src.agent.tools.merge_plan:cli_main"`
-    - `acquirekit-track = "src.agent.tools.tracker:cli_main"`
+    - `acquirekit-discover = "acquirekit.agent.tools.discovery:cli_main"`
+    - `acquirekit-assess = "acquirekit.agent.tools.security:main"`
+    - `acquirekit-conflicts = "acquirekit.agent.tools.conflicts:main"`
+    - `acquirekit-plan = "acquirekit.agent.tools.merge_plan:cli_main"`
+    - `acquirekit-track = "acquirekit.agent.tools.tracker:cli_main"`
     - _Requirements: 8.1, 8.4_
 
 - [x] 2. Create LICENSE file and root documentation

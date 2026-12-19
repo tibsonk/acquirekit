@@ -9,12 +9,12 @@ from typing import Any
 
 import pytest
 
-from src import cli
-from src.agent.bedrock_config import BedrockConfigError
-from src.agent.runtime import agent as runtime_agent
-from src.agent.runtime.client import invoke_runtime
-from src.agent.runtime.local import run_local
-from src.agent.runtime.settings import RuntimeSettings, system_prompt
+from acquirekit import cli
+from acquirekit.agent.bedrock_config import BedrockConfigError
+from acquirekit.agent.runtime import agent as runtime_agent
+from acquirekit.agent.runtime.client import invoke_runtime
+from acquirekit.agent.runtime.local import run_local
+from acquirekit.agent.runtime.settings import RuntimeSettings, system_prompt
 
 ARN = "arn:aws:bedrock-agentcore:us-east-1:111122223333:runtime/acquirekit_agent-AbCdEfGhIj"
 SETTINGS = RuntimeSettings(
@@ -128,7 +128,7 @@ def test_handle_and_http_entrypoint(monkeypatch: pytest.MonkeyPatch) -> None:
     pytest.importorskip("bedrock_agentcore")
     from starlette.testclient import TestClient
 
-    from src.agent.runtime import app as runtime_app
+    from acquirekit.agent.runtime import app as runtime_app
 
     result = runtime_app.handle(
         {"prompt": "go"},
@@ -201,7 +201,7 @@ def test_cli_agent_invoke(
     assert cli.main(["agent", "invoke", "--prompt", "x"]) == 2
     assert "runtime-arn" in capsys.readouterr().err
 
-    import src.agent.runtime.client as client_module
+    import acquirekit.agent.runtime.client as client_module
 
     monkeypatch.setattr(
         client_module, "invoke_runtime", lambda arn, prompt, **kw: f"{arn}|{prompt}"

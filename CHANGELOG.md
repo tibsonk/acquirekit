@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Amazon Bedrock AgentCore: new `AcquireKitAgentCore` stack with an IAM-auth Gateway (five Lambda targets, tool schemas in `src/agent/gateway_tools.json`) and an arm64 container Runtime with its own least-privilege role (no `sts:AssumeRole`). Optional JWT on the Runtime through the CDK context values `runtime_jwt_discovery_url` and `runtime_jwt_allowed_clients`
-- Agent app in `src/agent/runtime/` (Strands Agents SDK, Claude through the inference profile, optional Guardrail, Gateway over SigV4), Dockerfile with a pinned base digest and pinned requirements, new `agent` extra
+- Amazon Bedrock AgentCore: new `AcquireKitAgentCore` stack with an IAM-auth Gateway (five Lambda targets, tool schemas in `acquirekit/agent/gateway_tools.json`) and an arm64 container Runtime with its own least-privilege role (no `sts:AssumeRole`). Optional JWT on the Runtime through the CDK context values `runtime_jwt_discovery_url` and `runtime_jwt_allowed_clients`
+- Agent app in `acquirekit/agent/runtime/` (Strands Agents SDK, Claude through the inference profile, optional Guardrail, Gateway over SigV4), Dockerfile with a pinned base digest and pinned requirements, new `agent` extra
 - `acquirekit agent invoke --prompt ...` (calls the deployed Runtime) and `acquirekit agent local` (offline run on the sample data)
 - Tools hand files to each other through the outputs bucket (`s3://` URIs); path arguments are limited to that bucket
 - Lambda log groups encrypted with the project key; alarms publish to an encrypted SNS topic; Gateway error alarm
@@ -22,14 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Combined `report.html`, org-wide scan (`discover-org`), Launch Stack link (`role-link`), `gen-external-id`, `run --dry-run` and `--token-budget`, and a cost estimate (`docs/COST.md`)
 - `AcquireKitStorage` stack: KMS-encrypted, versioned, private outputs bucket with a TLS-only policy and lifecycle rules
 - Per-module Lambda roles, log groups with retention, X-Ray tracing, a dead-letter queue, optional reserved concurrency, alarms and a Bedrock guardrail with a prompt-attack filter
-- cdk-nag (AwsSolutions) on every synth, cfn-lint and cfn-guard rules for `src/iam` (`make check-iac`)
+- cdk-nag (AwsSolutions) on every synth, cfn-lint and cfn-guard rules for `acquirekit/iam` (`make check-iac`)
 - ExternalId read from Secrets Manager by account alias, retries with adaptive backoff, token cap and usage logging, `<untrusted_data>` wrapping of scanned text
 - MkDocs Material docs site and a GitHub Pages workflow; SVG versions of the architecture diagrams
 - `.pre-commit-config.yaml`, `NOTICE`, `THIRD_PARTY_LICENSES.md`, `CITATION.cff`, `SUPPORT.md`, `CODEOWNERS`, issue template config, label definitions and release-note categories
 
 ### Changed
 
-- **Breaking:** Bedrock Agents is replaced by Amazon Bedrock AgentCore. The Bedrock agent resource, `AcquireKitAgentExecutionRole`, `src/iam/agent_execution_role.json`, `src/agent/agent_config.json` and `ACQUIREKIT_AGENT_ROLE_ARN` are removed (`ACQUIREKIT_AGENT_RUNTIME_ARN` is new). The Lambda handlers take the flat Gateway event instead of the action-group `parameters` list and return a plain JSON object. Customer role templates are unchanged: only the Discovery and Tracker Lambda roles still assume into acquired accounts
+- **Breaking:** the import package `src` is now `acquirekit`. Migration: replace `from src.` and `import src.` with `from acquirekit.` and `import acquirekit.`, `python -m src.cli` with `python -m acquirekit.cli` (or the `acquirekit` command), and `src/...` file paths with `acquirekit/...` (for example `src/baselines/` is now `acquirekit/baselines/`, so set `ACQUIREKIT_BASELINE_PATH=./acquirekit/baselines/`). Lambda handlers are now `acquirekit.agent.tools.<module>.lambda_handler`. The diagram sources moved from `docs/architecture/src/` to `docs/architecture/sources/`. Re-run `pip install -e .` after pulling
+- **Breaking:** Bedrock Agents is replaced by Amazon Bedrock AgentCore. The Bedrock agent resource, `AcquireKitAgentExecutionRole`, `acquirekit/iam/agent_execution_role.json`, `acquirekit/agent/agent_config.json` and `ACQUIREKIT_AGENT_ROLE_ARN` are removed (`ACQUIREKIT_AGENT_RUNTIME_ARN` is new). The Lambda handlers take the flat Gateway event instead of the action-group `parameters` list and return a plain JSON object. Customer role templates are unchanged: only the Discovery and Tracker Lambda roles still assume into acquired accounts
 - Reserved concurrency is off by default; set it with the CDK context value `reserved_concurrency`
 - Discovery redacts Lambda environment variable values in the inventory (names are kept)
 - The security tool's `baseline_path` is optional and defaults to the bundled baseline
@@ -57,7 +58,7 @@ First release. Everything is built and tested with moto and fixtures. Nothing ha
 - Offline demo on bundled sample data (`acquirekit demo`, `make demo`) and sample output under `examples/`
 - Customer-facing CloudFormation template for the read-only role, plus parent-account IAM
 - CDK stacks for the parent account (`deploy/cdk/`) and deploy scripts (`deploy/scripts/`)
-- Architecture diagrams rendered from code (`docs/architecture/src/`, `docs/images/`) with a drift check (`make check-diagrams`)
+- Architecture diagrams rendered from code (`docs/architecture/sources/`, `docs/images/`) with a drift check (`make check-diagrams`)
 - Quickstart, setup, architecture, customer, operator and deployment-agent guides; contributor guide, security policy and code of conduct
 - JSON and Markdown output for every module
 - Test suite of 655 tests (653 pass, 2 skipped) with unit, integration and property-based tests (hypothesis, moto)

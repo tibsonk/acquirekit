@@ -6,15 +6,15 @@ Module 2 (Security Posture Assessment) evaluates the security posture of an acqu
 
 ## Glossary
 
-- **SecurityAssessor**: The top-level orchestrator component in `src/agent/tools/security.py` that coordinates baseline comparison, live finding retrieval, the local rule engine, and the Claude analyzer to produce the `SecurityScorecard`.
+- **SecurityAssessor**: The top-level orchestrator component in `acquirekit/agent/tools/security.py` that coordinates baseline comparison, live finding retrieval, the local rule engine, and the Claude analyzer to produce the `SecurityScorecard`.
 - **RuleEngine**: The deterministic local evaluation component that applies predefined security rules against `EnvironmentInventory` resources and produces `SecurityGap` entries for simple, mechanical checks.
 - **ClaudeAnalyzer**: The component that invokes Claude Sonnet on Bedrock (`anthropic.claude-sonnet-4-20250514`) for complex findings requiring reasoning (trust policy contradictions, complex IAM chains, cross-service risk correlations).
 - **SecurityScorecard**: The top-level Pydantic v2 output model of Module 2, containing metadata, the list of `SecurityGap` entries, and summary aggregates.
 - **SecurityGap**: A single finding entry containing dimension, description, severity, current state, required state, remediation recommendation, and estimated effort hours.
-- **SecurityBaseline**: A JSON file (`src/baselines/security_baseline.json`) defining expected security posture rules the acquired account is evaluated against.
+- **SecurityBaseline**: A JSON file (`acquirekit/baselines/security_baseline.json`) defining expected security posture rules the acquired account is evaluated against.
 - **EnvironmentInventory**: The typed Pydantic v2 output of Module 1 (Discovery), consumed as input by Module 2.
 - **Severity**: The shared enum (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`) imported from `inventory_schema.py`.
-- **SessionManager**: The shared STS session helper (`src/agent/session.py`) used to obtain read-only credentials in the acquired account for Security Hub and GuardDuty API calls.
+- **SessionManager**: The shared STS session helper (`acquirekit/agent/session.py`) used to obtain read-only credentials in the acquired account for Security Hub and GuardDuty API calls.
 - **SecurityDimension**: One of the eight assessment categories: IAM, Encryption, Network, Logging, Tagging, Data Protection, Incident Response, Compliance.
 
 ## Requirements
@@ -119,7 +119,7 @@ Module 2 (Security Posture Assessment) evaluates the security posture of an acqu
 
 #### Acceptance Criteria
 
-6.1. THE SecurityScorecard SHALL be defined as a Pydantic v2 model in `src/outputs/schemas/scorecard_schema.py`.
+6.1. THE SecurityScorecard SHALL be defined as a Pydantic v2 model in `acquirekit/outputs/schemas/scorecard_schema.py`.
 
 6.2. THE SecurityScorecard SHALL contain the following top-level fields: schema_version, account_id, assessment_timestamp, inventory_path, baseline_path, gaps (list of SecurityGap), summary, and warnings.
 
@@ -143,7 +143,7 @@ Module 2 (Security Posture Assessment) evaluates the security posture of an acqu
 
 7.1. THE SecurityAssessor SHALL produce a JSON output file conforming to the `SecurityScorecard` schema.
 
-7.2. THE SecurityAssessor SHALL produce a Markdown output file rendered from the Jinja2 template at `src/outputs/templates/scorecard_template.md`.
+7.2. THE SecurityAssessor SHALL produce a Markdown output file rendered from the Jinja2 template at `acquirekit/outputs/templates/scorecard_template.md`.
 
 7.3. THE Markdown report SHALL include sections for: executive summary, findings grouped by dimension, findings grouped by severity, and a remediation priority list ordered by severity then estimated effort.
 
@@ -157,7 +157,7 @@ Module 2 (Security Posture Assessment) evaluates the security posture of an acqu
 
 #### Acceptance Criteria
 
-8.1. THE SecurityAssessor SHALL be invocable via `python -m src.agent.tools.security` with the following required arguments: `--inventory` (path to EnvironmentInventory JSON) and `--baseline` (path to SecurityBaseline JSON).
+8.1. THE SecurityAssessor SHALL be invocable via `python -m acquirekit.agent.tools.security` with the following required arguments: `--inventory` (path to EnvironmentInventory JSON) and `--baseline` (path to SecurityBaseline JSON).
 
 8.2. THE SecurityAssessor SHALL accept the following optional arguments: `--output-dir` (output directory, defaults to `./outputs/`), `--live` (flag to enable hybrid mode with Security Hub and GuardDuty), and `--profile` (AWS profile name for live mode).
 

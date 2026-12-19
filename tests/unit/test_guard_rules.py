@@ -1,4 +1,4 @@
-"""Run the cfn-guard rules in src/iam/guard/ (skipped when cfn-guard is not installed).
+"""Run the cfn-guard rules in acquirekit/iam/guard/ (skipped when cfn-guard is not installed).
 
 Set CFN_GUARD to the binary path, or put ``cfn-guard`` on PATH.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-IAM_DIR = Path(__file__).parents[2] / "src" / "iam"
+IAM_DIR = Path(__file__).parents[2] / "acquirekit" / "iam"
 RULES = IAM_DIR / "guard" / "acquirekit_iam.guard"
 RULE_TESTS = IAM_DIR / "guard" / "acquirekit_iam_tests.yaml"
 TEMPLATES = sorted([*IAM_DIR.glob("*.json"), *IAM_DIR.glob("*.yaml")])

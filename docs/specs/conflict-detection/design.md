@@ -26,10 +26,10 @@ The five analyzers are:
 graph TD
     subgraph Inputs["In-memory inputs (no AWS calls)"]
         ACQ[Acquired EnvironmentInventory]
-        PARJSON[(Parent baseline JSON<br/>src/baselines/ or path)]
+        PARJSON[(Parent baseline JSON<br/>acquirekit/baselines/ or path)]
     end
 
-    subgraph Module3["Module 3: src/agent/tools/conflicts.py"]
+    subgraph Module3["Module 3: acquirekit/agent/tools/conflicts.py"]
         BL[BaselineLoader]
         CD[ConflictDetector<br/>orchestrator]
         subgraph Analyzers["ConflictAnalyzer protocol implementations"]
@@ -42,7 +42,7 @@ graph TD
         RPT[ConflictReportRenderer<br/>JSON + Jinja2 Markdown]
     end
 
-    subgraph Schema["src/outputs/schemas/conflict_schema.py"]
+    subgraph Schema["acquirekit/outputs/schemas/conflict_schema.py"]
         CR[ConflictReport]
     end
 
@@ -74,7 +74,7 @@ graph TD
 
 | Component | Role |
 |-----------|------|
-| `BaselineLoader` | Loads + validates a parent `EnvironmentInventory` from a JSON file path or `src/baselines/`. Surfaces descriptive errors for missing/unreadable/malformed files (Req 1.6, 1.7). |
+| `BaselineLoader` | Loads + validates a parent `EnvironmentInventory` from a JSON file path or `acquirekit/baselines/`. Surfaces descriptive errors for missing/unreadable/malformed files (Req 1.6, 1.7). |
 | `ConflictDetector` | Validates both inventories, runs the five analyzers with per-analyzer fault isolation, aggregates `ConflictEntry` and `AnalysisWarning` lists, builds the `ConflictSummary`, assembles the final `ConflictReport`. |
 | `ConflictAnalyzer` (protocol) | Common interface every analyzer implements: `analyze(acquired, parent) -> tuple[list[ConflictEntry], list[AnalysisWarning]]`. |
 | `CIDRAnalyzer` | Pairwise IPv4 overlap detection across VPC + subnet CIDRs using `ipaddress`. Symmetric (Req 2.10). |
@@ -161,14 +161,14 @@ sequenceDiagram
 
 ## Components and Interfaces
 
-### Component 1: `ConflictAnalyzer` protocol (`src/agent/tools/conflicts.py`)
+### Component 1: `ConflictAnalyzer` protocol (`acquirekit/agent/tools/conflicts.py`)
 
 The common contract every analyzer implements. Keeping it a `typing.Protocol` lets `ConflictDetector` iterate over a heterogeneous list of analyzers uniformly and makes each analyzer independently unit-testable.
 
 ```python
 from typing import Protocol
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
-from src.outputs.schemas.conflict_schema import ConflictEntry, AnalysisWarning
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.conflict_schema import ConflictEntry, AnalysisWarning
 
 class ConflictAnalyzer(Protocol):
     """Common interface for all five conflict analyzers."""
@@ -191,12 +191,12 @@ class ConflictAnalyzer(Protocol):
 - Per-resource failures (malformed CIDR, unparseable trust policy) are caught internally and returned as `AnalysisWarning`, never raised.
 - `conflict_id` values are **not** assigned by the analyzer; the analyzer leaves `conflict_id` as a deterministic content-derived value (see `ConflictDetector.detect`) so that ID assignment stays centralized and symmetric.
 
-### Component 2: `ConflictDetector` (orchestrator, `src/agent/tools/conflicts.py`)
+### Component 2: `ConflictDetector` (orchestrator, `acquirekit/agent/tools/conflicts.py`)
 
 ```python
 from pathlib import Path
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
-from src.outputs.schemas.conflict_schema import ConflictReport
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.conflict_schema import ConflictReport
 
 class ConflictDetector:
     """Top-level orchestrator. Runs all analyzers with fault isolation and
@@ -287,11 +287,11 @@ class BaselineLoader:
         (Req 1.3)."""
 ```
 
-### Component 9: `ConflictReportRenderer` (`src/outputs/`)
+### Component 9: `ConflictReportRenderer` (`acquirekit/outputs/`)
 
 ```python
 from pathlib import Path
-from src.outputs.schemas.conflict_schema import ConflictReport
+from acquirekit.outputs.schemas.conflict_schema import ConflictReport
 
 class ConflictReportRenderer:
     def __init__(self, template_dir: Path) -> None: ...
@@ -300,19 +300,19 @@ class ConflictReportRenderer:
         """Write report.model_dump_json(indent=2). Round-trippable (Req 8.1, 12.1)."""
 
     def write_markdown(self, report: ConflictReport, path: Path) -> Path:
-        """Render src/outputs/templates/conflict_template.md via Jinja2.
+        """Render acquirekit/outputs/templates/conflict_template.md via Jinja2.
         Groups by conflict_type, sorts CRITICAL→INFO within group (Req 8.3),
         includes an executive summary (Req 8.4) and per-conflict resolution
         (Req 8.5). Emits a 'no conflicts detected' report when empty (Req 8.6)."""
 ```
 
-The Jinja2 template (`src/outputs/templates/conflict_template.md`) renders: a title with both account IDs + analysis timestamp; an executive summary table (counts by type and severity); per-type sections with conflicts sorted by severity; each conflict's title, description, affected resource IDs, and recommended resolution; an `analysis_warnings` section when any analyzer degraded; and a clean "no conflicts — environments appear compatible for integration" body when `conflicts` is empty.
+The Jinja2 template (`acquirekit/outputs/templates/conflict_template.md`) renders: a title with both account IDs + analysis timestamp; an executive summary table (counts by type and severity); per-type sections with conflicts sorted by severity; each conflict's title, description, affected resource IDs, and recommended resolution; an `analysis_warnings` section when any analyzer degraded; and a clean "no conflicts — environments appear compatible for integration" body when `conflicts` is empty.
 
 ---
 
 ## Data Models
 
-All models live in `src/outputs/schemas/conflict_schema.py`. The shared `Severity` enum is **imported and reused** from `inventory_schema` rather than redefined, keeping the severity contract identical across modules.
+All models live in `acquirekit/outputs/schemas/conflict_schema.py`. The shared `Severity` enum is **imported and reused** from `inventory_schema` rather than redefined, keeping the severity contract identical across modules.
 
 ```python
 from __future__ import annotations
@@ -324,7 +324,7 @@ from typing import Any, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # Reuse the shared severity enum — do NOT redefine it.
-from src.outputs.schemas.inventory_schema import Severity
+from acquirekit.outputs.schemas.inventory_schema import Severity
 
 
 class ConflictType(str, Enum):

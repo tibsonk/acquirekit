@@ -12,15 +12,15 @@ performance smoke test. Every code path is pure and read-only; the module makes 
 
 All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech.md`.
 
-- Module: `src/agent/tools/conflicts.py`
-- Schema: `src/outputs/schemas/conflict_schema.py`
-- Template: `src/outputs/templates/conflict_template.md`
+- Module: `acquirekit/agent/tools/conflicts.py`
+- Schema: `acquirekit/outputs/schemas/conflict_schema.py`
+- Template: `acquirekit/outputs/templates/conflict_template.md`
 - Tests: `tests/unit/test_conflicts.py`
 
 ## Tasks
 
 - [x] 1. Define the `ConflictReport` output schema
-  - [x] 1.1 Implement the schema models in `src/outputs/schemas/conflict_schema.py`
+  - [x] 1.1 Implement the schema models in `acquirekit/outputs/schemas/conflict_schema.py`
     - Add the `ConflictType` enum (CIDR_OVERLAP, NAMING_COLLISION, IAM_CONTRADICTION, SECURITY_GROUP_OVERLAP, RESOURCE_QUOTA), inheriting from `str, Enum`
     - Import and reuse the shared `Severity` enum from `inventory_schema` (do NOT redefine it)
     - Implement `ConflictEntry` with fields: `conflict_id`, `conflict_type`, `severity`, `title`, `description`, `acquired_resource_id`, `parent_resource_id`, `recommended_resolution`, `metadata` (all with `extra="forbid"`)
@@ -50,7 +50,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 3. Implement the analyzer protocol and shared helpers
-  - [x] 3.1 Define the `ConflictAnalyzer` protocol and module skeleton in `src/agent/tools/conflicts.py`
+  - [x] 3.1 Define the `ConflictAnalyzer` protocol and module skeleton in `acquirekit/agent/tools/conflicts.py`
     - Add the `typing.Protocol` with `name: str` and `analyze(acquired, parent) -> tuple[list[ConflictEntry], list[AnalysisWarning]]`
     - Add module-level logger, and the `BaselineLoadError` and `OutputWriteError` custom exceptions
     - _Requirements: 9.1, 9.2_
@@ -68,7 +68,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 2.8, 2.10, 10.6_
 
 - [x] 4. Implement the CIDR analyzer
-  - [x] 4.1 Implement `CIDRAnalyzer.analyze` in `src/agent/tools/conflicts.py`
+  - [x] 4.1 Implement `CIDRAnalyzer.analyze` in `acquirekit/agent/tools/conflicts.py`
     - Collect labeled VPC (primary + additional) and subnet CIDRs per side; pre-parse with malformed-string isolation into `AnalysisWarning` (Req 2.9)
     - Pairwise overlap check; VPC-level → CRITICAL, subnet-level-only → HIGH; record both CIDRs + overlap range + both resource IDs in `metadata`
     - Set VPC vs subnet resolution strings; dedupe by `conflict_id`
@@ -89,7 +89,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 1.4, 1.5, 2.6, 2.7, 2.9_
 
 - [x] 5. Implement the naming analyzer
-  - [x] 5.1 Implement `NamingAnalyzer.analyze` in `src/agent/tools/conflicts.py`
+  - [x] 5.1 Implement `NamingAnalyzer.analyze` in `acquirekit/agent/tools/conflicts.py`
     - IAM role names: case-sensitive → HIGH; S3 buckets (filter `AWS::S3::Bucket`): case-insensitive → CRITICAL; Lambda (filter `AWS::Lambda::Function`): case-sensitive, same-region → MEDIUM
     - Populate both ARNs/resource IDs and a prefix-convention resolution (`acquired-<name>`)
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 10.2, 10.3_
@@ -104,7 +104,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 3.7, 3.8_
 
 - [x] 6. Implement the IAM analyzer
-  - [x] 6.1 Implement `IAMAnalyzer.analyze` in `src/agent/tools/conflicts.py`
+  - [x] 6.1 Implement `IAMAnalyzer.analyze` in `acquirekit/agent/tools/conflicts.py`
     - Wildcard principal `"Principal": "*"` → CRITICAL; external account trust (outside `{acquired, parent}` ids) → HIGH; `AdministratorAccess`/`PowerUserAccess` or `Allow Action:* Resource:*` → HIGH
     - Include role name, role ARN, offending clause in `description`/`metadata`; only acquired-side roles produce entries
     - Unparseable trust policy → `AnalysisWarning`, skip role, continue
@@ -120,7 +120,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 4.7_
 
 - [x] 7. Implement the security group analyzer
-  - [x] 7.1 Implement `SecurityGroupAnalyzer.analyze` in `src/agent/tools/conflicts.py`
+  - [x] 7.1 Implement `SecurityGroupAnalyzer.analyze` in `acquirekit/agent/tools/conflicts.py`
     - Filter resources by `resource_type == "AWS::EC2::SecurityGroup"`; read ingress from `properties` (IpPermissions shape)
     - `0.0.0.0/0` on sensitive ports {22, 3389, 3306, 5432, 1433, 27017, 6379} → CRITICAL; otherwise → HIGH
     - Relational rule: acquired ingress CIDR overlapping a parent VPC CIDR with no matching parent allowance → flagged
@@ -137,7 +137,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 5.1, 5.5, 5.6_
 
 - [x] 8. Implement the quota analyzer
-  - [x] 8.1 Implement `QuotaAnalyzer.analyze` in `src/agent/tools/conflicts.py`
+  - [x] 8.1 Implement `QuotaAnalyzer.analyze` in `acquirekit/agent/tools/conflicts.py`
     - VPCs/region combined > 5 → MEDIUM; EIPs/region (filter `AWS::EC2::EIP`) combined > 5 → MEDIUM; IAM roles/account combined > 1000 → MEDIUM
     - Record resource type, combined count, default limit in `metadata`; Service-Quotas-increase resolution
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 10.3_
@@ -151,7 +151,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 10. Implement the baseline loader
-  - [x] 10.1 Implement `BaselineLoader.load` in `src/agent/tools/conflicts.py`
+  - [x] 10.1 Implement `BaselineLoader.load` in `acquirekit/agent/tools/conflicts.py`
     - Read a JSON file path and validate as `EnvironmentInventory`
     - Missing/unreadable file → `BaselineLoadError` (path + OS message); malformed content → `pydantic.ValidationError` with field path
     - _Requirements: 1.6, 1.7, 1.3_
@@ -161,7 +161,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 1.6, 1.7_
 
 - [x] 11. Implement the ConflictDetector orchestrator
-  - [x] 11.1 Implement `ConflictDetector` in `src/agent/tools/conflicts.py`
+  - [x] 11.1 Implement `ConflictDetector` in `acquirekit/agent/tools/conflicts.py`
     - `__init__` installs the default five analyzers in canonical order; `detect` re-validates both inputs (Req 1.1–1.3)
     - Run analyzers with per-analyzer `try/except` fault isolation, appending one `AnalysisWarning` per failed analyzer (Req 9.1, 9.3)
     - Global dedupe by `conflict_id`; deterministic sort by (conflict_type, severity_rank, conflict_id); build `ConflictSummary`; assemble `ConflictReport`
@@ -191,13 +191,13 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 13. Implement the report renderer and Markdown template
-  - [x] 13.1 Implement the Jinja2 template `src/outputs/templates/conflict_template.md`
+  - [x] 13.1 Implement the Jinja2 template `acquirekit/outputs/templates/conflict_template.md`
     - Title with both account IDs + analysis timestamp; executive summary table (counts by type and severity)
     - Per-type sections with conflicts sorted CRITICAL→INFO; each conflict's title, description, affected resource IDs, recommended resolution
     - `analysis_warnings` section when present; clean "no conflicts — environments appear compatible for integration" body when empty
     - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.6_
 
-  - [x] 13.2 Implement `ConflictReportRenderer` in `src/outputs/`
+  - [x] 13.2 Implement `ConflictReportRenderer` in `acquirekit/outputs/`
     - `write_json` uses `model_dump_json(indent=2)` (round-trippable); `write_markdown` renders the Jinja2 template with type-grouping and severity sort
     - Output write failures → `OutputWriteError` (path + OS message)
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 12.1_
@@ -207,7 +207,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 8.3, 8.4, 8.5, 8.6_
 
 - [x] 14. Implement the CLI entry point
-  - [x] 14.1 Add a `__main__` entry point to `src/agent/tools/conflicts.py`
+  - [x] 14.1 Add a `__main__` entry point to `acquirekit/agent/tools/conflicts.py`
     - Read acquired + parent JSON paths, run `detect_from_paths`, write JSON + Markdown via the renderer; no AWS session constructed
     - _Requirements: 8.1, 8.2, 9.4_
 

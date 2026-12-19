@@ -110,11 +110,11 @@ dev = [
 
 ```toml
 [project.scripts]
-acquirekit-discover = "src.agent.tools.discovery:cli_main"
-acquirekit-assess = "src.agent.tools.security:main"
-acquirekit-conflicts = "src.agent.tools.conflicts:main"
-acquirekit-plan = "src.agent.tools.merge_plan:cli_main"
-acquirekit-track = "src.agent.tools.tracker:cli_main"
+acquirekit-discover = "acquirekit.agent.tools.discovery:cli_main"
+acquirekit-assess = "acquirekit.agent.tools.security:main"
+acquirekit-conflicts = "acquirekit.agent.tools.conflicts:main"
+acquirekit-plan = "acquirekit.agent.tools.merge_plan:cli_main"
+acquirekit-track = "acquirekit.agent.tools.tracker:cli_main"
 ```
 
 **Entry point wiring details:**
@@ -159,10 +159,10 @@ jobs:
         run: pip install .[dev]
 
       - name: Lint (ruff)
-        run: ruff check src tests
+        run: ruff check acquirekit tests
 
       - name: Type check (mypy)
-        run: mypy src
+        run: mypy acquirekit
 
       - name: Test (pytest)
         run: pytest tests/ -v --tb=short

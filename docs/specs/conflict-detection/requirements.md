@@ -8,19 +8,19 @@ Module 3 is strictly read-only: it operates entirely on in-memory inventory data
 
 ## Glossary
 
-- **Conflict_Detector**: The top-level orchestrator class in `src/agent/tools/conflicts.py` that coordinates all conflict analyzers and produces the final `ConflictReport`.
+- **Conflict_Detector**: The top-level orchestrator class in `acquirekit/agent/tools/conflicts.py` that coordinates all conflict analyzers and produces the final `ConflictReport`.
 - **CIDR_Analyzer**: The component responsible for detecting IPv4 CIDR block overlaps between acquired and parent VPC/subnet networks using the `ipaddress` stdlib.
 - **Naming_Analyzer**: The component responsible for detecting naming collisions across IAM roles, S3 buckets, and Lambda functions between the two inventories.
 - **IAM_Analyzer**: The component responsible for detecting IAM policy contradictions between acquired account IAM configuration and parent baseline standards.
 - **SecurityGroup_Analyzer**: The component responsible for detecting security group rule conflicts that would create unintended access when VPCs are peered.
 - **Quota_Analyzer**: The component responsible for detecting resource quota conflicts where combined resource counts would exceed AWS service quotas.
-- **ConflictReport**: The Pydantic v2 output model defined in `src/outputs/schemas/conflict_schema.py` that carries all detected conflicts plus metadata.
+- **ConflictReport**: The Pydantic v2 output model defined in `acquirekit/outputs/schemas/conflict_schema.py` that carries all detected conflicts plus metadata.
 - **Conflict_Entry**: A single conflict finding within the report, carrying type, severity, affected resources, description, and recommended resolution.
 - **EnvironmentInventory**: The Pydantic v2 input model produced by Module 1 Discovery, carrying all resources, VPC summaries, IAM role summaries, and metadata for a single AWS account.
-- **Parent_Baseline**: An `EnvironmentInventory` instance representing the parent company's existing AWS infrastructure, loaded from `src/baselines/` or produced by running Module 1 against the parent account.
+- **Parent_Baseline**: An `EnvironmentInventory` instance representing the parent company's existing AWS infrastructure, loaded from `acquirekit/baselines/` or produced by running Module 1 against the parent account.
 - **Severity**: The shared enum (CRITICAL, HIGH, MEDIUM, LOW, INFO) used to rate each conflict's impact on integration.
 - **Conflict_Type**: An enum categorizing conflicts: CIDR_OVERLAP, NAMING_COLLISION, IAM_CONTRADICTION, SECURITY_GROUP_OVERLAP, RESOURCE_QUOTA.
-- **Report_Renderer**: The component that serializes the `ConflictReport` to JSON and renders it to Markdown via the Jinja2 template at `src/outputs/templates/conflict_template.md`.
+- **Report_Renderer**: The component that serializes the `ConflictReport` to JSON and renders it to Markdown via the Jinja2 template at `acquirekit/outputs/templates/conflict_template.md`.
 
 ## Requirements
 
@@ -135,7 +135,7 @@ Module 3 is strictly read-only: it operates entirely on in-memory inventory data
 #### Acceptance Criteria
 
 1. WHEN the Conflict_Detector completes analysis, THE Report_Renderer SHALL serialize the ConflictReport to JSON using `model_dump_json(indent=2)` and write it to the configured output path.
-2. WHEN the Conflict_Detector completes analysis, THE Report_Renderer SHALL render the ConflictReport to Markdown using the Jinja2 template at `src/outputs/templates/conflict_template.md`.
+2. WHEN the Conflict_Detector completes analysis, THE Report_Renderer SHALL render the ConflictReport to Markdown using the Jinja2 template at `acquirekit/outputs/templates/conflict_template.md`.
 3. THE Report_Renderer SHALL organize the Markdown report with conflicts grouped by type, then sorted by severity (CRITICAL first, INFO last) within each group.
 4. THE Report_Renderer SHALL include an executive summary section in the Markdown report showing total conflict counts by type and severity.
 5. THE Report_Renderer SHALL include the recommended resolution for each conflict in the Markdown report.

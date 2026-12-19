@@ -45,4 +45,4 @@ part (one call each). Bedrock cost is per `run`, not per account.
 
 The token prices ($3 and $15 per 1M) and the $0.01 Cost Explorer request price are the figures
 this project was written against. They were not re-checked against the live pricing pages when this
-file was written, and the code keeps them in constants in `src/cli.py`. Update both when prices change.
+file was written, and the code keeps them in constants in `acquirekit/cli.py`. Update both when prices change.

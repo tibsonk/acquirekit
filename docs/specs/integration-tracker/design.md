@@ -19,7 +19,7 @@ graph TD
         CFG_TABLE[Mapping Table<br/>task keywords → Config rules]
     end
 
-    subgraph Module5["Module 5: src/agent/tools/tracker.py"]
+    subgraph Module5["Module 5: acquirekit/agent/tools/tracker.py"]
         TM[Task_Mapper<br/>keywords → Config rules]
         CP[Config_Poller<br/>GetComplianceDetailsByConfigRule]
         BD[Blocker_Detector<br/>dependency graph analysis]
@@ -33,11 +33,11 @@ graph TD
         CONFIG[AWS Config<br/>GetComplianceDetailsByConfigRule]
     end
 
-    subgraph Session["src/agent/session.py"]
+    subgraph Session["acquirekit/agent/session.py"]
         SM[SessionManager<br/>cross-account credentials]
     end
 
-    subgraph Schema["src/outputs/schemas/tracker_schema.py"]
+    subgraph Schema["acquirekit/outputs/schemas/tracker_schema.py"]
         TS[TrackerStatus<br/>Pydantic v2 model]
     end
 
@@ -75,7 +75,7 @@ graph TD
 | `Blocker_Detector` | Evaluates dependency graph, identifies blocked tasks and circular dependencies |
 | `Status_Resolver` | Determines TaskStatus from compliance results and blocker state |
 | `Dashboard_Renderer` | Serializes TrackerStatus to JSON and renders Markdown via Jinja2 |
-| `SessionManager` | Common STS AssumeRole handler (reused from `src/agent/session.py`) |
+| `SessionManager` | Common STS AssumeRole handler (reused from `acquirekit/agent/session.py`) |
 | `TrackerStatus` | Pydantic v2 output model with model_validators enforcing structural invariants |
 
 ---
@@ -158,7 +158,7 @@ sequenceDiagram
 
 ## Components and Interfaces
 
-### Component 1: `TrackerStatus` Schema (`src/outputs/schemas/tracker_schema.py`)
+### Component 1: `TrackerStatus` Schema (`acquirekit/outputs/schemas/tracker_schema.py`)
 
 **Purpose**: The typed output contract. Enforces structural invariants via Pydantic `model_validator`.
 
@@ -269,7 +269,7 @@ class TrackerStatus(BaseModel):
         return self
 ```
 
-### Component 2: `Task_Mapper` (`src/agent/tools/tracker.py`)
+### Component 2: `Task_Mapper` (`acquirekit/agent/tools/tracker.py`)
 
 **Purpose**: Maps PlanTask descriptions to AWS Config rule names based on keyword matching against a configurable mapping table.
 
@@ -367,14 +367,14 @@ class TaskMapper:
         ...
 ```
 
-### Component 3: `Config_Poller` (`src/agent/tools/tracker.py`)
+### Component 3: `Config_Poller` (`acquirekit/agent/tools/tracker.py`)
 
 **Purpose**: Queries AWS Config compliance evaluations for mapped rules. Handles pagination, fault tolerance, and compliance status interpretation.
 
 ```python
 from dataclasses import dataclass
 
-from src.agent.session import SessionManager
+from acquirekit.agent.session import SessionManager
 
 
 @dataclass
@@ -446,7 +446,7 @@ class ConfigPoller:
         ...
 ```
 
-### Component 4: `Blocker_Detector` (`src/agent/tools/tracker.py`)
+### Component 4: `Blocker_Detector` (`acquirekit/agent/tools/tracker.py`)
 
 **Purpose**: Evaluates the dependency graph to identify blocked tasks. Runs BEFORE status resolution so that dependency-blocked tasks are never marked IN_PROGRESS or COMPLETED.
 
@@ -505,7 +505,7 @@ class BlockerDetector:
         ...
 ```
 
-### Component 5: `Status_Resolver` (`src/agent/tools/tracker.py`)
+### Component 5: `Status_Resolver` (`acquirekit/agent/tools/tracker.py`)
 
 **Purpose**: Assigns deterministic TaskStatus to each task based on compliance results and blocker state. Blocker detection runs first; the resolver never overrides a BLOCKED status.
 
@@ -549,7 +549,7 @@ class StatusResolver:
         ...
 ```
 
-### Component 6: `Dashboard_Renderer` (`src/agent/tools/tracker.py`)
+### Component 6: `Dashboard_Renderer` (`acquirekit/agent/tools/tracker.py`)
 
 **Purpose**: Serializes TrackerStatus to JSON and renders a Markdown dashboard via Jinja2 template.
 
@@ -565,7 +565,7 @@ class DashboardRenderer:
     def __init__(self, template_dir: Path | None = None) -> None:
         """Initialize with Jinja2 template directory.
 
-        Defaults to src/outputs/templates/ if not specified.
+        Defaults to acquirekit/outputs/templates/ if not specified.
         """
         ...
 
@@ -600,7 +600,7 @@ class DashboardRenderer:
         ...
 ```
 
-### Component 7: `Integration_Tracker` Orchestrator (`src/agent/tools/tracker.py`)
+### Component 7: `Integration_Tracker` Orchestrator (`acquirekit/agent/tools/tracker.py`)
 
 **Purpose**: Top-level orchestrator. Loads the MergePlan, coordinates all components, builds the TrackerStatus, and invokes rendering.
 
@@ -610,7 +610,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
-from src.agent.session import SessionManager
+from acquirekit.agent.session import SessionManager
 
 
 class TrackerRequest(BaseModel):
@@ -688,7 +688,7 @@ class IntegrationTracker:
 
 ## Task-to-Config Mapping Table Design
 
-The mapping table associates task description keywords with AWS Config rule names. It is stored as a JSON file at a configurable path (default: `src/baselines/tracker_mapping.json`).
+The mapping table associates task description keywords with AWS Config rule names. It is stored as a JSON file at a configurable path (default: `acquirekit/baselines/tracker_mapping.json`).
 
 ### Schema
 
@@ -836,7 +836,7 @@ Non-fatal errors are captured in `TrackerStatus.analysis_warnings` as human-read
 ## CLI Interface
 
 ```
-python -m src.agent.tools.tracker --plan <path> [options]
+python -m acquirekit.agent.tools.tracker --plan <path> [options]
 
 Required:
   --plan PATH          Path to MergePlan JSON file produced by Module 4
@@ -921,10 +921,10 @@ MergePlan JSON (Module 4 output)
 
 | Artifact | Path |
 |----------|------|
-| Module source | `src/agent/tools/tracker.py` |
-| Schema | `src/outputs/schemas/tracker_schema.py` |
-| Jinja2 template | `src/outputs/templates/tracker_template.md` |
-| Default mapping table | `src/baselines/tracker_mapping.json` |
+| Module source | `acquirekit/agent/tools/tracker.py` |
+| Schema | `acquirekit/outputs/schemas/tracker_schema.py` |
+| Jinja2 template | `acquirekit/outputs/templates/tracker_template.md` |
+| Default mapping table | `acquirekit/baselines/tracker_mapping.json` |
 | Unit tests | `tests/unit/test_tracker.py` |
 | Property tests | `tests/unit/test_tracker_properties.py` |
 | Output JSON | `outputs/tracker_status.json` |

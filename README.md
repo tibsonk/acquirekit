@@ -86,7 +86,7 @@ Set the following environment variables:
 ACQUIREKIT_REGION=us-east-1
 ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
 ACQUIREKIT_AGENT_RUNTIME_ARN=arn:aws:bedrock-agentcore:<region>:<id>:runtime/<name>   # only for 'acquirekit agent invoke'
-ACQUIREKIT_BASELINE_PATH=./src/baselines/
+ACQUIREKIT_BASELINE_PATH=./acquirekit/baselines/
 ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
 

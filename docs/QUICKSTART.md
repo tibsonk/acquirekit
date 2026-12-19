@@ -53,7 +53,7 @@ export EXTERNAL_ID="$(openssl rand -hex 16)"
 deploy/scripts/setup_cross_account_role.sh
 ```
 
-The script prints the role ARN. The template is `src/iam/acquired_role.yaml`. Read it before you deploy.
+The script prints the role ARN. The template is `acquirekit/iam/acquired_role.yaml`. Read it before you deploy.
 `DISCOVERY_ROLE_ARN` is the principal in the parent account that is allowed to assume the role. If you
 run from your own CLI session, use the ARN of that role instead. Set `TRACKER_ROLE_ARN` too if the Integration Tracker should read the account.
 
@@ -114,7 +114,7 @@ Add `--token-budget 50000` to a real run to refuse it when the worst case is ove
 
 ### Many accounts (AWS Organizations)
 
-Deploy `src/iam/stackset_role.yaml` as a StackSet to the member accounts, with the same
+Deploy `acquirekit/iam/stackset_role.yaml` as a StackSet to the member accounts, with the same
 ExternalId everywhere. Then, with credentials for the Organizations management account:
 
 ```bash
@@ -140,7 +140,7 @@ leave accounts out.
 | `AccessDenied` on AssumeRole | Wrong ExternalId, wrong role ARN, or your caller is not the trusted principal |
 | `AccessDenied` on `bedrock:InvokeModel` | Model access is not enabled in the region, or the caller lacks Bedrock permission |
 | `assess` reports no AI findings | Bedrock failed. The scorecard still has the rule-based findings and a warning |
-| `acquirekit: command not found` | Activate the virtualenv, or run `python -m src.cli` from the repo root |
+| `acquirekit: command not found` | Activate the virtualenv, or run `python -m acquirekit.cli` from the repo root |
 | Python version error | AcquireKit needs Python 3.11 or newer |
 
 ## Next steps

@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 
 import networkx as nx
 
-from src.agent.tools.merge_plan import GraphRenderer
-from src.outputs.schemas.merge_plan_schema import (
+from acquirekit.agent.tools.merge_plan import GraphRenderer
+from acquirekit.outputs.schemas.merge_plan_schema import (
     MergePlan,
     MergePlanMetadata,
     Owner,

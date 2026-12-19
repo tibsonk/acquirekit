@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from src.agent.tools.conflicts import ConflictDetector
-from src.outputs.schemas.conflict_schema import ConflictReport
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.agent.tools.conflicts import ConflictDetector
+from acquirekit.outputs.schemas.conflict_schema import ConflictReport
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
 
 # ---------------------------------------------------------------------------
 # Paths to fixture files
@@ -302,8 +302,8 @@ class TestConflictDetectorRegression:
 import time
 from datetime import UTC, datetime
 
-from src.agent.tools.conflicts import CIDRAnalyzer
-from src.outputs.schemas.inventory_schema import (
+from acquirekit.agent.tools.conflicts import CIDRAnalyzer
+from acquirekit.outputs.schemas.inventory_schema import (
     IamRoleSummary,
     ResourceEntry,
     SubnetSummary,
@@ -601,13 +601,13 @@ class TestConflictDetectorPerformance:
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from src.outputs.schemas.conflict_schema import (
+from acquirekit.outputs.schemas.conflict_schema import (
     AnalysisWarning,
     ConflictEntry,
     ConflictSummary,
     ConflictType,
 )
-from src.outputs.schemas.inventory_schema import Severity
+from acquirekit.outputs.schemas.inventory_schema import Severity
 
 # ---------------------------------------------------------------------------
 # Hypothesis strategies for generating valid ConflictReport instances
@@ -1229,7 +1229,7 @@ class TestEnumSerialization:
 # Requirements: 2.8, 2.10, 10.6
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.conflicts import _cidrs_overlap, _make_conflict_id
+from acquirekit.agent.tools.conflicts import _cidrs_overlap, _make_conflict_id
 
 
 class TestMakeConflictId:
@@ -1587,7 +1587,7 @@ def st_cidr_inventory_pair(
     - known_overlaps: list of (acquired_cidr, parent_cidr) pairs that MUST overlap
     - known_non_overlaps: list of (acquired_cidr, parent_cidr) pairs that MUST NOT overlap
     """
-    from src.outputs.schemas.inventory_schema import SubnetSummary, VpcSummary
+    from acquirekit.outputs.schemas.inventory_schema import SubnetSummary, VpcSummary
 
     # Generate 1-3 overlapping VPC CIDR pairs
     num_overlapping_vpcs = draw(st.integers(min_value=0, max_value=3))
@@ -2366,7 +2366,7 @@ class TestCIDRAnalyzerEdgeCases:
 # Feature: conflict-detection, Property 8
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.conflicts import NamingAnalyzer
+from acquirekit.agent.tools.conflicts import NamingAnalyzer
 
 
 @st.composite
@@ -2893,7 +2893,7 @@ class TestNamingResolutionStringsAndArnFallback:
 # Feature: conflict-detection, Property 10
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.conflicts import SecurityGroupAnalyzer
+from acquirekit.agent.tools.conflicts import SecurityGroupAnalyzer
 
 # --- Hypothesis strategies for security group property test ----------------
 
@@ -3256,7 +3256,7 @@ class TestSecurityGroupSeverityClassification:
 # Feature: conflict-detection, Property 9
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.conflicts import IAMAnalyzer
+from acquirekit.agent.tools.conflicts import IAMAnalyzer
 
 # ---------------------------------------------------------------------------
 # Hypothesis strategies for IAM role inventories with various trust configs
@@ -3878,7 +3878,7 @@ class TestIAMAnalyzerUnparseableTrustPolicy:
 # Feature: conflict-detection, Property 11
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.conflicts import QuotaAnalyzer
+from acquirekit.agent.tools.conflicts import QuotaAnalyzer
 
 
 def _make_quota_inventory(
@@ -4314,7 +4314,7 @@ class TestResourceQuotaConflictDetection:
 # Requirements: 1.6, 1.7
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.conflicts import BaselineLoader, BaselineLoadError
+from acquirekit.agent.tools.conflicts import BaselineLoader, BaselineLoadError
 
 
 class TestBaselineLoading:
@@ -5387,7 +5387,7 @@ class TestInputValidationAndDisjointInventories:
 
 import re
 
-from src.outputs.conflict_renderer import ConflictReportRenderer
+from acquirekit.outputs.conflict_renderer import ConflictReportRenderer
 
 
 class TestMarkdownRendering:

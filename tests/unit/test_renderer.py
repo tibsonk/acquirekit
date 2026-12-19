@@ -1,4 +1,4 @@
-"""Unit tests for :class:`src.outputs.renderer.InventoryRenderer`.
+"""Unit tests for :class:`acquirekit.outputs.renderer.InventoryRenderer`.
 
 These tests cover task 10.4 in the Module 1 (Discovery) implementation
 plan and exercise four distinct correctness contracts:
@@ -43,9 +43,9 @@ from unittest import mock
 
 import pytest
 
-from src.agent.errors import OutputWriteError
-from src.outputs.renderer import InventoryRenderer
-from src.outputs.schemas.inventory_schema import (
+from acquirekit.agent.errors import OutputWriteError
+from acquirekit.outputs.renderer import InventoryRenderer
+from acquirekit.outputs.schemas.inventory_schema import (
     CostSummary,
     CrossAccountReference,
     EnvironmentInventory,

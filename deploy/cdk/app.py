@@ -41,7 +41,7 @@ from stacks.agentcore_stack import AgentCoreStack  # noqa: E402
 from stacks.iam_stack import DEFAULT_MODEL_ID, IamStack, parse_account_ids  # noqa: E402
 from stacks.storage_stack import DEFAULT_RETENTION_DAYS, StorageStack  # noqa: E402
 
-from src.agent import tool_schemas  # noqa: E402
+from acquirekit.agent import tool_schemas  # noqa: E402
 
 # Feature flags this app relies on (also honoured when tests build the app).
 FEATURE_FLAGS = {

@@ -118,7 +118,7 @@ sequenceDiagram
 
 **Purpose**: A simple, statically-defined tuple of collector classes that the scanner iterates when `scan_profile == "full"`. No dynamic plugin loading — just append a new class to the tuple.
 
-**Interface** (module-level constants in `src/agent/tools/discovery.py`):
+**Interface** (module-level constants in `acquirekit/agent/tools/discovery.py`):
 
 ```python
 # Existing core collectors (unchanged)
@@ -309,7 +309,7 @@ if "scan_profile" in params:
 
 ### Component 7: Markdown Template Update
 
-Add a conditional section to `src/outputs/templates/inventory_template.md`:
+Add a conditional section to `acquirekit/outputs/templates/inventory_template.md`:
 
 ```jinja2
 {% if scan_profile == "full" and extended_resources %}
@@ -683,10 +683,10 @@ Extended collectors inherit the same error handling strategy as core collectors 
 
 | Dependency | Reason |
 |------------|--------|
-| `src.outputs.schemas.inventory_schema` | Extended `EnvironmentInventory` with `scan_profile` field |
-| `src.agent.tools.discovery` | All extended collector classes live here (or new file) |
-| `src.agent.session` | `SessionManager` for boto3 client construction |
-| `src.outputs.templates.inventory_template.md` | Updated Jinja2 template with conditional extended section |
+| `acquirekit.outputs.schemas.inventory_schema` | Extended `EnvironmentInventory` with `scan_profile` field |
+| `acquirekit.agent.tools.discovery` | All extended collector classes live here (or new file) |
+| `acquirekit.agent.session` | `SessionManager` for boto3 client construction |
+| `acquirekit.outputs.templates.inventory_template.md` | Updated Jinja2 template with conditional extended section |
 
 ### External (Python packages — no new dependencies)
 

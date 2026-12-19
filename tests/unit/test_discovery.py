@@ -2,7 +2,7 @@
 
 These tests cover task 4.2 in the Module 1 (Discovery) implementation
 plan and exercise the cross-field validation contract enforced by
-:class:`src.agent.tools.discovery.DiscoveryRequest._validate_consistency`:
+:class:`acquirekit.agent.tools.discovery.DiscoveryRequest._validate_consistency`:
 
 * ExternalId must be non-empty / non-whitespace (Requirement 1.7,
   Correctness Property 5).
@@ -46,8 +46,8 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from src.agent.tools.discovery import DiscoveryRequest, _collect_paginated  # noqa: PLC2701
-from src.outputs.schemas.inventory_schema import (
+from acquirekit.agent.tools.discovery import DiscoveryRequest, _collect_paginated  # noqa: PLC2701
+from acquirekit.outputs.schemas.inventory_schema import (
     PartialDataWarning,
     ResourceEntry,
 )
@@ -334,8 +334,8 @@ def test_invalid_request_does_not_construct_aws_client(
     and reached the scanner, the detector would fire.
 
     We patch ``boto3.client`` at the top-level ``boto3`` module so that
-    every importer (``src.agent.session.boto3.client``,
-    ``src.outputs.renderer.boto3.client`` if that ever exists, etc.)
+    every importer (``acquirekit.agent.session.boto3.client``,
+    ``acquirekit.outputs.renderer.boto3.client`` if that ever exists, etc.)
     resolves through the same patched function.
 
     **Validates: Property 5 (ExternalId enforcement) +
@@ -345,7 +345,7 @@ def test_invalid_request_does_not_construct_aws_client(
     # Reset the detector's per-test state.
     _detecting_boto3_client.calls.clear()  # type: ignore[attr-defined]
 
-    # Patch every well-known ``boto3.client`` symbol. ``src.agent.session``
+    # Patch every well-known ``boto3.client`` symbol. ``acquirekit.agent.session``
     # imports ``boto3`` and calls ``boto3.client(...)``; patching the
     # module-level attribute on ``boto3`` itself covers that path and
     # any other module that does ``import boto3`` and resolves
@@ -353,7 +353,7 @@ def test_invalid_request_does_not_construct_aws_client(
     with (
         mock.patch("boto3.client", side_effect=_detecting_boto3_client),
         mock.patch(
-            "src.agent.session.boto3.client",
+            "acquirekit.agent.session.boto3.client",
             side_effect=_detecting_boto3_client,
         ),
         pytest.raises(ValidationError),
@@ -1047,11 +1047,11 @@ def test_collect_paginated_unexpected_construction_exception(
 # **Validates: Requirements 4.1, 4.3 / Property 4 (the derivation slice)**
 # ===========================================================================
 
-from src.agent.tools.discovery import (  # noqa: E402, PLC2701
+from acquirekit.agent.tools.discovery import (  # noqa: E402, PLC2701
     CrossAccountReferenceCollector,
     _extract_account_id_from_principal,
 )
-from src.outputs.schemas.inventory_schema import (  # noqa: E402
+from acquirekit.outputs.schemas.inventory_schema import (  # noqa: E402
     CrossAccountReference,
     IamRoleSummary,
 )
@@ -1530,8 +1530,8 @@ def test_cross_account_empty_trust_policy_is_silently_skipped(
 
 from pathlib import Path  # noqa: E402
 
-from src.agent.session import SessionManager  # noqa: E402
-from src.agent.tools.discovery import (  # noqa: E402, PLC2701
+from acquirekit.agent.session import SessionManager  # noqa: E402
+from acquirekit.agent.tools.discovery import (  # noqa: E402, PLC2701
     DiscoveryScanner,
     Ec2InstanceCollector,
     IamCollector,
@@ -1539,7 +1539,7 @@ from src.agent.tools.discovery import (  # noqa: E402, PLC2701
     RdsCollector,
     S3BucketCollector,
 )
-from src.outputs.schemas.inventory_schema import EnvironmentInventory  # noqa: E402
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Constants and helpers shared across the four task-8.3 property tests
@@ -2422,7 +2422,7 @@ def test_inventory_account_id_matches_arn_and_get_caller_identity(
 #
 # Module 1 is dual-invocable per Requirement 9.1 / 9.3 — an AgentCore Gateway
 # Lambda target hits ``lambda_handler`` and an operator running locally hits
-# ``python -m src.agent.tools.discovery`` (which routes through
+# ``python -m acquirekit.agent.tools.discovery`` (which routes through
 # :func:`cli_main`). Both entry points must build the same
 # :class:`DiscoveryRequest`, drive the same :class:`DiscoveryScanner`, and
 # persist identical artefacts to disk (Requirements 9.4, 9.5, 9.6).
@@ -2449,7 +2449,7 @@ def test_inventory_account_id_matches_arn_and_get_caller_identity(
 # ``argv`` list keeps the moto fixture active and exercises the same
 # argparse → DiscoveryRequest → DiscoveryScanner → InventoryRenderer path
 # that ``__main__`` triggers — :func:`cli_main` is the seam for exactly
-# this kind of test (see :func:`src.agent.tools.discovery.cli_main`
+# this kind of test (see :func:`acquirekit.agent.tools.discovery.cli_main`
 # docstring). The ``__main__`` guard is one line (``raise
 # SystemExit(cli_main())``) so the in-process test is contractually
 # equivalent to a subprocess invocation.
@@ -2459,7 +2459,7 @@ def test_inventory_account_id_matches_arn_and_get_caller_identity(
 
 import json  # noqa: E402
 
-from src.agent.tools.discovery import cli_main, lambda_handler  # noqa: E402
+from acquirekit.agent.tools.discovery import cli_main, lambda_handler  # noqa: E402
 
 # Inventory-level wall-clock fields. The scanner sets these from the
 # wall clock at the start (``scan_timestamp``) and the elapsed wall clock
@@ -2543,7 +2543,7 @@ def _mask_volatile_fields(data: dict[str, Any]) -> dict[str, Any]:
 def _stub_external_id_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
     """The Lambda reads the ExternalId from Secrets Manager (B-06); stub it here."""
     monkeypatch.setattr(
-        "src.agent.tools.discovery.resolve_external_id", lambda alias: _FIXTURE_EXTERNAL_ID
+        "acquirekit.agent.tools.discovery.resolve_external_id", lambda alias: _FIXTURE_EXTERNAL_ID
     )
 
 

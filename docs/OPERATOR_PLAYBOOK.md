@@ -26,7 +26,7 @@ Steps for an operator who runs AcquireKit against an acquired AWS account. For f
 4. **Assess security posture.**
    ```bash
    acquirekit assess --inventory ./outputs/inventory.json \
-     --baseline src/baselines/security_baseline.json --output-dir ./outputs
+     --baseline acquirekit/baselines/security_baseline.json --output-dir ./outputs
    ```
 
 5. **Detect conflicts.**

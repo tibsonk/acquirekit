@@ -61,7 +61,7 @@ acquirekit/
 ├── docs/
 │   ├── specs/                   # Per-module requirements, design, tasks
 │   └── project/                 # Product, structure and tech context
-├── src/
+├── acquirekit/
 │   ├── agent/
 │   │   ├── gateway_tools.json   # AgentCore Gateway tool schemas (generated)
 │   │   ├── runtime/             # Agent app (Strands), Dockerfile, local mode
@@ -256,8 +256,8 @@ Used when the parent's baseline is defined in their own AWS Config rules, SCPs, 
 
 ## 6. Agent Configuration (Bedrock AgentCore)
 
-- **Runtime** `acquirekit_agent`: arm64 container built from `src/agent/runtime/Dockerfile` (Strands Agents SDK and the `bedrock-agentcore` SDK). Protocol HTTP, IAM (SigV4) inbound auth by default, optional JWT. The system prompt is `src/agent/prompts/system_prompt.txt`. The model is Claude Sonnet through the regional inference profile, with the optional Guardrail.
-- **Gateway** `acquirekit-gateway`: MCP, IAM (SigV4) inbound auth. Five Lambda targets: `discovery` (`run_discovery`), `security` (`assess`), `conflicts` (`detect`), `merge-plan` (`generate`), `tracker` (`track`). The tool schemas are in `src/agent/gateway_tools.json`, generated from `src/agent/tool_schemas.py`. No tool takes an `external_id`; discovery and tracker take an `account_alias`.
+- **Runtime** `acquirekit_agent`: arm64 container built from `acquirekit/agent/runtime/Dockerfile` (Strands Agents SDK and the `bedrock-agentcore` SDK). Protocol HTTP, IAM (SigV4) inbound auth by default, optional JWT. The system prompt is `acquirekit/agent/prompts/system_prompt.txt`. The model is Claude Sonnet through the regional inference profile, with the optional Guardrail.
+- **Gateway** `acquirekit-gateway`: MCP, IAM (SigV4) inbound auth. Five Lambda targets: `discovery` (`run_discovery`), `security` (`assess`), `conflicts` (`detect`), `merge-plan` (`generate`), `tracker` (`track`). The tool schemas are in `acquirekit/agent/gateway_tools.json`, generated from `acquirekit/agent/tool_schemas.py`. No tool takes an `external_id`; discovery and tracker take an `account_alias`.
 - **Hand-over between tools:** each tool writes its output files to the outputs bucket and returns `s3://` URIs, which the agent passes to the next tool.
 
 ---
@@ -459,7 +459,7 @@ ACQUIREKIT_REGION=us-east-1
 ACQUIREKIT_PARENT_ACCOUNT_ID=<PARENT_ACCOUNT_ID>
 ACQUIREKIT_AGENT_RUNTIME_ARN=arn:aws:bedrock-agentcore:<REGION>:<PARENT_ACCOUNT_ID>:runtime/<NAME>
 ACQUIREKIT_MODEL_ID=anthropic.claude-sonnet-4-20250514
-ACQUIREKIT_BASELINE_PATH=./src/baselines/
+ACQUIREKIT_BASELINE_PATH=./acquirekit/baselines/
 ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
 
@@ -518,11 +518,11 @@ Module 2 and 4 come in Phase 2.
 Module 5 comes in Phase 3.
 
 ## File Organization
-- src/agent/tools/ — one file per module
-- src/agent/prompts/ — prompt templates for Claude
-- src/iam/ — CloudFormation templates for IAM roles
-- src/baselines/ — default security/network baselines
-- src/outputs/schemas/ — Pydantic output models
+- acquirekit/agent/tools/ — one file per module
+- acquirekit/agent/prompts/ — prompt templates for Claude
+- acquirekit/iam/ — CloudFormation templates for IAM roles
+- acquirekit/baselines/ — default security/network baselines
+- acquirekit/outputs/schemas/ — Pydantic output models
 - tests/ — unit and integration tests with moto fixtures
 ```
 
@@ -578,14 +578,14 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 # Run discovery against a target account
-python -m src.agent.tools.discovery \
+python -m acquirekit.agent.tools.discovery \
   --target-account <ACQUIRED_ACCOUNT_ID> \
   --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_ID>:role/AcquireKitReadOnlyRole \
   --external-id <YOUR_EXTERNAL_ID> \
   --output ./outputs/inventory.json
 
 # Run conflict detection
-python -m src.agent.tools.conflicts \
+python -m acquirekit.agent.tools.conflicts \
   --acquired-inventory ./outputs/inventory.json \
   --parent-account <PARENT_ACCOUNT_ID> \
   --output ./outputs/conflicts.json

@@ -38,7 +38,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from src.outputs.schemas.inventory_schema import (
+from acquirekit.outputs.schemas.inventory_schema import (
     EnvironmentInventory,
     ResourceEntry,
 )
@@ -342,7 +342,7 @@ def test_resources_by_type_mismatch_raises() -> None:
 # the classifier behaves correctly across the full input space.
 # ---------------------------------------------------------------------------
 
-from src.agent import (  # noqa: E402  (intentional bottom-of-file import)
+from acquirekit.agent import (  # noqa: E402  (intentional bottom-of-file import)
     MUTATING_VERBS,
     READ_ONLY_VERBS,
     is_read_only_verb,

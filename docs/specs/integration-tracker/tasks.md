@@ -16,17 +16,17 @@ It is **strictly read-only**: only `config:GetComplianceDetailsByConfigRule`,
 
 All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech.md`.
 
-- Module: `src/agent/tools/tracker.py`
-- Schema: `src/outputs/schemas/tracker_schema.py`
-- Template: `src/outputs/templates/tracker_template.md`
-- Mapping table: `src/baselines/tracker_mapping.json`
+- Module: `acquirekit/agent/tools/tracker.py`
+- Schema: `acquirekit/outputs/schemas/tracker_schema.py`
+- Template: `acquirekit/outputs/templates/tracker_template.md`
+- Mapping table: `acquirekit/baselines/tracker_mapping.json`
 - Unit tests: `tests/unit/test_tracker.py`
 - Property tests: `tests/unit/test_tracker_properties.py`
 
 ## Tasks
 
 - [x] 1. Define the `TrackerStatus` output schema
-  - [x] 1.1 Implement the schema models in `src/outputs/schemas/tracker_schema.py`
+  - [x] 1.1 Implement the schema models in `acquirekit/outputs/schemas/tracker_schema.py`
     - Add the `TaskStatus` enum (`NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`) inheriting from `str, Enum`
     - Add the `ComplianceStatus` enum (`COMPLIANT`, `NON_COMPLIANT`, `NOT_APPLICABLE`, `INSUFFICIENT_DATA`)
     - Implement `TaskProgress` with fields: `task_id`, `phase_number`, `description`, `status`, `mapped_config_rules`, `compliance_results`, `planned_completion_date`, `actual_completion_date`, `blockers`
@@ -64,12 +64,12 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 3. Create the mapping table and implement Task_Mapper
-  - [x] 3.1 Create the mapping table JSON file at `src/baselines/tracker_mapping.json`
+  - [x] 3.1 Create the mapping table JSON file at `acquirekit/baselines/tracker_mapping.json`
     - Define the `{"mappings": {...}, "version": "1.0"}` structure
     - Include default keyword → Config rule mappings: security group, iam policy, encryption, vpc peering, cidr, tagging, logging
     - _Requirements: 2.2, 2.5_
 
-  - [x] 3.2 Implement `TaskMapping` model and `TaskMapper` class in `src/agent/tools/tracker.py`
+  - [x] 3.2 Implement `TaskMapping` model and `TaskMapper` class in `acquirekit/agent/tools/tracker.py`
     - Define `TaskMapping` Pydantic model: `task_id`, `phase_number`, `description`, `owner`, `priority`, `dependencies`, `mapped_config_rules`
     - Implement `__init__` with optional `mapping_table_path` parameter
     - Implement `load_mapping_table` with JSON file loading and fallback to `DEFAULT_MAPPING_TABLE` on error
@@ -88,7 +88,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
 - [x] 4. Implement Config_Poller
-  - [x] 4.1 Implement `ComplianceResult` dataclass and `ConfigPoller` class in `src/agent/tools/tracker.py`
+  - [x] 4.1 Implement `ComplianceResult` dataclass and `ConfigPoller` class in `acquirekit/agent/tools/tracker.py`
     - Define `ComplianceResult` dataclass: `rule_name`, `status` (ComplianceStatus), `non_compliant_resources`, `error`
     - Implement `__init__` accepting `SessionManager` and `region`
     - Implement `poll_compliance` deduplicating rules across all tasks, calling `_poll_single_rule` for each
@@ -101,7 +101,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 9.1, 9.2, 9.4_
 
 - [x] 5. Implement Blocker_Detector
-  - [x] 5.1 Implement `BlockerInfo` dataclass and `BlockerDetector` class in `src/agent/tools/tracker.py`
+  - [x] 5.1 Implement `BlockerInfo` dataclass and `BlockerDetector` class in `acquirekit/agent/tools/tracker.py`
     - Define `BlockerInfo` dataclass: `blocked_task_id`, `blocking_task_ids`, `reason`
     - Implement `__init__`
     - Implement `detect_blockers` accepting `task_mappings` and `completed_task_ids`
@@ -127,7 +127,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
 
 - [x] 6. Implement Status_Resolver
-  - [x] 6.1 Implement `StatusResolver` class in `src/agent/tools/tracker.py`
+  - [x] 6.1 Implement `StatusResolver` class in `acquirekit/agent/tools/tracker.py`
     - Implement `resolve_statuses` iterating over task_mappings, calling `_resolve_single_task` for each
     - Implement `_resolve_single_task` with priority-ordered decision tree:
       1. task_id in blocker_map → BLOCKED
@@ -158,7 +158,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 8. Implement Dashboard_Renderer and Jinja2 template
-  - [x] 8.1 Create the Jinja2 template at `src/outputs/templates/tracker_template.md`    - Executive summary section: completion %, counts by status, poll timestamp
+  - [x] 8.1 Create the Jinja2 template at `acquirekit/outputs/templates/tracker_template.md`    - Executive summary section: completion %, counts by status, poll timestamp
     - Per-phase task tables: status, mapped rules, compliance state within phase groups
     - Blockers section: blocked tasks with blocking dependencies and recommended actions
     - Timeline section: planned vs actual completion dates for completed tasks
@@ -166,8 +166,8 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - Use status indicators without abbreviation (COMPLETED, IN_PROGRESS, NOT_STARTED, BLOCKED)
     - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8_
 
-  - [x] 8.2 Implement `DashboardRenderer` class in `src/agent/tools/tracker.py`
-    - Implement `__init__` with optional `template_dir` defaulting to `src/outputs/templates/`
+  - [x] 8.2 Implement `DashboardRenderer` class in `acquirekit/agent/tools/tracker.py`
+    - Implement `__init__` with optional `template_dir` defaulting to `acquirekit/outputs/templates/`
     - Implement `render` returning tuple of (json_path, markdown_path)
     - Implement `_render_json` using `model_dump_json(indent=2)`
     - Implement `_render_markdown` loading `tracker_template.md` via Jinja2 `FileSystemLoader`
@@ -178,7 +178,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8_
 
 - [x] 9. Implement Integration_Tracker orchestrator
-  - [x] 9.1 Implement `TrackerRequest`, `TrackerResult`, and `IntegrationTracker` class in `src/agent/tools/tracker.py`
+  - [x] 9.1 Implement `TrackerRequest`, `TrackerResult`, and `IntegrationTracker` class in `acquirekit/agent/tools/tracker.py`
     - Define `TrackerRequest` Pydantic model: `plan_path`, `output_dir`, `live`, `role_arn`, `external_id`, `region`, `mapping_table_path`
     - Define `TrackerResult` Pydantic model: `tracker_status`, `json_path`, `markdown_path`
     - Implement `__init__` accepting optional `SessionManager`
@@ -214,7 +214,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 11. Implement the CLI entry point
-  - [x] 11.1 Add a `__main__` block to `src/agent/tools/tracker.py`
+  - [x] 11.1 Add a `__main__` block to `acquirekit/agent/tools/tracker.py`
     - Accept `--plan PATH` (required), `--output-dir PATH`, `--live`, `--role-arn`, `--external-id`, `--region`, `--mapping-table PATH`
     - Without `--live`: dry-run mode (all tasks NOT_STARTED, no AWS calls)
     - With `--live`: assume role via SessionManager, poll Config, produce real status
@@ -227,7 +227,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8_
 
 - [x] 12. Implement read-only enforcement and security assertions
-  - [x] 12.1 Add read-only API allowlist validation in `src/agent/tools/tracker.py`
+  - [x] 12.1 Add read-only API allowlist validation in `acquirekit/agent/tools/tracker.py`
     - Ensure ConfigPoller only calls `GetComplianceDetailsByConfigRule`, `DescribeComplianceByConfigRule`, `DescribeConfigRules`
     - Ensure no credentials, session tokens, or ExternalId values appear in output or logs
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 13.1, 13.2, 13.3, 13.4, 13.5_

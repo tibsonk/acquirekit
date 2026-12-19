@@ -139,7 +139,7 @@ AcquireKit is a fully implemented AI-powered tool that automates AWS M&A cloud i
 2. WHEN a user runs `pip install .[dev]`, THE Package_Distribution SHALL additionally install test dependencies (pytest, moto, hypothesis, ruff, mypy)
 3. THE pyproject.toml SHALL define an `[project.optional-dependencies]` section with a `dev` extra group
 4. THE pyproject.toml SHALL include project metadata: description, author, Python version requirement, license, and project URLs (homepage, repository, documentation)
-5. WHEN the package is installed, THE Package_Distribution SHALL make all `src.*` modules importable without path manipulation
+5. WHEN the package is installed, THE Package_Distribution SHALL make all `acquirekit.*` modules importable without path manipulation
 
 ### Requirement 11: Architecture Diagrams
 

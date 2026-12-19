@@ -14,8 +14,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from src.outputs.schemas.inventory_schema import Severity
-from src.outputs.schemas.scorecard_schema import (
+from acquirekit.outputs.schemas.inventory_schema import Severity
+from acquirekit.outputs.schemas.scorecard_schema import (
     ScorecardSummary,
     ScorecardWarning,
     SecurityDimension,
@@ -627,7 +627,7 @@ class TestSecurityScorecardAggregateConsistency:
 # Feature: security-posture-assessment, Property 6
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.security import generate_gap_id
+from acquirekit.agent.tools.security import generate_gap_id
 
 # Strategy: non-empty printable text for gap_id inputs (dimension, resource_id, check_type)
 _gap_id_input_text = st.text(
@@ -742,7 +742,7 @@ class TestDeterministicGapIdGeneration:
 # Feature: security-posture-assessment, Property 7
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.security import _SEVERITY_RANK, deduplicate_gaps
+from acquirekit.agent.tools.security import _SEVERITY_RANK, deduplicate_gaps
 
 
 @st.composite
@@ -1307,7 +1307,7 @@ class TestEncryptionDimension:
         resources: list,
     ) -> EnvironmentInventory:
         """Build a minimal EnvironmentInventory with the given resources."""
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -1332,7 +1332,7 @@ class TestEncryptionDimension:
     @staticmethod
     def _make_encryption_baseline() -> DimensionBaseline:
         """Build the Encryption dimension baseline."""
-        from src.agent.tools.security import BaselineRule, DimensionBaseline
+        from acquirekit.agent.tools.security import BaselineRule, DimensionBaseline
 
         return DimensionBaseline(
             rules=[
@@ -1360,7 +1360,7 @@ class TestEncryptionDimension:
     @staticmethod
     def _make_engine() -> RuleEngine:
         """Create a RuleEngine with a minimal baseline."""
-        from src.agent.tools.security import RuleEngine, SecurityBaseline
+        from acquirekit.agent.tools.security import RuleEngine, SecurityBaseline
 
         baseline = SecurityBaseline(dimensions={})
         return RuleEngine(baseline=baseline)
@@ -1551,7 +1551,7 @@ class TestNetworkDimension:
         resources: list,
     ) -> EnvironmentInventory:
         """Build a minimal EnvironmentInventory with the given resources."""
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -1576,7 +1576,7 @@ class TestNetworkDimension:
     @staticmethod
     def _make_network_baseline() -> DimensionBaseline:
         """Build the Network dimension baseline."""
-        from src.agent.tools.security import BaselineRule, DimensionBaseline
+        from acquirekit.agent.tools.security import BaselineRule, DimensionBaseline
 
         return DimensionBaseline(
             rules=[
@@ -1599,7 +1599,7 @@ class TestNetworkDimension:
     @staticmethod
     def _make_engine() -> RuleEngine:
         """Create a RuleEngine with a minimal baseline."""
-        from src.agent.tools.security import RuleEngine, SecurityBaseline
+        from acquirekit.agent.tools.security import RuleEngine, SecurityBaseline
 
         baseline = SecurityBaseline(dimensions={})
         return RuleEngine(baseline=baseline)
@@ -1885,7 +1885,7 @@ class TestIncidentResponseDimension:
         resources: list,
     ) -> EnvironmentInventory:
         """Build a minimal EnvironmentInventory with the given resources."""
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -1910,7 +1910,7 @@ class TestIncidentResponseDimension:
     @staticmethod
     def _make_incident_response_baseline() -> DimensionBaseline:
         """Build the IncidentResponse dimension baseline."""
-        from src.agent.tools.security import BaselineRule, DimensionBaseline
+        from acquirekit.agent.tools.security import BaselineRule, DimensionBaseline
 
         return DimensionBaseline(
             rules=[
@@ -1932,7 +1932,7 @@ class TestIncidentResponseDimension:
     @staticmethod
     def _make_engine() -> RuleEngine:
         """Create a RuleEngine with a minimal baseline."""
-        from src.agent.tools.security import RuleEngine, SecurityBaseline
+        from acquirekit.agent.tools.security import RuleEngine, SecurityBaseline
 
         baseline = SecurityBaseline(dimensions={})
         return RuleEngine(baseline=baseline)
@@ -2054,7 +2054,7 @@ class TestComplianceDimension:
         resources: list,
     ) -> EnvironmentInventory:
         """Build a minimal EnvironmentInventory with the given resources."""
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -2079,7 +2079,7 @@ class TestComplianceDimension:
     @staticmethod
     def _make_compliance_baseline() -> DimensionBaseline:
         """Build the Compliance dimension baseline."""
-        from src.agent.tools.security import BaselineRule, DimensionBaseline
+        from acquirekit.agent.tools.security import BaselineRule, DimensionBaseline
 
         return DimensionBaseline(
             rules=[
@@ -2101,7 +2101,7 @@ class TestComplianceDimension:
     @staticmethod
     def _make_engine() -> RuleEngine:
         """Create a RuleEngine with a minimal baseline."""
-        from src.agent.tools.security import RuleEngine, SecurityBaseline
+        from acquirekit.agent.tools.security import RuleEngine, SecurityBaseline
 
         baseline = SecurityBaseline(dimensions={})
         return RuleEngine(baseline=baseline)
@@ -2218,22 +2218,22 @@ from pathlib import Path
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from src.agent.tools.security import RuleEngine, SecurityBaseline
-from src.outputs.schemas.inventory_schema import (
+from acquirekit.agent.tools.security import RuleEngine, SecurityBaseline
+from acquirekit.outputs.schemas.inventory_schema import (
     EnvironmentInventory,
     IamRoleSummary,
     ResourceEntry,
 )
-from src.outputs.schemas.scorecard_schema import SecurityDimension
+from acquirekit.outputs.schemas.scorecard_schema import SecurityDimension
 
 # Path to the full baseline file used by the project
 _BASELINE_PATH = (
-    Path(__file__).resolve().parents[2] / "src" / "baselines" / "security_baseline.json"
+    Path(__file__).resolve().parents[2] / "acquirekit" / "baselines" / "security_baseline.json"
 )
 
 
 def _load_full_baseline() -> SecurityBaseline:
-    """Load the production security baseline from src/baselines/security_baseline.json."""
+    """Load the production security baseline from acquirekit/baselines/security_baseline.json."""
     with open(_BASELINE_PATH) as f:
         data = _json.load(f)
     return SecurityBaseline.model_validate(data)
@@ -2454,7 +2454,7 @@ from hypothesis import strategies as st
 
 # Load the full baseline once for the determinism tests.
 _BASELINE_PATH = (
-    Path(__file__).resolve().parents[2] / "src" / "baselines" / "security_baseline.json"
+    Path(__file__).resolve().parents[2] / "acquirekit" / "baselines" / "security_baseline.json"
 )
 with open(_BASELINE_PATH) as _f:
     _BASELINE = SecurityBaseline.model_validate_json(_f.read())
@@ -2748,11 +2748,11 @@ class TestRuleEngineDeterminism:
 
 from pathlib import Path
 
-from src.agent.tools.security import SecurityBaseline
+from acquirekit.agent.tools.security import SecurityBaseline
 
 # Load the full baseline from the project's baseline file.
 _BASELINE_PATH = (
-    Path(__file__).resolve().parents[2] / "src" / "baselines" / "security_baseline.json"
+    Path(__file__).resolve().parents[2] / "acquirekit" / "baselines" / "security_baseline.json"
 )
 _BASELINE_DATA = _json.loads(_BASELINE_PATH.read_text())
 _FULL_BASELINE = SecurityBaseline.model_validate(_BASELINE_DATA)
@@ -2773,7 +2773,7 @@ def st_violation_inventory(draw: st.DrawFn) -> EnvironmentInventory:
     The inventory is always valid per the EnvironmentInventory schema and
     is guaranteed to trigger at least one gap from the RuleEngine.
     """
-    from src.outputs.schemas.inventory_schema import (
+    from acquirekit.outputs.schemas.inventory_schema import (
         EnvironmentInventory,
         IamRoleSummary,
         ResourceEntry,
@@ -3126,7 +3126,7 @@ class TestSecurityGapFieldCompleteness:
 
 from unittest.mock import patch
 
-from src.agent.tools.security import BaselineRule, DimensionBaseline, SecurityBaseline
+from acquirekit.agent.tools.security import BaselineRule, DimensionBaseline, SecurityBaseline
 
 
 @st.composite
@@ -3252,7 +3252,7 @@ def _make_inventory_with_violations() -> EnvironmentInventory:
     - An unencrypted EBS volume (triggers Encryption dimension gap)
     - No GuardDuty/SecurityHub/Config (triggers IncidentResponse/Compliance gaps)
     """
-    from src.outputs.schemas.inventory_schema import (
+    from acquirekit.outputs.schemas.inventory_schema import (
         EnvironmentInventory,
         IamRoleSummary,
         ResourceEntry,
@@ -3529,7 +3529,7 @@ class TestLoggingDimension:
         vpcs: list | None = None,
     ) -> EnvironmentInventory:
         """Build a minimal EnvironmentInventory."""
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
             VpcSummary,
@@ -3562,7 +3562,7 @@ class TestLoggingDimension:
     @staticmethod
     def _make_logging_baseline() -> DimensionBaseline:
         """Build the Logging dimension baseline."""
-        from src.agent.tools.security import BaselineRule, DimensionBaseline
+        from acquirekit.agent.tools.security import BaselineRule, DimensionBaseline
 
         return DimensionBaseline(
             rules=[
@@ -3584,7 +3584,7 @@ class TestLoggingDimension:
     @staticmethod
     def _make_engine() -> RuleEngine:
         """Create a RuleEngine with a minimal baseline."""
-        from src.agent.tools.security import RuleEngine, SecurityBaseline
+        from acquirekit.agent.tools.security import RuleEngine, SecurityBaseline
 
         baseline = SecurityBaseline(dimensions={})
         return RuleEngine(baseline=baseline)
@@ -3720,7 +3720,7 @@ class TestTaggingDimension:
         resources: list,
     ) -> EnvironmentInventory:
         """Build a minimal EnvironmentInventory with the given resources."""
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -3745,7 +3745,7 @@ class TestTaggingDimension:
     @staticmethod
     def _make_tagging_baseline() -> DimensionBaseline:
         """Build the Tagging dimension baseline."""
-        from src.agent.tools.security import BaselineRule, DimensionBaseline
+        from acquirekit.agent.tools.security import BaselineRule, DimensionBaseline
 
         return DimensionBaseline(
             rules=[
@@ -3762,7 +3762,7 @@ class TestTaggingDimension:
     @staticmethod
     def _make_engine() -> RuleEngine:
         """Create a RuleEngine with a minimal baseline."""
-        from src.agent.tools.security import RuleEngine, SecurityBaseline
+        from acquirekit.agent.tools.security import RuleEngine, SecurityBaseline
 
         baseline = SecurityBaseline(dimensions={})
         return RuleEngine(baseline=baseline)
@@ -3855,7 +3855,7 @@ class TestTaggingDimension:
 
     def test_no_required_tags_in_baseline_produces_no_gaps(self) -> None:
         """Baseline with empty required_tags → no tagging gaps."""
-        from src.agent.tools.security import BaselineRule, DimensionBaseline
+        from acquirekit.agent.tools.security import BaselineRule, DimensionBaseline
 
         engine = self._make_engine()
         inventory = self._make_inventory_with_resources(
@@ -3918,7 +3918,7 @@ class TestDataProtectionDimension:
         resources: list,
     ) -> EnvironmentInventory:
         """Build a minimal EnvironmentInventory with the given resources."""
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -3943,7 +3943,7 @@ class TestDataProtectionDimension:
     @staticmethod
     def _make_data_protection_baseline() -> DimensionBaseline:
         """Build the DataProtection dimension baseline."""
-        from src.agent.tools.security import BaselineRule, DimensionBaseline
+        from acquirekit.agent.tools.security import BaselineRule, DimensionBaseline
 
         return DimensionBaseline(
             rules=[
@@ -3965,7 +3965,7 @@ class TestDataProtectionDimension:
     @staticmethod
     def _make_engine() -> RuleEngine:
         """Create a RuleEngine with a minimal baseline."""
-        from src.agent.tools.security import RuleEngine, SecurityBaseline
+        from acquirekit.agent.tools.security import RuleEngine, SecurityBaseline
 
         baseline = SecurityBaseline(dimensions={})
         return RuleEngine(baseline=baseline)
@@ -4251,7 +4251,7 @@ class TestDataProtectionDimension:
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from src.agent.tools.security import (
+from acquirekit.agent.tools.security import (
     ClaudeAnalyzer,
     ScorecardRenderer,
     SecurityAssessor,
@@ -4272,7 +4272,7 @@ class TestSecurityAssessorE2E:
     """
 
     # Path to the actual security baseline used by the project.
-    _BASELINE_PATH = Path("src/baselines/security_baseline.json")
+    _BASELINE_PATH = Path("acquirekit/baselines/security_baseline.json")
 
     @staticmethod
     def _build_fixture_inventory() -> dict:
@@ -5111,7 +5111,7 @@ class TestClaudeAnalyzerUnit:
 
         Validates: Requirement 4.2
         """
-        from src.outputs.schemas.inventory_schema import IamRoleSummary
+        from acquirekit.outputs.schemas.inventory_schema import IamRoleSummary
 
         # Build inventory with mix of simple and complex roles
         simple_role = IamRoleSummary(
@@ -5212,7 +5212,7 @@ class TestClaudeAnalyzerUnit:
 # Feature: security-posture-assessment, Property 8
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.security import LiveFindingsCollector
+from acquirekit.agent.tools.security import LiveFindingsCollector
 
 
 class TestLiveFindingMappingCompleteness:
@@ -5447,7 +5447,7 @@ class TestSecurityAssessorOrchestration:
             renderer=ScorecardRenderer(),
         )
 
-        baseline_path = Path("src/baselines/security_baseline.json")
+        baseline_path = Path("acquirekit/baselines/security_baseline.json")
         scorecard = assessor.assess(
             inventory_path=inv_path,
             baseline_path=baseline_path,
@@ -5474,7 +5474,7 @@ class TestSecurityAssessorOrchestration:
         with pytest.raises(SystemExit) as exc_info:
             assessor.assess(
                 inventory_path=tmp_path / "nonexistent.json",
-                baseline_path=Path("src/baselines/security_baseline.json"),
+                baseline_path=Path("acquirekit/baselines/security_baseline.json"),
                 output_dir=output_dir,
                 live=False,
             )
@@ -5497,7 +5497,7 @@ class TestSecurityAssessorOrchestration:
         with pytest.raises(SystemExit) as exc_info:
             assessor.assess(
                 inventory_path=inv_path,
-                baseline_path=Path("src/baselines/security_baseline.json"),
+                baseline_path=Path("acquirekit/baselines/security_baseline.json"),
                 output_dir=output_dir,
                 live=False,
             )
@@ -5526,7 +5526,7 @@ class TestSecurityAssessorOrchestration:
 
         scorecard = assessor.assess(
             inventory_path=inv_path,
-            baseline_path=Path("src/baselines/security_baseline.json"),
+            baseline_path=Path("acquirekit/baselines/security_baseline.json"),
             output_dir=output_dir,
             live=True,
         )
@@ -5557,7 +5557,7 @@ class TestSecurityAssessorOrchestration:
 
         assessor.assess(
             inventory_path=inv_path,
-            baseline_path=Path("src/baselines/security_baseline.json"),
+            baseline_path=Path("acquirekit/baselines/security_baseline.json"),
             output_dir=output_dir,
             live=False,
         )
@@ -5609,7 +5609,7 @@ class TestSecurityAssessorOrchestration:
 
         scorecard = assessor.assess(
             inventory_path=inv_path,
-            baseline_path=Path("src/baselines/security_baseline.json"),
+            baseline_path=Path("acquirekit/baselines/security_baseline.json"),
             output_dir=output_dir,
             live=False,
         )
@@ -5800,7 +5800,7 @@ class TestMarkdownRenderingCompleteness:
 # Requirements: 7.1, 7.2, 7.3, 7.5
 # ---------------------------------------------------------------------------
 
-from src.agent.tools.security import OutputWriteError
+from acquirekit.agent.tools.security import OutputWriteError
 
 
 class TestScorecardRendererUnit:
@@ -5974,7 +5974,7 @@ class TestCLIArgumentParsing:
             )
             scorecard = assessor.assess(
                 inventory_path=inv_path,
-                baseline_path=Path("src/baselines/security_baseline.json"),
+                baseline_path=Path("acquirekit/baselines/security_baseline.json"),
                 output_dir=output_dir,
                 live=False,
             )
@@ -5996,7 +5996,7 @@ class TestCLIArgumentParsing:
         with pytest.raises(SystemExit) as exc_info:
             assessor.assess(
                 inventory_path=tmp_path / "does_not_exist.json",
-                baseline_path=Path("src/baselines/security_baseline.json"),
+                baseline_path=Path("acquirekit/baselines/security_baseline.json"),
                 output_dir=output_dir,
                 live=False,
             )
@@ -6081,7 +6081,7 @@ class TestCLIArgumentParsing:
             with pytest.raises(SystemExit) as exc_info:
                 assessor.assess(
                     inventory_path=inv_path,
-                    baseline_path=Path("src/baselines/security_baseline.json"),
+                    baseline_path=Path("acquirekit/baselines/security_baseline.json"),
                     output_dir=readonly_dir / "nested" / "subdir",
                     live=False,
                 )
@@ -6172,7 +6172,7 @@ class TestReadOnlyEnforcement:
 
         assessor.assess(
             inventory_path=inv_path,
-            baseline_path=Path("src/baselines/security_baseline.json"),
+            baseline_path=Path("acquirekit/baselines/security_baseline.json"),
             output_dir=output_dir,
             live=True,
         )

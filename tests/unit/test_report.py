@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from src.report import build_report
+from acquirekit.report import build_report
 
 SAMPLE = Path(__file__).resolve().parents[2] / "examples" / "sample-output"
 

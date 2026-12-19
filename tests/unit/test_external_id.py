@@ -9,7 +9,11 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from src.agent.external_id import SECRET_PREFIX_ENV, ExternalIdLookupError, resolve_external_id
+from acquirekit.agent.external_id import (
+    SECRET_PREFIX_ENV,
+    ExternalIdLookupError,
+    resolve_external_id,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,7 +50,7 @@ def test_requires_prefix_and_valid_alias(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_gateway_tools_have_no_external_id_parameter() -> None:
-    from src.agent import tool_schemas
+    from acquirekit.agent import tool_schemas
 
     for entry in tool_schemas.load():
         assert "external_id" not in entry["tool"]["inputSchema"]["properties"], entry["target"]

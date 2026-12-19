@@ -9,11 +9,11 @@ from unittest.mock import patch
 
 import pytest
 
-from src.agent.tools import conflicts, merge_plan, security, tracker
+from acquirekit.agent.tools import conflicts, merge_plan, security, tracker
 
 ROOT = Path(__file__).parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
-BASELINE = ROOT / "src" / "baselines" / "security_baseline.json"
+BASELINE = ROOT / "acquirekit" / "baselines" / "security_baseline.json"
 
 
 def _event(**params: str) -> dict[str, Any]:

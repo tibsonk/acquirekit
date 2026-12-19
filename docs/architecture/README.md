@@ -9,7 +9,7 @@ Icons are the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons
 ```bash
 pip install -e ".[docs]"
 # Graphviz must be installed: brew install graphviz  |  apt-get install graphviz
-make diagrams          # renders docs/architecture/src/*.py to docs/images/*.png and *.svg
+make diagrams          # renders docs/architecture/sources/*.py to docs/images/*.png and *.svg
 make check-diagrams    # fails if a source uses non-AWS icons (also part of make check)
 ```
 
@@ -17,7 +17,7 @@ Each diagram is written twice: PNG for the README (GitHub shows it everywhere) a
 
 ## Files
 
-| Source (`src/`) | Output (`../images/`) | Shows |
+| Source (`acquirekit/`) | Output (`../images/`) | Shows |
 |---|---|---|
 | `high_level_architecture.py` | `high-level-architecture.png` | Operator, parent account, acquired account, role assumption |
 | `readme_architecture.py` | `readme-architecture.png` | The five modules and the accounts they touch |

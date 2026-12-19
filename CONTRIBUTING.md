@@ -60,7 +60,7 @@ Use any tool you like, or none. The rules for tools and people are in [AGENTS.md
 
 Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`.
 
-- Edit or add a Python source in `docs/architecture/src/`, run `pip install -e ".[docs]"` and `make diagrams` (Graphviz is required: `brew install graphviz` or `apt-get install graphviz`), and commit the source and the PNG in `docs/images/`.
+- Edit or add a Python source in `docs/architecture/sources/`, run `pip install -e ".[docs]"` and `make diagrams` (Graphviz is required: `brew install graphviz` or `apt-get install graphviz`), and commit the source and the PNG in `docs/images/`.
 - Icons come from the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) and are used under AWS's terms for architecture diagrams.
 - `make check` runs `scripts/check_diagrams.py` and fails on non-AWS icons or shapes.
 
@@ -84,7 +84,7 @@ def calculate_severity(score, threshold):
 
 ### Pydantic v2 Models
 
-All data crossing module boundaries must use **Pydantic v2 models** defined in `src/outputs/schemas/`. No untyped dicts should cross module boundaries.
+All data crossing module boundaries must use **Pydantic v2 models** defined in `acquirekit/outputs/schemas/`. No untyped dicts should cross module boundaries.
 
 ```python
 from pydantic import BaseModel
@@ -123,7 +123,7 @@ We run `mypy --strict` against all source code. This means:
 A collector reads one AWS service and returns `ResourceEntry` objects. It is read-only:
 only `Describe*`, `Get*`, `List*`, `Search*` and `Lookup*` calls.
 
-1. In `src/agent/tools/discovery.py`, copy a small collector such as `SecurityGroupCollector`.
+1. In `acquirekit/agent/tools/discovery.py`, copy a small collector such as `SecurityGroupCollector`.
    Set `service_name`, take a `SessionManager` in `__init__`, and implement `collect(region)`
    (or `collect()` for global services). It must return `(resources, warnings)` and never raise.
    Turn a failed call into a `PartialDataWarning` and keep scanning.
@@ -132,28 +132,28 @@ only `Describe*`, `Get*`, `List*`, `Search*` and `Lookup*` calls.
 3. Register it: add the class to the collector tuples (search for `CORE_REGIONAL_COLLECTORS`)
    and instantiate it in `DiscoveryScanner`. Extended collectors only run with
    `--scan-profile full`.
-4. Add the read-only IAM actions it needs to `src/iam/acquired_role.json` and
-   `src/iam/acquired_role.yaml`. Keep both in sync. Never add an action that writes.
+4. Add the read-only IAM actions it needs to `acquirekit/iam/acquired_role.json` and
+   `acquirekit/iam/acquired_role.yaml`. Keep both in sync. Never add an action that writes.
 5. Add a moto test in `tests/unit/` (see `tests/unit/test_extended_collectors.py`).
-6. If other modules need the data, add fields to `src/outputs/schemas/inventory_schema.py`.
+6. If other modules need the data, add fields to `acquirekit/outputs/schemas/inventory_schema.py`.
    Modules share data only through these schemas and never import each other.
 
 ## Adding a Baseline Rule (Module 2)
 
-Rules live in `src/baselines/security_baseline.json`, grouped by dimension (IAM, Encryption,
+Rules live in `acquirekit/baselines/security_baseline.json`, grouped by dimension (IAM, Encryption,
 Network and so on). Each rule has a `check_type`, a `severity` (`CRITICAL`, `HIGH`, `MEDIUM`,
 `LOW` or `INFO`), a `description` and a `required_state`.
 
 1. Add the rule to the right dimension in `security_baseline.json`.
 2. The JSON entry switches the rule on. The check itself is code in the matching
-   `_evaluate_<dimension>` method of `RuleEngine` in `src/agent/tools/security.py`. Add a branch
+   `_evaluate_<dimension>` method of `RuleEngine` in `acquirekit/agent/tools/security.py`. Add a branch
    that looks up your `check_type` in `rules_by_type` and appends a `SecurityGap`.
    Every gap needs a severity and a recommended fix.
 3. Add tests in `tests/unit/test_security.py`: one inventory that triggers the rule and one
    that does not.
 4. Run `make check`.
 
-Conflict rules (Module 3) follow the same pattern in `src/agent/tools/conflicts.py`: a detector,
+Conflict rules (Module 3) follow the same pattern in `acquirekit/agent/tools/conflicts.py`: a detector,
 a test in `tests/unit/test_conflicts.py`, and a recommended resolution on every conflict.
 
 ## Running Tests and Linting

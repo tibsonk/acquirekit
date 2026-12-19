@@ -6,7 +6,7 @@ Module 1 (Discovery) is the foundation of AcquireKit's Phase 1 MVP. It performs 
 
 The module is **defensive by construction**: any single resource fetch, region, or service that fails (permissions, throttling, regional unavailability) is logged as a `PartialDataWarning` and the scan continues. A scan never aborts because of a single failure — the only fatal errors are the initial AssumeRole and an inability to list enabled regions.
 
-The module is **dual-invocable**: as an AgentCore Gateway Lambda target (handler `lambda_handler`) and as a standalone CLI (`python -m src.agent.tools.discovery`). Both entry points share the same core scanner.
+The module is **dual-invocable**: as an AgentCore Gateway Lambda target (handler `lambda_handler`) and as a standalone CLI (`python -m acquirekit.agent.tools.discovery`). Both entry points share the same core scanner.
 
 ---
 
@@ -17,7 +17,7 @@ graph TD
     subgraph Parent["Parent AWS Account"]
         AC[AgentCore Gateway]
         L[Lambda: acquirekit-discovery]
-        CLI[CLI: python -m src.agent.tools.discovery]
+        CLI[CLI: python -m acquirekit.agent.tools.discovery]
         AC -->|tool call| L
         L --> SC[DiscoveryScanner]
         CLI --> SC
@@ -150,7 +150,7 @@ sequenceDiagram
 
 ## Components and Interfaces
 
-### Component 1: `SessionManager` (`src/agent/session.py`)
+### Component 1: `SessionManager` (`acquirekit/agent/session.py`)
 
 **Purpose**: Single source of cross-account boto3 clients. Owns the STS AssumeRole lifecycle, ExternalId handling, and session refresh. Used by every collector.
 
@@ -197,14 +197,14 @@ class SessionManager(Protocol):
 
 ---
 
-### Component 2: `DiscoveryScanner` (`src/agent/tools/discovery.py`)
+### Component 2: `DiscoveryScanner` (`acquirekit/agent/tools/discovery.py`)
 
 **Purpose**: Orchestrates the full inventory scan. Enumerates enabled regions, dispatches per-region and global collectors, aggregates results, builds the `EnvironmentInventory`.
 
 **Interface**:
 ```python
 from pydantic import BaseModel
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
 
 class DiscoveryRequest(BaseModel):
     target_account_id: str
@@ -245,14 +245,14 @@ class DiscoveryScanner:
 
 ---
 
-### Component 3: `ResourceCollector` family (`src/agent/tools/discovery.py`)
+### Component 3: `ResourceCollector` family (`acquirekit/agent/tools/discovery.py`)
 
 **Purpose**: Each collector owns one AWS service surface. Collectors are small, testable, and isolated so moto can mock them individually.
 
 **Common Interface**:
 ```python
 from typing import Protocol
-from src.outputs.schemas.inventory_schema import ResourceEntry, PartialDataWarning
+from acquirekit.outputs.schemas.inventory_schema import ResourceEntry, PartialDataWarning
 
 class RegionalCollector(Protocol):
     service_name: str
@@ -296,14 +296,14 @@ Every collector must:
 
 ---
 
-### Component 4: `Renderer` (`src/outputs/`)
+### Component 4: `Renderer` (`acquirekit/outputs/`)
 
 **Purpose**: Single output path. Takes a typed `EnvironmentInventory`, writes JSON, and renders Markdown via a Jinja2 template.
 
 **Interface**:
 ```python
 from pathlib import Path
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
 
 class InventoryRenderer:
     def __init__(self, template_dir: Path) -> None: ...
@@ -312,10 +312,10 @@ class InventoryRenderer:
         """Write inventory.model_dump_json(indent=2) to path. Returns path."""
 
     def write_markdown(self, inventory: EnvironmentInventory, path: Path) -> Path:
-        """Render src/outputs/templates/inventory_template.md with Jinja2. Returns path."""
+        """Render acquirekit/outputs/templates/inventory_template.md with Jinja2. Returns path."""
 ```
 
-**Template** (`src/outputs/templates/inventory_template.md`):
+**Template** (`acquirekit/outputs/templates/inventory_template.md`):
 - Title with account ID + scan timestamp
 - Summary table: total resources, resources by type, regions scanned
 - Per-region resource breakdown
@@ -329,7 +329,7 @@ class InventoryRenderer:
 
 ## Data Models
 
-The schemas live in `src/outputs/schemas/inventory_schema.py`. They are the contract for Modules 2, 3, and 4.
+The schemas live in `acquirekit/outputs/schemas/inventory_schema.py`. They are the contract for Modules 2, 3, and 4.
 
 ### Severity (shared enum)
 
@@ -835,15 +835,15 @@ Where `safe_call(fn, **kwargs)` wraps a single AWS call in `try/except ClientErr
 ### As a CLI
 
 ```python
-# src/agent/tools/discovery.py — __main__ entry point
+# acquirekit/agent/tools/discovery.py — __main__ entry point
 import argparse
 from pathlib import Path
-from src.agent.session import SessionManager
-from src.agent.tools.discovery import DiscoveryScanner, DiscoveryRequest
-from src.outputs import InventoryRenderer
+from acquirekit.agent.session import SessionManager
+from acquirekit.agent.tools.discovery import DiscoveryScanner, DiscoveryRequest
+from acquirekit.outputs import InventoryRenderer
 
 def cli_main() -> int:
-    parser = argparse.ArgumentParser(prog="python -m src.agent.tools.discovery")
+    parser = argparse.ArgumentParser(prog="python -m acquirekit.agent.tools.discovery")
     parser.add_argument("--target-account", required=True)
     parser.add_argument("--role-arn", required=True)
     parser.add_argument("--external-id", required=True)
@@ -876,10 +876,10 @@ if __name__ == "__main__":
 ### As an AgentCore Gateway Lambda target
 
 ```python
-# src/agent/tools/discovery.py — Lambda handler
-from src.agent.lambda_utils import build_response, parse_parameters
-from src.agent.session import SessionManager
-from src.agent.tools.discovery import DiscoveryScanner, _build_request_from_params
+# acquirekit/agent/tools/discovery.py — Lambda handler
+from acquirekit.agent.lambda_utils import build_response, parse_parameters
+from acquirekit.agent.session import SessionManager
+from acquirekit.agent.tools.discovery import DiscoveryScanner, _build_request_from_params
 
 def lambda_handler(event: dict, context) -> dict:
     """AgentCore Gateway Lambda target for the ``run_discovery`` tool.
@@ -1162,9 +1162,9 @@ for r in requested_regions:
 
 | Dependency | Reason |
 |------------|--------|
-| `src.outputs.schemas.inventory_schema` | The Pydantic models defined here are the module's output contract. |
-| `src.agent.session` | The `SessionManager` interface defined in this design — Module 1 implements it as the first consumer. |
-| `src.outputs.templates.inventory_template.md` (Jinja2) | Markdown rendering. |
+| `acquirekit.outputs.schemas.inventory_schema` | The Pydantic models defined here are the module's output contract. |
+| `acquirekit.agent.session` | The `SessionManager` interface defined in this design — Module 1 implements it as the first consumer. |
+| `acquirekit.outputs.templates.inventory_template.md` (Jinja2) | Markdown rendering. |
 
 ### External (Python packages, already in `requirements.txt`)
 
@@ -1197,4 +1197,4 @@ for r in requested_regions:
 | Resource Explorer | `Search`, `ListIndexes` |
 | Cost Explorer | `GetCostAndUsage` |
 
-All of these are covered by the `SecurityAudit` + `ViewOnlyAccess` managed policies plus the additional inline read-only statements defined in `src/iam/acquired_role.json`.
+All of these are covered by the `SecurityAudit` + `ViewOnlyAccess` managed policies plus the additional inline read-only statements defined in `acquirekit/iam/acquired_role.json`.

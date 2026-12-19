@@ -9,20 +9,20 @@ from typing import Any
 
 import pytest
 
-from src.agent import tool_schemas
+from acquirekit.agent import tool_schemas
 
 ROOT = Path(__file__).parents[2]
 
 
 def test_generated_file_is_current() -> None:
     assert tool_schemas.load() == json.loads(json.dumps(tool_schemas.generate())), (
-        "run: python -m src.agent.tool_schemas"
+        "run: python -m acquirekit.agent.tool_schemas"
     )
 
 
 @pytest.mark.parametrize("entry", tool_schemas.generate(), ids=lambda e: e["target"])
 def test_entry_matches_handler(entry: dict[str, Any]) -> None:
-    source = (ROOT / "src" / "agent" / "tools" / f"{entry['module']}.py").read_text()
+    source = (ROOT / "acquirekit" / "agent" / "tools" / f"{entry['module']}.py").read_text()
     assert f'tool="{entry["tool"]["name"]}"' in source
     # Gateway target names allow letters, digits and single hyphens.
     assert re.fullmatch(r"([0-9a-zA-Z][-]?){1,100}", entry["target"])

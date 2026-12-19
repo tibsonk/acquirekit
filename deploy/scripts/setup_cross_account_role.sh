@@ -25,7 +25,7 @@ STACK_NAME="${STACK_NAME:-AcquireKitReadOnlyRole}"
 
 aws cloudformation deploy \
   --stack-name "$STACK_NAME" \
-  --template-file "$ROOT/src/iam/acquired_role.yaml" \
+  --template-file "$ROOT/acquirekit/iam/acquired_role.yaml" \
   --capabilities CAPABILITY_NAMED_IAM \
   --parameter-overrides \
     "ParentAccountId=$PARENT_ACCOUNT_ID" \

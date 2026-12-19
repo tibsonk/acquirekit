@@ -53,8 +53,8 @@ docs = [
     "mkdocs>=1.6",
     "mkdocs-material>=9.5",
 ]
-# The agent that runs on AgentCore Runtime (src/agent/runtime). The container image
-# pins its own set in src/agent/runtime/requirements.txt and adds ADOT tracing.
+# The agent that runs on AgentCore Runtime (acquirekit/agent/runtime). The container image
+# pins its own set in acquirekit/agent/runtime/requirements.txt and adds ADOT tracing.
 agent = [
     "strands-agents>=1.0",
     "bedrock-agentcore>=1.0",
@@ -67,30 +67,29 @@ deploy = [
 ]
 
 [project.scripts]
-acquirekit = "src.cli:main"
-acquirekit-discover = "src.agent.tools.discovery:cli_main"
-acquirekit-assess = "src.agent.tools.security:main"
-acquirekit-conflicts = "src.agent.tools.conflicts:main"
-acquirekit-plan = "src.agent.tools.merge_plan:cli_main"
-acquirekit-track = "src.agent.tools.tracker:cli_main"
+acquirekit = "acquirekit.cli:main"
+acquirekit-discover = "acquirekit.agent.tools.discovery:cli_main"
+acquirekit-assess = "acquirekit.agent.tools.security:main"
+acquirekit-conflicts = "acquirekit.agent.tools.conflicts:main"
+acquirekit-plan = "acquirekit.agent.tools.merge_plan:cli_main"
+acquirekit-track = "acquirekit.agent.tools.tracker:cli_main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
-# Single source of truth for the version: src/__init__.py (__version__).
+# Single source of truth for the version: acquirekit/__init__.py (__version__).
 [tool.setuptools.dynamic]
-version = { attr = "src.__version__" }
+version = { attr = "acquirekit.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*"]
+include = ["acquirekit*"]
 
 # Non-Python files the code loads at run time (prompts, baselines, templates,
 # demo data, IAM templates). Without these a non-editable install breaks.
-# shortcut: the package is still named "src"; rename it to "acquirekit" before a PyPI release.
 [tool.setuptools.package-data]
-src = [
+acquirekit = [
     "baselines/*.json",
     "agent/prompts/*.txt",
     "agent/*.json",
@@ -119,7 +118,7 @@ quote-style = "double"
 docstring-code-format = true
 
 [tool.coverage.run]
-source = ["src"]
+source = ["acquirekit"]
 branch = false
 
 [tool.coverage.report]
@@ -132,7 +131,7 @@ exclude_also = [
     "if __name__ == .__main__.:",
 ]
 
-# Run: bandit -c pyproject.toml -r src -ll   (fails on medium and high findings)
+# Run: bandit -c pyproject.toml -r acquirekit -ll   (fails on medium and high findings)
 [tool.bandit]
 exclude_dirs = ["tests", ".venv"]
 # B101: assert is used for mypy narrowing only, never for validation.

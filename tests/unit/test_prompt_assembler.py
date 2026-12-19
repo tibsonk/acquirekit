@@ -7,19 +7,19 @@ from datetime import UTC, datetime
 
 import pytest
 
-from src.agent.tools.merge_plan import PromptAssembler
-from src.outputs.schemas.conflict_schema import (
+from acquirekit.agent.tools.merge_plan import PromptAssembler
+from acquirekit.outputs.schemas.conflict_schema import (
     ConflictEntry,
     ConflictReport,
     ConflictSummary,
     ConflictType,
 )
-from src.outputs.schemas.inventory_schema import (
+from acquirekit.outputs.schemas.inventory_schema import (
     EnvironmentInventory,
     ResourceEntry,
     Severity,
 )
-from src.outputs.schemas.scorecard_schema import (
+from acquirekit.outputs.schemas.scorecard_schema import (
     ScorecardSummary,
     SecurityDimension,
     SecurityGap,
@@ -90,7 +90,7 @@ def sample_scorecard() -> SecurityScorecard:
         account_id="123456789012",
         assessment_timestamp=datetime(2024, 1, 1, tzinfo=UTC),
         inventory_path="./outputs/inventory.json",
-        baseline_path="./src/baselines/security_baseline.json",
+        baseline_path="./acquirekit/baselines/security_baseline.json",
         gaps=[
             SecurityGap(
                 gap_id="GAP-001",

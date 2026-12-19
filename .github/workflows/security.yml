@@ -44,7 +44,7 @@ jobs:
       - name: Bandit
         run: |
           pip install bandit
-          bandit -c pyproject.toml -r src -ll -ii
+          bandit -c pyproject.toml -r acquirekit -ll -ii
 
   pip-audit:
     runs-on: ubuntu-latest

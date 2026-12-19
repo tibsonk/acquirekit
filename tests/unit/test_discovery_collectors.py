@@ -18,9 +18,9 @@ import pytest
 from botocore.exceptions import ClientError
 from moto import mock_aws
 
-from src.agent.session import SessionManager
-from src.agent.tools import discovery
-from src.agent.tools.discovery import DiscoveryRequest, DiscoveryScanner
+from acquirekit.agent.session import SessionManager
+from acquirekit.agent.tools import discovery
+from acquirekit.agent.tools.discovery import DiscoveryRequest, DiscoveryScanner
 
 _ACCOUNT_ID = "123456789012"
 _ROLE_ARN = f"arn:aws:iam::{_ACCOUNT_ID}:role/AcquireKitReadOnlyRole"

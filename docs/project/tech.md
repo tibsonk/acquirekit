@@ -5,7 +5,7 @@
 - **Pydantic v2** for all input/output schemas — every module's output must be a typed model
 
 ## AI / Agent Platform
-- **Amazon Bedrock AgentCore** hosts the agent: the Runtime runs the container in `src/agent/runtime/` (Strands Agents SDK, `bedrock-agentcore` SDK), and the Gateway exposes the five Lambda tools as MCP tools with IAM (SigV4) auth. See docs/architecture/agentcore.md
+- **Amazon Bedrock AgentCore** hosts the agent: the Runtime runs the container in `acquirekit/agent/runtime/` (Strands Agents SDK, `bedrock-agentcore` SDK), and the Gateway exposes the five Lambda tools as MCP tools with IAM (SigV4) auth. See docs/architecture/agentcore.md
 - **Claude Sonnet on Bedrock** for Module 4 (merge plan generation) and Module 2 (assessment reasoning)
   - Default model: Claude Sonnet 4.6 via a cross-region inference profile (`<us|eu|au|jp|global>.anthropic.claude-sonnet-4-6`), chosen from `ACQUIREKIT_REGION`. `ACQUIREKIT_MODEL_ID` overrides it. See docs/SETUP.md.
   - Use `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`
@@ -62,14 +62,14 @@ ipaddress           # stdlib, for CIDR overlap calculations
 
 ## Output Formats
 - **Two formats per module deliverable**:
-  - JSON conforming to a Pydantic schema in `src/outputs/schemas/`
-  - Human-readable Markdown rendered via Jinja2 templates in `src/outputs/templates/`
+  - JSON conforming to a Pydantic schema in `acquirekit/outputs/schemas/`
+  - Human-readable Markdown rendered via Jinja2 templates in `acquirekit/outputs/templates/`
 - Severity is always one of: `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`
 
 ## Local Development
 - Virtualenv: `python -m venv .venv && source .venv/bin/activate`
 - Install: `pip install -r requirements.txt`
-- Modules can be invoked standalone via `python -m src.agent.tools.<module>` for local testing without AgentCore (or `acquirekit agent local` for the agent flow)
+- Modules can be invoked standalone via `python -m acquirekit.agent.tools.<module>` for local testing without AgentCore (or `acquirekit agent local` for the agent flow)
 - Makefile wraps common workflows (test, lint, deploy)
 
 ## Required Environment Variables
@@ -77,7 +77,7 @@ ipaddress           # stdlib, for CIDR overlap calculations
 ACQUIREKIT_REGION=us-east-1
 ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
 ACQUIREKIT_AGENT_RUNTIME_ARN=arn:aws:bedrock-agentcore:<region>:<id>:runtime/<name>
-ACQUIREKIT_BASELINE_PATH=./src/baselines/
+ACQUIREKIT_BASELINE_PATH=./acquirekit/baselines/
 ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
 

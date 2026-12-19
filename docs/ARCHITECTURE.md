@@ -10,7 +10,7 @@ The agent runs on Amazon Bedrock AgentCore Runtime and calls five Lambda tools t
 
 ![High-level architecture](images/high-level-architecture.svg)
 
-> Source: [`architecture/src/high_level_architecture.py`](architecture/src/high_level_architecture.py)
+> Source: [`architecture/sources/high_level_architecture.py`](architecture/sources/high_level_architecture.py)
 
 ## Cross-Account Access Pattern
 
@@ -21,7 +21,7 @@ The agent runs on Amazon Bedrock AgentCore Runtime and calls five Lambda tools t
 
 ![IAM Trust Model](images/iam-trust-model.svg)
 
-> Source: [`architecture/src/iam_trust_model.py`](architecture/src/iam_trust_model.py)
+> Source: [`architecture/sources/iam_trust_model.py`](architecture/sources/iam_trust_model.py)
 
 ### Trust Chain
 
@@ -37,7 +37,7 @@ Data moves through the pipeline in a strict sequence. Each module consumes typed
 
 ![Data Flow](images/data-flow.svg)
 
-> Source: [`architecture/src/data_flow.py`](architecture/src/data_flow.py)
+> Source: [`architecture/sources/data_flow.py`](architecture/sources/data_flow.py)
 
 ### Pipeline Sequence
 
@@ -61,11 +61,11 @@ Data moves through the pipeline in a strict sequence. Each module consumes typed
 
 ![AWS Services Map](images/aws-services-map.svg)
 
-> Source: [`architecture/src/aws_services_map.py`](architecture/src/aws_services_map.py)
+> Source: [`architecture/sources/aws_services_map.py`](architecture/sources/aws_services_map.py)
 
 ## Design Principles
 
-- **Schema-driven boundaries** — Modules communicate exclusively through typed Pydantic models in `src/outputs/schemas/`. No module imports another directly.
+- **Schema-driven boundaries** — Modules communicate exclusively through typed Pydantic models in `acquirekit/outputs/schemas/`. No module imports another directly.
 - **Dual-format outputs** — Every module produces both machine-readable JSON and human-readable Markdown.
 - **Read-only guarantee** — All inputs come from read-only AWS API calls. Explicit Deny policies prevent any mutation.
 - **Defensive scanning** — Per-resource errors are logged and skipped. A single resource failure never aborts the full assessment.
@@ -73,7 +73,7 @@ Data moves through the pipeline in a strict sequence. Each module consumes typed
 
 ## Editing Diagrams
 
-Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`. Sources are Python files in `docs/architecture/src/`; PNGs and SVGs are written to `docs/images/`. See [architecture/README.md](architecture/README.md).
+Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`. Sources are Python files in `docs/architecture/sources/`; PNGs and SVGs are written to `docs/images/`. See [architecture/README.md](architecture/README.md).
 
 ## Detailed Diagram Files
 

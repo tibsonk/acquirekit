@@ -4,11 +4,11 @@
 
 Module 1 (Discovery) is the foundation of AcquireKit's Phase 1 MVP. It performs a strictly read-only inventory scan of an acquired AWS account through a customer-deployed cross-account IAM role, enumerates resources across every enabled region, and emits a single typed `EnvironmentInventory` artifact in two formats: a JSON document (the machine contract consumed by Modules 2, 3, and 4) and a Jinja2-rendered Markdown report (the human deliverable for the operator and the customer).
 
-The module is dual-invocable: it runs as an AgentCore Gateway Lambda target (`lambda_handler`) and as a standalone CLI (`python -m src.agent.tools.discovery`). Both entry points share the same `DiscoveryScanner` core.
+The module is dual-invocable: it runs as an AgentCore Gateway Lambda target (`lambda_handler`) and as a standalone CLI (`python -m acquirekit.agent.tools.discovery`). Both entry points share the same `DiscoveryScanner` core.
 
 The module is defensive by construction. Per-resource failures (permission denials, throttling, regional unavailability, malformed responses) are captured as `PartialDataWarning` entries and the scan continues. The only fatal errors are an inability to assume the cross-account role, an inability to enumerate enabled regions, and an inability to write the output files.
 
-This document defines the requirements that the implementation in `src/agent/tools/discovery.py`, `src/agent/session.py`, and `src/outputs/` must satisfy. The audience is the engineers building and reviewing the module and the operator / PM stakeholders validating scope. The acceptance criteria below back the nine correctness properties enumerated in `design.md`; the cross-reference table at the end of this document maps each design property to the requirements that establish it.
+This document defines the requirements that the implementation in `acquirekit/agent/tools/discovery.py`, `acquirekit/agent/session.py`, and `acquirekit/outputs/` must satisfy. The audience is the engineers building and reviewing the module and the operator / PM stakeholders validating scope. The acceptance criteria below back the nine correctness properties enumerated in `design.md`; the cross-reference table at the end of this document maps each design property to the requirements that establish it.
 
 ## Glossary
 
@@ -18,12 +18,12 @@ This document defines the requirements that the implementation in `src/agent/too
 - **ExternalId**: The shared secret string passed in `sts:AssumeRole` to satisfy the trust policy of `AcquireKitReadOnlyRole`. It is the confused-deputy mitigation specified by the trust policy.
 - **DiscoveryRequest**: The Pydantic-validated input to a scan. Fields: `target_account_id`, `role_arn`, `external_id`, `regions` (optional), `output_dir`, `include_cost_data`, `cost_lookback_months`.
 - **DiscoveryResult**: The Pydantic-validated output of a scan. Wraps the `EnvironmentInventory` together with the JSON path, Markdown path, duration, and a human-readable warning summary.
-- **DiscoveryScanner**: The orchestrator class. Drives the `SessionManager`, enumerates regions, fans out per-region and global collectors, aggregates results, and hands off to the `Renderer`. Defined in `src/agent/tools/discovery.py`.
-- **SessionManager**: The single component that owns `sts:AssumeRole`, ExternalId handling, session expiry, and `boto3.client` factory. Defined in `src/agent/session.py`.
+- **DiscoveryScanner**: The orchestrator class. Drives the `SessionManager`, enumerates regions, fans out per-region and global collectors, aggregates results, and hands off to the `Renderer`. Defined in `acquirekit/agent/tools/discovery.py`.
+- **SessionManager**: The single component that owns `sts:AssumeRole`, ExternalId handling, session expiry, and `boto3.client` factory. Defined in `acquirekit/agent/session.py`.
 - **RegionalCollector**: A protocol-typed collector class scoped to one AWS service in one region. Returns `(list[ResourceEntry], list[PartialDataWarning])`.
 - **GlobalCollector**: A protocol-typed collector class scoped to one AWS service with global scope (IAM, S3 bucket listing, Cost Explorer, Cross-Account References).
 - **ResourceCollector**: The umbrella term that covers both `RegionalCollector` and `GlobalCollector`.
-- **Renderer**: The `InventoryRenderer` class that serializes `EnvironmentInventory` to JSON and renders the Markdown report via Jinja2. Defined in `src/outputs/`.
+- **Renderer**: The `InventoryRenderer` class that serializes `EnvironmentInventory` to JSON and renders the Markdown report via Jinja2. Defined in `acquirekit/outputs/`.
 - **EnvironmentInventory**: The top-level Pydantic v2 model produced by Module 1. The contract consumed by Modules 2, 3, and 4. Includes `account_id`, `scan_timestamp`, `regions_scanned`, `regions_skipped`, `resources`, `vpcs`, `iam_roles`, `cost_summary`, `cross_account_references`, `warnings`, and `scan_duration_seconds`.
 - **ResourceEntry**: A Pydantic model representing one AWS resource. Fields: `resource_type` (e.g., `AWS::EC2::Instance`), `resource_id`, `arn`, `region`, `tags`, `properties`.
 - **VpcSummary**: A Pydantic model summarizing one VPC including subnets, NAT gateways, peering connections, and CIDR blocks. Used heavily by Module 3.
@@ -33,7 +33,7 @@ This document defines the requirements that the implementation in `src/agent/too
 - **PartialDataWarning**: A Pydantic model recording one collector or per-resource failure with `service`, `region`, optional `resource_id`, optional `error_code`, and `message`.
 - **Read-Only Verb Set**: The set of AWS API verb prefixes that Module 1 is permitted to invoke: `Describe*`, `Get*`, `List*`, `Search`, `Lookup*`, plus `sts:AssumeRole` and `sts:GetCallerIdentity`.
 - **Amazon Bedrock AgentCore**: The managed agent platform that hosts the AcquireKit agent (Runtime) and exposes its tools (Gateway). The agent invokes Module 1 through the Gateway target `discovery` with tool `run_discovery`.
-- **CLI**: The standalone command-line entry point invoked as `python -m src.agent.tools.discovery`.
+- **CLI**: The standalone command-line entry point invoked as `python -m acquirekit.agent.tools.discovery`.
 
 ## Requirements
 
@@ -140,7 +140,7 @@ This document defines the requirements that the implementation in `src/agent/too
 
 #### Acceptance Criteria
 
-1. WHEN the JSON output has been written, THE Renderer SHALL render `src/outputs/templates/inventory_template.md` with the populated `EnvironmentInventory` using Jinja2 and write the result to `<output_dir>/inventory.md`.
+1. WHEN the JSON output has been written, THE Renderer SHALL render `acquirekit/outputs/templates/inventory_template.md` with the populated `EnvironmentInventory` using Jinja2 and write the result to `<output_dir>/inventory.md`.
 2. THE rendered Markdown SHALL include a title containing the `account_id` and the `scan_timestamp`.
 3. THE rendered Markdown SHALL include a summary section listing `total_resources`, `resources_by_type`, and the regions covered.
 4. THE rendered Markdown SHALL include a per-region resource breakdown.
@@ -157,9 +157,9 @@ This document defines the requirements that the implementation in `src/agent/too
 
 #### Acceptance Criteria
 
-1. THE Module SHALL expose a Lambda entry point named `lambda_handler` in `src/agent/tools/discovery.py` that the AgentCore Gateway target `discovery` invokes as the tool `run_discovery`.
+1. THE Module SHALL expose a Lambda entry point named `lambda_handler` in `acquirekit/agent/tools/discovery.py` that the AgentCore Gateway target `discovery` invokes as the tool `run_discovery`.
 2. WHEN `lambda_handler` is invoked, THE handler SHALL parse the flat event (the tool arguments) into a `DiscoveryRequest` containing `target_account_id`, `role_arn`, an `external_id` read from Secrets Manager by `account_alias`, optional `regions`, and `output_dir` defaulting to `/tmp/outputs`.
-3. THE Module SHALL expose a CLI entry point invokable as `python -m src.agent.tools.discovery` accepting the arguments `--target-account`, `--role-arn`, `--external-id`, optional `--regions`, `--output-dir` defaulting to `./outputs`, and `--no-cost`.
+3. THE Module SHALL expose a CLI entry point invokable as `python -m acquirekit.agent.tools.discovery` accepting the arguments `--target-account`, `--role-arn`, `--external-id`, optional `--regions`, `--output-dir` defaulting to `./outputs`, and `--no-cost`.
 4. THE Lambda handler and the CLI entry point SHALL both build a `DiscoveryRequest`, instantiate a `DiscoveryScanner`, and call `DiscoveryScanner.run` with that request.
 5. WHEN `lambda_handler` returns, THE return value SHALL be a JSON-serialisable dict (the Gateway passes it on as the tool result) containing `account_id`, `total_resources`, `regions_scanned`, `warning_count`, `json_path`, and `markdown_path`.
 6. WHEN the CLI entry point completes successfully, THE CLI SHALL print the `json_path`, the `markdown_path`, the resource count, and the warning count to standard output, and SHALL exit with status code 0.

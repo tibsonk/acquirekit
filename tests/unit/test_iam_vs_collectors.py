@@ -1,6 +1,6 @@
 """Cross-check: every AWS call Discovery makes is allowed by the customer role (B-12).
 
-The customer role (``src/iam/acquired_role.yaml``) denies everything outside a
+The customer role (``acquirekit/iam/acquired_role.yaml``) denies everything outside a
 ``NotAction`` allow list and denies a short list of sensitive reads. This test
 extracts each boto3 client operation that ``discovery.py`` calls (directly or
 through a paginator) and checks it against both Deny statements.
@@ -22,11 +22,11 @@ from pathlib import Path
 import boto3
 import pytest
 
-from src.iam.cfn_yaml import load_yaml_template
+from acquirekit.iam.cfn_yaml import load_yaml_template
 
 ROOT = Path(__file__).resolve().parents[2]
-DISCOVERY = ROOT / "src" / "agent" / "tools" / "discovery.py"
-ROLE_TEMPLATE = ROOT / "src" / "iam" / "acquired_role.yaml"
+DISCOVERY = ROOT / "acquirekit" / "agent" / "tools" / "discovery.py"
+ROLE_TEMPLATE = ROOT / "acquirekit" / "iam" / "acquired_role.yaml"
 
 # boto3 service name -> IAM action prefix, where they differ.
 _IAM_PREFIX = {
@@ -42,7 +42,7 @@ _IAM_ACTION_OVERRIDE = {
     ("s3", "list_objects_v2"): "s3:ListBucket",
 }
 # Operations that fail today. Each entry is listed in the handover; remove it
-# when src/iam/acquired_role.yaml is fixed.
+# when acquirekit/iam/acquired_role.yaml is fixed.
 _KNOWN_GAPS: dict[str, str] = {}
 
 _CLIENT_VAR = re.compile(r"(^client$|_client$|_global$)")

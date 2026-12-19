@@ -13,14 +13,14 @@ from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from src.agent.tools.tracker import (
+from acquirekit.agent.tools.tracker import (
     BlockerDetector,
     ComplianceResult,
     StatusResolver,
     TaskMapper,
     TaskMapping,
 )
-from src.outputs.schemas.tracker_schema import (
+from acquirekit.outputs.schemas.tracker_schema import (
     BlockerEntry,
     ComplianceStatus,
     TaskProgress,

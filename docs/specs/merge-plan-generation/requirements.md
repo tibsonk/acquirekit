@@ -8,17 +8,17 @@ Module 4 is strictly read-only: it never modifies any AWS resource. Its only ext
 
 ## Glossary
 
-- **MergePlan_Generator**: The top-level orchestrator class in `src/agent/tools/merge_plan.py` that coordinates input assembly, Claude invocation, response validation, and output production.
-- **MergePlan**: The Pydantic v2 output model defined in `src/outputs/schemas/merge_plan_schema.py` that carries the phased integration roadmap.
+- **MergePlan_Generator**: The top-level orchestrator class in `acquirekit/agent/tools/merge_plan.py` that coordinates input assembly, Claude invocation, response validation, and output production.
+- **MergePlan**: The Pydantic v2 output model defined in `acquirekit/outputs/schemas/merge_plan_schema.py` that carries the phased integration roadmap.
 - **Phase**: A time-bounded unit of work within the MergePlan, targeting 1-2 weeks of effort, containing a name, objectives, tasks, estimated duration, risk factors, and success criteria.
 - **PlanTask**: A single actionable work item within a Phase, carrying a description, owner assignment, effort estimate, dependency references, and priority classification.
 - **EnvironmentInventory**: The Pydantic v2 input model produced by Module 1 Discovery, carrying all resources, VPC summaries, IAM role summaries, and metadata for the acquired account.
 - **ConflictReport**: The Pydantic v2 input model produced by Module 3, carrying all detected integration conflicts with severity ratings and recommended resolutions.
 - **SecurityScorecard**: The optional Pydantic v2 input model produced by Module 2, carrying security posture findings, gap assessments, and compliance ratings.
-- **Prompt_Assembler**: The component that combines the Jinja2 prompt template at `src/agent/prompts/merge_plan_prompt.txt` with summarized input data to produce the Claude prompt.
+- **Prompt_Assembler**: The component that combines the Jinja2 prompt template at `acquirekit/agent/prompts/merge_plan_prompt.txt` with summarized input data to produce the Claude prompt.
 - **Schema_Validator**: The component that validates Claude's JSON response against the MergePlan Pydantic model and provides structured error feedback on parse failure.
 - **Graph_Renderer**: The component that uses networkx to build a task dependency graph from the MergePlan and exports it as a Mermaid diagram or DOT format.
-- **Report_Renderer**: The component that serializes the MergePlan to JSON and renders it to Markdown via the Jinja2 template at `src/outputs/templates/merge_plan_template.md`.
+- **Report_Renderer**: The component that serializes the MergePlan to JSON and renders it to Markdown via the Jinja2 template at `acquirekit/outputs/templates/merge_plan_template.md`.
 - **Severity**: The shared enum (CRITICAL, HIGH, MEDIUM, LOW, INFO) used across AcquireKit modules for rating severity of findings.
 - **Quick_Win**: A task classified as requiring less than 1 day of effort while delivering high integration impact.
 - **Owner**: The team assignment for a task: acquired team, parent team, or both (joint ownership).
@@ -45,7 +45,7 @@ Module 4 is strictly read-only: it never modifies any AWS resource. Its only ext
 
 #### Acceptance Criteria
 
-1. WHEN assembling the prompt, THE Prompt_Assembler SHALL load the Jinja2 template from `src/agent/prompts/merge_plan_prompt.txt` and populate its template variables with summarized input data.
+1. WHEN assembling the prompt, THE Prompt_Assembler SHALL load the Jinja2 template from `acquirekit/agent/prompts/merge_plan_prompt.txt` and populate its template variables with summarized input data.
 2. WHEN assembling the prompt, THE Prompt_Assembler SHALL include a summary of the EnvironmentInventory covering total resource count, resource types, regions, VPC count, and IAM role count.
 3. WHEN assembling the prompt, THE Prompt_Assembler SHALL include a summary of the ConflictReport covering total conflicts, conflicts by type, conflicts by severity, and the full list of conflict descriptions with their recommended resolutions.
 4. WHEN a SecurityScorecard is provided, THE Prompt_Assembler SHALL include a summary of security gaps, compliance findings, and their severity ratings in the prompt.
@@ -66,7 +66,7 @@ Module 4 is strictly read-only: it never modifies any AWS resource. Its only ext
 5. THE MergePlan_Generator SHALL retry up to 2 times (3 total attempts), injecting increasingly explicit error feedback with each retry.
 6. IF all 3 attempts fail to produce a valid MergePlan, THEN THE MergePlan_Generator SHALL raise a clear error describing the last validation failure, the number of attempts exhausted, and the raw response from the final attempt.
 7. THE MergePlan_Generator SHALL not provide any degraded or partial fallback output when all retries are exhausted.
-8. WHEN invoking Bedrock, THE MergePlan_Generator SHALL use the credentials of the Lambda execution role (via the common session manager in `src/agent/session.py`).
+8. WHEN invoking Bedrock, THE MergePlan_Generator SHALL use the credentials of the Lambda execution role (via the common session manager in `acquirekit/agent/session.py`).
 
 ### Requirement 4: MergePlan Output Schema
 
@@ -132,7 +132,7 @@ Module 4 is strictly read-only: it never modifies any AWS resource. Its only ext
 #### Acceptance Criteria
 
 1. WHEN the MergePlan_Generator produces a valid MergePlan, THE Report_Renderer SHALL serialize the MergePlan to JSON using `model_dump_json(indent=2)` and write it to the configured output path.
-2. WHEN the MergePlan_Generator produces a valid MergePlan, THE Report_Renderer SHALL render the MergePlan to Markdown using the Jinja2 template at `src/outputs/templates/merge_plan_template.md`.
+2. WHEN the MergePlan_Generator produces a valid MergePlan, THE Report_Renderer SHALL render the MergePlan to Markdown using the Jinja2 template at `acquirekit/outputs/templates/merge_plan_template.md`.
 3. THE Report_Renderer SHALL organize the Markdown report with phases in execution order, each phase listing its tasks with owner, effort, dependencies, and priority.
 4. THE Report_Renderer SHALL include an executive summary section showing total phases, total estimated duration, total tasks, and quick win count.
 5. THE Report_Renderer SHALL include the Mermaid dependency graph diagram embedded in the Markdown report.
@@ -145,7 +145,7 @@ Module 4 is strictly read-only: it never modifies any AWS resource. Its only ext
 
 #### Acceptance Criteria
 
-1. WHEN invoked via `python -m src.agent.tools.merge_plan`, THE MergePlan_Generator SHALL accept command-line arguments for the paths to the EnvironmentInventory JSON, ConflictReport JSON, and optionally the SecurityScorecard JSON.
+1. WHEN invoked via `python -m acquirekit.agent.tools.merge_plan`, THE MergePlan_Generator SHALL accept command-line arguments for the paths to the EnvironmentInventory JSON, ConflictReport JSON, and optionally the SecurityScorecard JSON.
 2. WHEN invoked via CLI, THE MergePlan_Generator SHALL load and validate each input file against its respective Pydantic schema.
 3. WHEN invoked via CLI with a `--output-dir` argument, THE MergePlan_Generator SHALL write the JSON output, Markdown report, and dependency graph files to the specified directory.
 4. IF the `--output-dir` argument is not provided, THEN THE MergePlan_Generator SHALL write outputs to the path configured in the `ACQUIREKIT_OUTPUT_PATH` environment variable.

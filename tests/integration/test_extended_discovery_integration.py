@@ -22,10 +22,10 @@ from pathlib import Path
 import boto3
 from moto import mock_aws
 
-from src.agent.session import SessionManager
-from src.agent.tools.discovery import DiscoveryRequest, DiscoveryScanner
-from src.outputs.renderer import InventoryRenderer
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.agent.session import SessionManager
+from acquirekit.agent.tools.discovery import DiscoveryRequest, DiscoveryScanner
+from acquirekit.outputs.renderer import InventoryRenderer
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
 
 # ---------------------------------------------------------------------------
 # Constants

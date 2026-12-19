@@ -13,13 +13,13 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 
 REQUIRED = [
-    "src/baselines/security_baseline.json",
-    "src/agent/prompts/merge_plan_prompt.txt",
-    "src/agent/prompts/system_prompt.txt",
-    "src/outputs/templates/merge_plan_template.md",
-    "src/outputs/templates/scorecard_template.md",
-    "src/demo_data/acquired_inventory.json",
-    "src/demo_data/sample_parent_baseline.json",
+    "acquirekit/baselines/security_baseline.json",
+    "acquirekit/agent/prompts/merge_plan_prompt.txt",
+    "acquirekit/agent/prompts/system_prompt.txt",
+    "acquirekit/outputs/templates/merge_plan_template.md",
+    "acquirekit/outputs/templates/scorecard_template.md",
+    "acquirekit/demo_data/acquired_inventory.json",
+    "acquirekit/demo_data/sample_parent_baseline.json",
 ]
 
 
@@ -46,7 +46,7 @@ def test_wheel_contains_data_and_demo_runs_elsewhere(tmp_path: Path) -> None:
     work.mkdir()
     env = {**os.environ, "PYTHONPATH": str(site)}
     run = subprocess.run(
-        [sys.executable, "-m", "src.cli", "demo", "--output-dir", "out"],
+        [sys.executable, "-m", "acquirekit.cli", "demo", "--output-dir", "out"],
         cwd=work, env=env, capture_output=True, text=True, timeout=300,
     )  # fmt: skip
     assert run.returncode == 0, run.stdout + run.stderr
@@ -59,6 +59,6 @@ def test_wheel_contains_data_and_demo_runs_elsewhere(tmp_path: Path) -> None:
 def test_demo_data_matches_fixtures() -> None:
     """The packaged demo data is a copy of the test fixtures; keep them equal."""
     for name in ("acquired_inventory.json", "sample_parent_baseline.json"):
-        assert (REPO / "src" / "demo_data" / name).read_bytes() == (
+        assert (REPO / "acquirekit" / "demo_data" / name).read_bytes() == (
             REPO / "tests" / "fixtures" / name
         ).read_bytes()

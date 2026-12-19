@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from src import cli
+from acquirekit import cli
 
 
 def test_help_lists_all_commands(capsys: pytest.CaptureFixture[str]) -> None:

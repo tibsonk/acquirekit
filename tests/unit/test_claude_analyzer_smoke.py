@@ -6,13 +6,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.agent.tools.security import ClaudeAnalyzer
-from src.outputs.schemas.inventory_schema import (
+from acquirekit.agent.tools.security import ClaudeAnalyzer
+from acquirekit.outputs.schemas.inventory_schema import (
     EnvironmentInventory,
     IamRoleSummary,
     Severity,
 )
-from src.outputs.schemas.scorecard_schema import SecurityDimension
+from acquirekit.outputs.schemas.scorecard_schema import SecurityDimension
 
 
 @pytest.fixture
@@ -237,7 +237,7 @@ class TestBuildPrompt:
     def test_system_prompt_enforces_read_only(self, analyzer: ClaudeAnalyzer) -> None:
         from datetime import datetime
 
-        from src.agent.tools.security import SecurityBaseline
+        from acquirekit.agent.tools.security import SecurityBaseline
 
         inv = EnvironmentInventory(
             account_id="123456789012",
@@ -260,7 +260,7 @@ class TestGracefulDegradation:
     def test_bedrock_failure_returns_warning(self, analyzer: ClaudeAnalyzer) -> None:
         from datetime import datetime
 
-        from src.agent.tools.security import SecurityBaseline
+        from acquirekit.agent.tools.security import SecurityBaseline
 
         inv = EnvironmentInventory(
             account_id="123456789012",
@@ -286,7 +286,7 @@ class TestGracefulDegradation:
 
         from botocore.exceptions import ReadTimeoutError
 
-        from src.agent.tools.security import SecurityBaseline
+        from acquirekit.agent.tools.security import SecurityBaseline
 
         inv = EnvironmentInventory(
             account_id="123456789012",

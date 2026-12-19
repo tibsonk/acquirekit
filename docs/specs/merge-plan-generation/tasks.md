@@ -16,16 +16,16 @@ Pydantic models. It is strictly read-only.
 
 All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech.md`.
 
-- Schema: `src/outputs/schemas/merge_plan_schema.py`
-- Implementation: `src/agent/tools/merge_plan.py`
-- Template: `src/outputs/templates/merge_plan_template.md`
-- Prompt: `src/agent/prompts/merge_plan_prompt.txt`
+- Schema: `acquirekit/outputs/schemas/merge_plan_schema.py`
+- Implementation: `acquirekit/agent/tools/merge_plan.py`
+- Template: `acquirekit/outputs/templates/merge_plan_template.md`
+- Prompt: `acquirekit/agent/prompts/merge_plan_prompt.txt`
 - Tests: `tests/unit/test_merge_plan.py`
 
 ## Tasks
 
 - [x] 1. Define the `MergePlan` output schema
-  - [x] 1.1 Implement the schema models in `src/outputs/schemas/merge_plan_schema.py`
+  - [x] 1.1 Implement the schema models in `acquirekit/outputs/schemas/merge_plan_schema.py`
     - Add the `Owner` enum (`acquired_team`, `parent_team`, `both`) inheriting from `str, Enum`
     - Add the `Priority` enum (`critical`, `high`, `medium`, `low`) inheriting from `str, Enum`
     - Implement `PlanTask` with fields: `task_id` (min_length=1, unique), `description`, `owner` (Owner enum), `effort_hours` (gt=0), `priority` (Priority enum), `dependencies` (list[str]), `is_quick_win` (bool, default False) — all with `extra="forbid"`
@@ -63,8 +63,8 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 3. Implement the Prompt Assembler
-  - [x] 3.1 Implement `PromptAssembler` class in `src/agent/tools/merge_plan.py`
-    - `__init__` loads Jinja2 template from `src/agent/prompts/merge_plan_prompt.txt`
+  - [x] 3.1 Implement `PromptAssembler` class in `acquirekit/agent/tools/merge_plan.py`
+    - `__init__` loads Jinja2 template from `acquirekit/agent/prompts/merge_plan_prompt.txt`
     - `assemble()` produces deterministic prompt: sorts collections before inclusion (conflicts by id, resources by type)
     - `_summarize_inventory()` extracts: total resource count, resource types, regions, VPC count, IAM role count
     - `_summarize_conflicts()` extracts: total conflicts, conflicts by type, conflicts by severity, full descriptions + recommended resolutions
@@ -79,7 +79,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - Attempt 3: More explicit — include exact field paths, expected types/constraints, and full schema
     - _Requirements: 3.3, 3.4, 3.5_
 
-  - [x] 3.3 Update the prompt template at `src/agent/prompts/merge_plan_prompt.txt`
+  - [x] 3.3 Update the prompt template at `acquirekit/agent/prompts/merge_plan_prompt.txt`
     - Add Jinja2 template variables for inventory summary, conflict summary, scorecard summary (conditional), schema spec, prioritization rules, quick-win criteria
     - Include system context: role as AWS infrastructure architect planning M&A integration
     - Include output instruction: "Respond with valid JSON only, conforming exactly to the schema above."
@@ -87,14 +87,14 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 12.2, 12.3_
 
 - [x] 4. Implement the `validate_response` helper
-  - [x] 4.1 Implement `validate_response()` function in `src/outputs/schemas/merge_plan_schema.py`
+  - [x] 4.1 Implement `validate_response()` function in `acquirekit/outputs/schemas/merge_plan_schema.py`
     - Attempt `json.loads(raw_json)` — on `JSONDecodeError`, return list with parse error message
     - Attempt `MergePlan.model_validate(data)` — on success, return MergePlan instance
     - On `ValidationError`, return list of `"{field_path}: {msg}"` strings suitable for retry prompt injection
     - _Requirements: 3.3, 3.4, 6.1, 6.3_
 
 - [x] 5. Implement the MergePlan Generator orchestrator
-  - [x] 5.1 Implement `MergePlanGenerator` class in `src/agent/tools/merge_plan.py`
+  - [x] 5.1 Implement `MergePlanGenerator` class in `acquirekit/agent/tools/merge_plan.py`
     - `__init__` accepts `SessionManager`, `model_id` (default `anthropic.claude-sonnet-4-20250514`), `region`
     - Define `MergePlanRequest` and `MergePlanResult` Pydantic models as documented in design
     - Define error hierarchy: `MergePlanError` (base), `MergePlanGenerationError`, `InputValidationError`
@@ -135,7 +135,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 7. Implement the Graph Renderer
-  - [x] 7.1 Implement `GraphRenderer` class in `src/agent/tools/merge_plan.py`
+  - [x] 7.1 Implement `GraphRenderer` class in `acquirekit/agent/tools/merge_plan.py`
     - `build_graph()`: create networkx DiGraph — one node per PlanTask (identified by task_id) with attributes `owner`, `effort_hours`, `phase_number`, `is_quick_win`; one directed edge per dependency `(dep_task_id → dependent_task_id)`
     - Handle zero-dependency plans: graph has all nodes and zero edges
     - Use networkx >= 3.0 for all graph operations
@@ -155,7 +155,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 7.4, 7.6_
 
 - [x] 8. Implement the Report Renderer and Markdown template
-  - [x] 8.1 Implement the Jinja2 template at `src/outputs/templates/merge_plan_template.md`
+  - [x] 8.1 Implement the Jinja2 template at `acquirekit/outputs/templates/merge_plan_template.md`
     - Executive summary section: total phases, total duration, total tasks, quick win count
     - Dependency graph section: embedded Mermaid diagram
     - Phase details: tasks with owner, effort, priority, dependencies listed per phase in execution order
@@ -163,14 +163,14 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - Risk factors and success criteria per phase
     - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.6, 8.7_
 
-  - [x] 8.2 Implement `MergePlanRenderer` class in `src/agent/tools/merge_plan.py`
+  - [x] 8.2 Implement `MergePlanRenderer` class in `acquirekit/agent/tools/merge_plan.py`
     - `write_json()`: serialize via `model_dump_json(indent=2)` and write to path
     - `write_markdown()`: render `merge_plan_template.md` via Jinja2 with plan data + mermaid diagram string
     - Write JSON, Markdown, Mermaid (.mmd), and DOT (.dot) files to configured output directory
     - _Requirements: 8.1, 8.2, 8.3_
 
 - [x] 9. Implement the CLI entry point
-  - [x] 9.1 Add `__main__` entry point and `cli_main()` to `src/agent/tools/merge_plan.py`
+  - [x] 9.1 Add `__main__` entry point and `cli_main()` to `acquirekit/agent/tools/merge_plan.py`
     - Accept `--inventory` (required): path to EnvironmentInventory JSON
     - Accept `--conflicts` (required): path to ConflictReport JSON
     - Accept `--scorecard` (optional): path to SecurityScorecard JSON
@@ -238,7 +238,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
 - The 7 correctness properties from the design each map to exactly one property-based test sub-task: Properties 1, 2, 4, 5 validate structural invariants enforced by the model_validator; Properties 3, 6, 7 validate aggregate/bounds constraints.
 - Property tests use **hypothesis** (min 100 iterations) and carry a `# Feature: merge-plan-generation, Property N` tag comment.
 - Unit tests use **pytest** with **moto** for Bedrock mocking where needed.
-- The existing draft prompt at `src/agent/prompts/merge_plan_prompt.txt` needs updating (task 3.3) to include schema spec and retry feedback injection points.
+- The existing draft prompt at `acquirekit/agent/prompts/merge_plan_prompt.txt` needs updating (task 3.3) to include schema spec and retry feedback injection points.
 - Checkpoints (tasks 2, 6, 10, 12) ensure incremental validation at each major milestone.
 - The module never modifies any AWS resource — its only external call is `bedrock:InvokeModel`.
 

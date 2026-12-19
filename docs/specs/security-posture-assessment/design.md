@@ -16,10 +16,10 @@ The module is **defensive by construction**: per-resource and per-dimension faul
 graph TD
     subgraph Inputs
         INV[(EnvironmentInventory JSON<br/>from Module 1)]
-        BL[(SecurityBaseline JSON<br/>src/baselines/security_baseline.json)]
+        BL[(SecurityBaseline JSON<br/>acquirekit/baselines/security_baseline.json)]
     end
 
-    subgraph Module2["Module 2: src/agent/tools/security.py"]
+    subgraph Module2["Module 2: acquirekit/agent/tools/security.py"]
         operator[SecurityAssessor<br/>orchestrator]
         RE[RuleEngine<br/>8 dimensions, deterministic]
         CA[ClaudeAnalyzer<br/>complex findings via Bedrock]
@@ -28,7 +28,7 @@ graph TD
         RND[ScorecardRenderer<br/>JSON + Jinja2 Markdown]
     end
 
-    subgraph Schema["src/outputs/schemas/scorecard_schema.py"]
+    subgraph Schema["acquirekit/outputs/schemas/scorecard_schema.py"]
         SC[SecurityScorecard]
     end
 
@@ -178,12 +178,12 @@ sequenceDiagram
 
 ## Components and Interfaces
 
-### Component 1: `SecurityAssessor` (orchestrator, `src/agent/tools/security.py`)
+### Component 1: `SecurityAssessor` (orchestrator, `acquirekit/agent/tools/security.py`)
 
 ```python
 from pathlib import Path
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
-from src.outputs.schemas.scorecard_schema import SecurityScorecard
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.scorecard_schema import SecurityScorecard
 
 class SecurityAssessor:
     """Top-level orchestrator for Module 2. Coordinates baseline loading,
@@ -232,11 +232,11 @@ class SecurityAssessor:
 - Invoke `ScorecardRenderer` for JSON + Markdown output (Req 7.1, 7.2)
 - Exit code management (Req 8.5)
 
-### Component 2: `RuleEngine` (`src/agent/tools/security.py`)
+### Component 2: `RuleEngine` (`acquirekit/agent/tools/security.py`)
 
 ```python
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
-from src.outputs.schemas.scorecard_schema import SecurityGap, ScorecardWarning
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.scorecard_schema import SecurityGap, ScorecardWarning
 
 class RuleEngine:
     """Deterministic local evaluation engine. Evaluates resources against
@@ -311,11 +311,11 @@ class RuleEngine:
    - Sort gaps by `(dimension, severity_rank, gap_id)` before returning.
    - `severity_rank`: CRITICAL=0, HIGH=1, MEDIUM=2, LOW=3, INFO=4.
 
-### Component 3: `ClaudeAnalyzer` (`src/agent/tools/security.py`)
+### Component 3: `ClaudeAnalyzer` (`acquirekit/agent/tools/security.py`)
 
 ```python
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
-from src.outputs.schemas.scorecard_schema import SecurityGap, ScorecardWarning
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.scorecard_schema import SecurityGap, ScorecardWarning
 
 class ClaudeAnalyzer:
     """Invokes Claude Sonnet on Bedrock for complex security findings
@@ -395,11 +395,11 @@ Respond with a JSON array of findings. Each finding must include:
 - Security groups with complex rule sets
 - Estimated token budget: ~4000 tokens input, leaving room for analysis output
 
-### Component 4: `LiveFindingsCollector` (`src/agent/tools/security.py`)
+### Component 4: `LiveFindingsCollector` (`acquirekit/agent/tools/security.py`)
 
 ```python
-from src.agent.session import SessionManager
-from src.outputs.schemas.scorecard_schema import SecurityGap, ScorecardWarning
+from acquirekit.agent.session import SessionManager
+from acquirekit.outputs.schemas.scorecard_schema import SecurityGap, ScorecardWarning
 
 class LiveFindingsCollector:
     """Retrieves active findings from Security Hub and GuardDuty via
@@ -499,17 +499,17 @@ def generate_gap_id(dimension: str, resource_id: str, check_type: str) -> str:
     return hashlib.sha256(content.encode()).hexdigest()[:16]
 ```
 
-### Component 6: `ScorecardRenderer` (`src/agent/tools/security.py`)
+### Component 6: `ScorecardRenderer` (`acquirekit/agent/tools/security.py`)
 
 ```python
 from pathlib import Path
-from src.outputs.schemas.scorecard_schema import SecurityScorecard
+from acquirekit.outputs.schemas.scorecard_schema import SecurityScorecard
 
 class ScorecardRenderer:
     """Renders SecurityScorecard to JSON and Markdown outputs."""
 
     def __init__(self, template_dir: Path | None = None) -> None:
-        """template_dir defaults to src/outputs/templates/."""
+        """template_dir defaults to acquirekit/outputs/templates/."""
 
     def write_json(self, scorecard: SecurityScorecard, output_dir: Path) -> Path:
         """Write scorecard as JSON using model_dump(mode='json').
@@ -532,7 +532,7 @@ class ScorecardRenderer:
 
 ## Data Models
 
-### SecurityBaseline JSON Schema (`src/baselines/security_baseline.json`)
+### SecurityBaseline JSON Schema (`acquirekit/baselines/security_baseline.json`)
 
 ```json
 {
@@ -677,7 +677,7 @@ class ScorecardRenderer:
 
 ```python
 from pydantic import BaseModel, ConfigDict, Field
-from src.outputs.schemas.inventory_schema import Severity
+from acquirekit.outputs.schemas.inventory_schema import Severity
 
 class BaselineRule(BaseModel):
     """A single security rule in the baseline."""
@@ -712,7 +712,7 @@ class SecurityBaseline(BaseModel):
         description="Keyed by SecurityDimension value.")
 ```
 
-### SecurityScorecard Schema (`src/outputs/schemas/scorecard_schema.py`)
+### SecurityScorecard Schema (`acquirekit/outputs/schemas/scorecard_schema.py`)
 
 ```python
 from __future__ import annotations
@@ -723,7 +723,7 @@ from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from src.outputs.schemas.inventory_schema import Severity
+from acquirekit.outputs.schemas.inventory_schema import Severity
 
 
 class SecurityDimension(str, Enum):
@@ -891,7 +891,7 @@ class OutputWriteError(Exception):
 ## CLI Interface
 
 ```
-python -m src.agent.tools.security \
+python -m acquirekit.agent.tools.security \
     --inventory <path/to/inventory.json> \
     --baseline <path/to/security_baseline.json> \
     [--output-dir ./outputs/] \

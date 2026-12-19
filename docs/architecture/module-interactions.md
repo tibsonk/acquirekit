@@ -94,6 +94,6 @@ flowchart TD
 
 ## Key Design Principles
 
-- **Schema-driven boundaries**: Modules communicate exclusively through typed Pydantic models defined in `src/outputs/schemas/`. No module imports another directly.
+- **Schema-driven boundaries**: Modules communicate exclusively through typed Pydantic models defined in `acquirekit/outputs/schemas/`. No module imports another directly.
 - **Dual-format outputs**: Every module produces both machine-readable JSON (for downstream modules) and human-readable Markdown (for reports and demos).
 - **Read-only data flow**: All inputs come from read-only AWS API calls or previously generated module outputs. No module ever writes back to AWS accounts.

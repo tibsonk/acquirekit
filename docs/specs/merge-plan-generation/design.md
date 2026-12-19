@@ -6,7 +6,7 @@ Module 4 (Merge Plan Generation) is a Phase 2 deliverable for AcquireKit. It syn
 
 Module 4 is **strictly read-only**: it never modifies any AWS resource. Its only external call is `bedrock:InvokeModel` to generate the integration plan via Claude.
 
-The module follows the established AcquireKit pattern: **schema → components → orchestrator → renderer → CLI**. It is dual-invocable as an AgentCore Gateway Lambda target and as a standalone CLI (`python -m src.agent.tools.merge_plan`).
+The module follows the established AcquireKit pattern: **schema → components → orchestrator → renderer → CLI**. It is dual-invocable as an AgentCore Gateway Lambda target and as a standalone CLI (`python -m acquirekit.agent.tools.merge_plan`).
 
 ---
 
@@ -20,7 +20,7 @@ graph TD
         SC[SecurityScorecard<br/>Module 2 output — optional]
     end
 
-    subgraph Module4["Module 4: src/agent/tools/merge_plan.py"]
+    subgraph Module4["Module 4: acquirekit/agent/tools/merge_plan.py"]
         PA[Prompt_Assembler<br/>Jinja2 template + input summaries]
         GEN[MergePlan_Generator<br/>orchestrator]
         SV[Schema_Validator<br/>Pydantic model_validator]
@@ -32,7 +32,7 @@ graph TD
         BR[Amazon Bedrock<br/>Claude Sonnet]
     end
 
-    subgraph Schema["src/outputs/schemas/merge_plan_schema.py"]
+    subgraph Schema["acquirekit/outputs/schemas/merge_plan_schema.py"]
         MP[MergePlan]
     end
 
@@ -146,7 +146,7 @@ sequenceDiagram
 
 ## Components and Interfaces
 
-### Component 1: `MergePlan_Generator` (`src/agent/tools/merge_plan.py`)
+### Component 1: `MergePlan_Generator` (`acquirekit/agent/tools/merge_plan.py`)
 
 **Purpose**: Top-level orchestrator. Validates inputs, coordinates prompt assembly, drives the Bedrock invoke-validate-retry loop, and produces all outputs.
 
@@ -155,9 +155,9 @@ sequenceDiagram
 from pydantic import BaseModel
 from pathlib import Path
 
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
-from src.outputs.schemas.conflict_schema import ConflictReport
-from src.outputs.schemas.merge_plan_schema import MergePlan
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.conflict_schema import ConflictReport
+from acquirekit.outputs.schemas.merge_plan_schema import MergePlan
 
 
 class MergePlanRequest(BaseModel):
@@ -214,7 +214,7 @@ class MergePlanGenerator:
 
 ---
 
-### Component 2: `Prompt_Assembler` (`src/agent/tools/merge_plan.py`)
+### Component 2: `Prompt_Assembler` (`acquirekit/agent/tools/merge_plan.py`)
 
 **Purpose**: Composes the Claude prompt from the Jinja2 template and summarized input data. Produces a deterministic prompt for the same inputs.
 
@@ -228,7 +228,7 @@ class PromptAssembler:
 
     def __init__(
         self,
-        template_path: Path = Path("src/agent/prompts/merge_plan_prompt.txt"),
+        template_path: Path = Path("acquirekit/agent/prompts/merge_plan_prompt.txt"),
     ) -> None: ...
 
     def assemble(
@@ -291,7 +291,7 @@ The prompt sent to Claude contains:
 
 ---
 
-### Component 3: `Schema_Validator` (`src/outputs/schemas/merge_plan_schema.py`)
+### Component 3: `Schema_Validator` (`acquirekit/outputs/schemas/merge_plan_schema.py`)
 
 **Purpose**: The `MergePlan` Pydantic v2 model with `model_validator(mode="after")` that enforces structural invariants. Also used by the generator to validate Claude's raw JSON response and extract structured error feedback.
 
@@ -299,7 +299,7 @@ The prompt sent to Claude contains:
 ```python
 import json
 from pydantic import ValidationError
-from src.outputs.schemas.merge_plan_schema import MergePlan
+from acquirekit.outputs.schemas.merge_plan_schema import MergePlan
 
 
 def validate_response(raw_json: str) -> MergePlan | list[str]:
@@ -332,14 +332,14 @@ def validate_response(raw_json: str) -> MergePlan | list[str]:
 
 ---
 
-### Component 4: `Graph_Renderer` (`src/agent/tools/merge_plan.py`)
+### Component 4: `Graph_Renderer` (`acquirekit/agent/tools/merge_plan.py`)
 
 **Purpose**: Builds a networkx directed graph from MergePlan task dependencies and exports it as Mermaid and DOT format strings. Used **exclusively for visualization** — not for dependency enforcement or validation.
 
 **Interface**:
 ```python
 import networkx as nx
-from src.outputs.schemas.merge_plan_schema import MergePlan
+from acquirekit.outputs.schemas.merge_plan_schema import MergePlan
 
 
 class GraphRenderer:
@@ -399,20 +399,20 @@ flowchart TD
 
 ---
 
-### Component 5: `Report_Renderer` (`src/outputs/`)
+### Component 5: `Report_Renderer` (`acquirekit/outputs/`)
 
 **Purpose**: Serializes MergePlan to JSON and renders it to Markdown via Jinja2 template with embedded Mermaid diagram.
 
 **Interface**:
 ```python
 from pathlib import Path
-from src.outputs.schemas.merge_plan_schema import MergePlan
+from acquirekit.outputs.schemas.merge_plan_schema import MergePlan
 
 
 class MergePlanRenderer:
     """Renders MergePlan to JSON and Markdown outputs."""
 
-    def __init__(self, template_dir: Path = Path("src/outputs/templates")) -> None:
+    def __init__(self, template_dir: Path = Path("acquirekit/outputs/templates")) -> None:
         ...
 
     def write_json(self, plan: MergePlan, path: Path) -> Path:
@@ -439,7 +439,7 @@ class MergePlanRenderer:
 
 ## Data Models
 
-The schema lives in `src/outputs/schemas/merge_plan_schema.py`. It is the contract for Module 5 (Tracker) and CLI consumers.
+The schema lives in `acquirekit/outputs/schemas/merge_plan_schema.py`. It is the contract for Module 5 (Tracker) and CLI consumers.
 
 ### Owner enum
 
@@ -828,7 +828,7 @@ END
 
 ## CLI Design
 
-### Entry point: `python -m src.agent.tools.merge_plan`
+### Entry point: `python -m acquirekit.agent.tools.merge_plan`
 
 ```python
 import argparse

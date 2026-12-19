@@ -12,14 +12,14 @@ Each extended collector follows the same defensive protocol (never raises, emits
 
 - **Scan_Profile**: An enumeration controlling which collectors run during a discovery scan. Values: `core` (default — only the 13 existing collectors) or `full` (core collectors plus all extended collectors).
 - **Extended_Collector**: A `RegionalCollector` or `GlobalCollector` implementation covering an AWS service outside the core 13. Follows the same `collect` protocol and defensive pattern as core collectors.
-- **Core_Collector**: Any of the 13 existing collector classes defined in `src/agent/tools/discovery.py` (Ec2Instance, SecurityGroup, Vpc, Rds, Lambda, Ecs, Eks, CloudFormation, Config, ResourceExplorer, Iam, S3Bucket, CostExplorer).
+- **Core_Collector**: Any of the 13 existing collector classes defined in `acquirekit/agent/tools/discovery.py` (Ec2Instance, SecurityGroup, Vpc, Rds, Lambda, Ecs, Eks, CloudFormation, Config, ResourceExplorer, Iam, S3Bucket, CostExplorer).
 - **Resource_Source_Tag**: A metadata annotation on each `ResourceEntry` that records whether the resource was discovered by a core collector or an extended collector. Stored in `ResourceEntry.properties["_source"]` as `"core"` or `"extended"`.
 - **DiscoveryRequest**: The Pydantic-validated input to `DiscoveryScanner.run`. Extended with an optional `scan_profile` field defaulting to `"core"`.
 - **EnvironmentInventory**: The top-level Pydantic v2 output model. Extended with an optional `scan_profile` field recording which profile was used.
 - **PartialDataWarning**: A Pydantic model recording one collector failure with `service`, `region`, optional `resource_id`, optional `error_code`, and `message`.
 - **Markdown_Report**: The Jinja2-rendered human-readable report written alongside the JSON inventory.
 - **Module_4_Merge_Plan**: The downstream consumer that uses the resource source tag to distinguish extended resources and recommend "determine disposition during integration" rather than comparing against the parent baseline.
-- **DiscoveryScanner**: The orchestrator class in `src/agent/tools/discovery.py` that drives collectors and aggregates results.
+- **DiscoveryScanner**: The orchestrator class in `acquirekit/agent/tools/discovery.py` that drives collectors and aggregates results.
 - **SessionManager**: The component that owns `sts:AssumeRole` and produces `boto3` clients for collectors.
 
 ## Requirements
@@ -255,7 +255,7 @@ Each extended collector follows the same defensive protocol (never raises, emits
 1. THE DiscoveryScanner SHALL maintain a registry of extended collectors that can be extended by adding new collector classes without modifying the scanner orchestration logic.
 2. WHEN an extended collector is not yet implemented, THE DiscoveryScanner SHALL skip that collector slot and SHALL NOT emit a PartialDataWarning for a missing implementation.
 3. WHEN a new extended collector class is added to the registry, THE DiscoveryScanner SHALL automatically include it in `full` profile scans without requiring changes to the orchestration code.
-4. EACH extended collector SHALL be implementable in a single file addition or a single class addition to `src/agent/tools/discovery.py` without modifying existing collector classes.
+4. EACH extended collector SHALL be implementable in a single file addition or a single class addition to `acquirekit/agent/tools/discovery.py` without modifying existing collector classes.
 
 ### Requirement 21: Read-Only API Compliance for Extended Collectors
 

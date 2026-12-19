@@ -1,7 +1,7 @@
 """Fail if an architecture diagram source uses non-AWS icons or shapes.
 
 Rule: architecture diagrams use official AWS Architecture Icons only.
-  * Python sources (docs/architecture/src/*.py) may import from ``diagrams``
+  * Python sources (docs/architecture/sources/*.py) may import from ``diagrams``
     only the layout names (Diagram, Cluster, Edge) and anything under
     ``diagrams.aws``. Other node providers (onprem, generic, custom, ...) fail.
   * draw.io files (*.drawio under docs/) may use only ``mxgraph.aws4`` shapes.
@@ -62,7 +62,7 @@ def check_drawio(path: Path) -> list[str]:
 def check(root: Path) -> list[str]:
     problems: list[str] = []
     docs = root / "docs"
-    for py in sorted((docs / "architecture" / "src").glob("*.py")):
+    for py in sorted((docs / "architecture" / "sources").glob("*.py")):
         problems += check_python(py)
     for f in sorted(docs.rglob("*")):
         if f.suffix == ".drawio":

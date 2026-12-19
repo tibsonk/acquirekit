@@ -25,8 +25,8 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from src.agent.session import SessionManager
-from src.agent.tools.discovery import DiscoveryRequest, DiscoveryScanner
+from acquirekit.agent.session import SessionManager
+from acquirekit.agent.tools.discovery import DiscoveryRequest, DiscoveryScanner
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -905,7 +905,7 @@ from unittest.mock import MagicMock, patch
 
 from botocore.exceptions import ClientError
 
-from src.agent.tools.discovery import (
+from acquirekit.agent.tools.discovery import (
     CloudFrontCollector,
     DynamoDbCollector,
     EbsCollector,
@@ -921,7 +921,7 @@ from src.agent.tools.discovery import (
     SnsCollector,
     SqsCollector,
 )
-from src.outputs.schemas.inventory_schema import PartialDataWarning
+from acquirekit.outputs.schemas.inventory_schema import PartialDataWarning
 
 # ---------------------------------------------------------------------------
 # Helper: create a SessionManager that uses moto-mocked credentials
@@ -1738,12 +1738,12 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from src.agent.tools.discovery import (
+from acquirekit.agent.tools.discovery import (
     EXTENDED_GLOBAL_COLLECTORS,
     EXTENDED_REGIONAL_COLLECTORS,
 )
-from src.outputs.renderer import InventoryRenderer
-from src.outputs.schemas.inventory_schema import (
+from acquirekit.outputs.renderer import InventoryRenderer
+from acquirekit.outputs.schemas.inventory_schema import (
     EnvironmentInventory,
     ResourceEntry,
 )

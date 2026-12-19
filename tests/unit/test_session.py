@@ -10,7 +10,7 @@ unified entrypoint introduced in moto 5.x). moto returns a deterministic
 every ``AssumeRole`` call, which is enough to test the success path.
 For the more delicate behaviours (proactive refresh on expiry, mapping
 of ``AccessDenied`` to :class:`STSAssumeRoleError`) the tests
-monkeypatch ``boto3.client`` or :func:`src.agent.session._now_utc` so
+monkeypatch ``boto3.client`` or :func:`acquirekit.agent.session._now_utc` so
 the assertions stay deterministic and never depend on wall-clock time.
 
 **Validates: Property 5 (ExternalId enforcement), Property 7 (account-id
@@ -27,14 +27,14 @@ import pytest
 from botocore.exceptions import ClientError
 from moto import mock_aws
 
-from src.agent import logging_config
-from src.agent import session as session_mod
-from src.agent.errors import STSAssumeRoleError
-from src.agent.logging_config import (
+from acquirekit.agent import logging_config
+from acquirekit.agent import session as session_mod
+from acquirekit.agent.errors import STSAssumeRoleError
+from acquirekit.agent.logging_config import (
     get_logger,
     register_secret,
 )
-from src.agent.session import SessionManager
+from acquirekit.agent.session import SessionManager
 
 # ---------------------------------------------------------------------------
 # Constants and helpers

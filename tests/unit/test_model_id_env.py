@@ -11,9 +11,9 @@ from unittest.mock import MagicMock
 import pytest
 from botocore.exceptions import ClientError
 
-from src.agent import bedrock_config as bc
-from src.agent.tools.merge_plan import MergePlanGenerator
-from src.agent.tools.security import ClaudeAnalyzer, EnvironmentInventory, SecurityBaseline
+from acquirekit.agent import bedrock_config as bc
+from acquirekit.agent.tools.merge_plan import MergePlanGenerator
+from acquirekit.agent.tools.security import ClaudeAnalyzer, EnvironmentInventory, SecurityBaseline
 
 
 @pytest.fixture(autouse=True)

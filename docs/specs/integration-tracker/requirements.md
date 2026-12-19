@@ -10,7 +10,7 @@ Module 5 is strictly read-only: it queries AWS Config for compliance evaluations
 
 ## Glossary
 
-- **Integration_Tracker**: The top-level orchestrator class in `src/agent/tools/tracker.py` that coordinates plan loading, AWS Config polling, status determination, and output production.
+- **Integration_Tracker**: The top-level orchestrator class in `acquirekit/agent/tools/tracker.py` that coordinates plan loading, AWS Config polling, status determination, and output production.
 - **TrackerStatus**: The Pydantic v2 output model that carries the current status of all tasks in the MergePlan, overall progress metrics, blockers, and a timestamp indicating when the poll occurred.
 - **MergePlan**: The Pydantic v2 input model produced by Module 4, carrying phases, tasks with dependencies, ownership assignments, effort estimates, and success criteria. Module 5 consumes the subset of fields: task_id, description, owner, priority, dependencies, and phase information.
 - **PlanTask**: A single actionable work item within the MergePlan Phase, carrying a task_id, description, owner, effort_hours, priority, dependencies, and is_quick_win flag.
@@ -21,7 +21,7 @@ Module 5 is strictly read-only: it queries AWS Config for compliance evaluations
 - **Status_Resolver**: The component responsible for determining TaskStatus from compliance evaluation results and dependency states.
 - **Blocker_Detector**: The component responsible for identifying tasks that are BLOCKED because their dependency tasks have not reached COMPLETED status.
 - **Dashboard_Renderer**: The component that serializes TrackerStatus to JSON and renders it to a Markdown dashboard via a Jinja2 template.
-- **SessionManager**: The common STS AssumeRole session manager in `src/agent/session.py` used for cross-account read-only access to the acquired account's AWS Config.
+- **SessionManager**: The common STS AssumeRole session manager in `acquirekit/agent/session.py` used for cross-account read-only access to the acquired account's AWS Config.
 - **Severity**: The shared enum (CRITICAL, HIGH, MEDIUM, LOW, INFO) used across AcquireKit modules.
 - **Compliance_Status**: AWS Config rule evaluation result states: COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_DATA.
 
@@ -60,7 +60,7 @@ Module 5 is strictly read-only: it queries AWS Config for compliance evaluations
 #### Acceptance Criteria
 
 1. WHEN polling for task status, THE Config_Poller SHALL call `config:GetComplianceDetailsByConfigRule` for each mapped Config rule name in the acquired account.
-2. WHEN polling, THE Config_Poller SHALL use the common SessionManager from `src/agent/session.py` to obtain cross-account read-only credentials for the acquired account.
+2. WHEN polling, THE Config_Poller SHALL use the common SessionManager from `acquirekit/agent/session.py` to obtain cross-account read-only credentials for the acquired account.
 3. WHEN a Config rule evaluation returns COMPLIANT for all resources in scope, THE Config_Poller SHALL report that rule as satisfied.
 4. WHEN a Config rule evaluation returns NON_COMPLIANT for one or more resources, THE Config_Poller SHALL report that rule as not yet satisfied and include the non-compliant resource identifiers.
 5. WHEN a Config rule evaluation returns INSUFFICIENT_DATA, THE Config_Poller SHALL treat the rule as not yet evaluable and report the status as IN_PROGRESS.
@@ -134,7 +134,7 @@ Module 5 is strictly read-only: it queries AWS Config for compliance evaluations
 
 #### Acceptance Criteria
 
-1. WHEN invoked via `python -m src.agent.tools.tracker`, THE Integration_Tracker SHALL accept a `--plan` argument specifying the path to the MergePlan JSON file.
+1. WHEN invoked via `python -m acquirekit.agent.tools.tracker`, THE Integration_Tracker SHALL accept a `--plan` argument specifying the path to the MergePlan JSON file.
 2. WHEN invoked via CLI with a `--output-dir` argument, THE Integration_Tracker SHALL write the JSON output and Markdown dashboard to the specified directory.
 3. IF the `--output-dir` argument is not provided, THEN THE Integration_Tracker SHALL write outputs to the path configured in the `ACQUIREKIT_OUTPUT_PATH` environment variable.
 4. WHEN invoked via CLI with a `--live` flag, THE Integration_Tracker SHALL poll AWS Config and produce a status based on real compliance evaluations.

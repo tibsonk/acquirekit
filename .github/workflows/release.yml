@@ -71,7 +71,7 @@ jobs:
   # Off by default. To enable: create the PyPI project, add a trusted publisher
   # for this repository and the "pypi" environment, then set the repository
   # variable PUBLISH_TO_PYPI to "true". No token is used.
-  # shortcut: rename the "src" package to "acquirekit" before the first PyPI release.
+  # shortcut: rename the "acquirekit" package to "acquirekit" before the first PyPI release.
   publish-pypi:
     if: vars.PUBLISH_TO_PYPI == 'true'
     needs: build

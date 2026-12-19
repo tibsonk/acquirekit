@@ -10,8 +10,14 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from src.agent import lambda_utils
-from src.agent.lambda_utils import build_response, coerce_bool, parse_parameters, require, tool_name
+from acquirekit.agent import lambda_utils
+from acquirekit.agent.lambda_utils import (
+    build_response,
+    coerce_bool,
+    parse_parameters,
+    require,
+    tool_name,
+)
 
 BUCKET = "acquirekit-outputs-test"
 

@@ -9,11 +9,11 @@ help:
 	@echo "  test-unit   Run unit tests only"
 	@echo "  lint        Run ruff and mypy"
 	@echo "  check       Lint, type-check and test (what CI runs)"
-	@echo "  diagrams    Render docs/architecture/src/*.py to docs/images/ (needs Graphviz; pip install -e .[docs])"
+	@echo "  diagrams    Render docs/architecture/sources/*.py to docs/images/ (needs Graphviz; pip install -e .[docs])"
 	@echo "  demo        Offline demo on sample data; reports go to ./demo-output/"
 	@echo "  docs        Build the docs site into ./site (mkdocs, strict)"
 	@echo "  docs-serve  Serve the docs site on http://127.0.0.1:8000"
-	@echo "  bandit      Run bandit on src (fails on medium and high)"
+	@echo "  bandit      Run bandit on acquirekit (fails on medium and high)"
 	@echo "  audit       Run pip-audit on installed dependencies (needs network)"
 	@echo "  report      Build the combined HTML report from ./demo-output"
 	@echo "  check-iac   cfn-lint, cfn-guard and an offline cdk synth (needs cfn-guard and Node)"
@@ -31,15 +31,15 @@ install:
 	$(PYTHON) -m pip install -e ".[dev,deploy]"
 
 test:
-	pytest tests/ -v --cov=src --cov-report=term:skip-covered
+	pytest tests/ -v --cov=acquirekit --cov-report=term:skip-covered
 
 test-unit:
 	pytest tests/unit -v
 
 lint:
-	ruff check src tests
-	ruff format --check src tests
-	mypy src
+	ruff check acquirekit tests
+	ruff format --check acquirekit tests
+	mypy acquirekit
 
 check: lint check-diagrams test
 
@@ -47,7 +47,7 @@ check-diagrams:
 	$(PYTHON) scripts/check_diagrams.py
 
 diagrams:
-	$(PYTHON) docs/architecture/src/render_all.py
+	$(PYTHON) docs/architecture/sources/render_all.py
 
 docs:
 	NO_MKDOCS_2_WARNING=1 mkdocs build --strict
@@ -56,62 +56,62 @@ docs-serve:
 	NO_MKDOCS_2_WARNING=1 mkdocs serve
 
 bandit:
-	bandit -c pyproject.toml -r src -ll
+	bandit -c pyproject.toml -r acquirekit -ll
 
 audit:
 	pip-audit
 
 demo:
-	$(PYTHON) -m src.cli demo --output-dir ./demo-output
+	$(PYTHON) -m acquirekit.cli demo --output-dir ./demo-output
 
 report:
-	$(PYTHON) -m src.cli report --input-dir ./demo-output
+	$(PYTHON) -m acquirekit.cli report --input-dir ./demo-output
 
 check-iac:
-	cfn-lint src/iam/*.json src/iam/*.yaml
-	cfn-guard test --rules-file src/iam/guard/acquirekit_iam.guard --test-data src/iam/guard/acquirekit_iam_tests.yaml
-	cfn-guard validate --rules src/iam/guard/acquirekit_iam.guard --data src/iam/acquired_role.yaml --data src/iam/acquired_role.json --data src/iam/parent_role.json
+	cfn-lint acquirekit/iam/*.json acquirekit/iam/*.yaml
+	cfn-guard test --rules-file acquirekit/iam/guard/acquirekit_iam.guard --test-data acquirekit/iam/guard/acquirekit_iam_tests.yaml
+	cfn-guard validate --rules acquirekit/iam/guard/acquirekit_iam.guard --data acquirekit/iam/acquired_role.yaml --data acquirekit/iam/acquired_role.json --data acquirekit/iam/parent_role.json
 	cd deploy/cdk && npx --yes aws-cdk@2 synth -q -c acquired_account_ids=111111111111
 
 format:
-	ruff format src tests
-	ruff check --fix src tests
+	ruff format acquirekit tests
+	ruff check --fix acquirekit tests
 
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage build dist site *.egg-info
 	find . -type d -name __pycache__ -exec rm -rf {} +
 
 OUTPUT_DIR ?= ./outputs
-BASELINE ?= ./src/baselines/security_baseline.json
+BASELINE ?= ./acquirekit/baselines/security_baseline.json
 
 discovery:
-	$(PYTHON) -m src.agent.tools.discovery \
+	$(PYTHON) -m acquirekit.agent.tools.discovery \
 		--target-account $(TARGET_ACCOUNT) \
 		--role-arn $(ROLE_ARN) \
 		--external-id $(EXTERNAL_ID) \
 		--output-dir $(OUTPUT_DIR)
 
 security:
-	$(PYTHON) -m src.agent.tools.security \
+	$(PYTHON) -m acquirekit.agent.tools.security \
 		--inventory $(INVENTORY) \
 		--baseline $(BASELINE) \
 		--output-dir $(OUTPUT_DIR)
 
 conflicts:
-	$(PYTHON) -m src.agent.tools.conflicts \
+	$(PYTHON) -m acquirekit.agent.tools.conflicts \
 		--acquired $(ACQUIRED_INVENTORY) \
 		--parent $(PARENT_INVENTORY) \
 		--output-dir $(OUTPUT_DIR)
 
 merge-plan:
-	$(PYTHON) -m src.agent.tools.merge_plan \
+	$(PYTHON) -m acquirekit.agent.tools.merge_plan \
 		--inventory $(INVENTORY) \
 		--conflicts $(CONFLICTS) \
 		--parent-account-id $(PARENT_ACCOUNT) \
 		--output-dir $(OUTPUT_DIR)
 
 tracker:
-	$(PYTHON) -m src.agent.tools.tracker \
+	$(PYTHON) -m acquirekit.agent.tools.tracker \
 		--plan $(PLAN) \
 		--output-dir $(OUTPUT_DIR)
 

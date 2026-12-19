@@ -17,7 +17,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from src.outputs.schemas.merge_plan_schema import (
+from acquirekit.outputs.schemas.merge_plan_schema import (
     MergePlan,
     MergePlanMetadata,
     Owner,
@@ -543,7 +543,7 @@ class TestInputValidation:
     """Unit tests for input validation behavior in MergePlanGenerator."""
 
     def _make_valid_inventory(self):
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -565,13 +565,13 @@ class TestInputValidation:
         )
 
     def _make_valid_conflicts(self):
-        from src.outputs.schemas.conflict_schema import (
+        from acquirekit.outputs.schemas.conflict_schema import (
             ConflictEntry,
             ConflictReport,
             ConflictSummary,
             ConflictType,
         )
-        from src.outputs.schemas.inventory_schema import Severity
+        from acquirekit.outputs.schemas.inventory_schema import Severity
 
         return ConflictReport(
             acquired_account_id="123456789012",
@@ -598,7 +598,7 @@ class TestInputValidation:
 
     def test_invalid_inventory_raises_input_validation_error(self) -> None:
         """Invalid EnvironmentInventory → InputValidationError, no Bedrock call."""
-        from src.agent.tools.merge_plan import (
+        from acquirekit.agent.tools.merge_plan import (
             InputValidationError,
             MergePlanRequest,
         )
@@ -614,7 +614,7 @@ class TestInputValidation:
 
     def test_invalid_conflict_report_raises_input_validation_error(self) -> None:
         """Invalid ConflictReport → InputValidationError, no Bedrock call."""
-        from src.agent.tools.merge_plan import MergePlanRequest
+        from acquirekit.agent.tools.merge_plan import MergePlanRequest
 
         with pytest.raises((ValidationError,)):
             MergePlanRequest(
@@ -625,7 +625,7 @@ class TestInputValidation:
 
     def test_invalid_scorecard_logs_warning_and_proceeds(self, caplog) -> None:
         """Invalid SecurityScorecard → log warning, proceed without it."""
-        from src.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
 
         inventory = self._make_valid_inventory()
         conflicts = self._make_valid_conflicts()
@@ -693,7 +693,7 @@ class TestInputValidation:
 
     def test_missing_scorecard_proceeds_without_degradation(self) -> None:
         """Missing SecurityScorecard → proceeds without degradation."""
-        from src.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
 
         inventory = self._make_valid_inventory()
         conflicts = self._make_valid_conflicts()
@@ -769,7 +769,7 @@ class TestPromptAssemblyAdditional:
     """
 
     def _make_inventory(self) -> Any:
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -791,13 +791,13 @@ class TestPromptAssemblyAdditional:
         )
 
     def _make_conflicts(self) -> Any:
-        from src.outputs.schemas.conflict_schema import (
+        from acquirekit.outputs.schemas.conflict_schema import (
             ConflictEntry,
             ConflictReport,
             ConflictSummary,
             ConflictType,
         )
-        from src.outputs.schemas.inventory_schema import Severity
+        from acquirekit.outputs.schemas.inventory_schema import Severity
 
         return ConflictReport(
             acquired_account_id="123456789012",
@@ -824,7 +824,7 @@ class TestPromptAssemblyAdditional:
 
     def test_prompt_does_not_contain_credentials(self) -> None:
         """Prompt does NOT contain AWS credentials or secrets (Req 12.2)."""
-        from src.agent.tools.merge_plan import PromptAssembler
+        from acquirekit.agent.tools.merge_plan import PromptAssembler
 
         assembler = PromptAssembler()
         prompt = assembler.assemble(self._make_inventory(), self._make_conflicts())
@@ -849,14 +849,14 @@ class TestRetryMechanism:
 
     def _make_generator_and_request(self):
         """Create a MergePlanGenerator and valid request for testing."""
-        from src.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
-        from src.outputs.schemas.conflict_schema import (
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
+        from acquirekit.outputs.schemas.conflict_schema import (
             ConflictEntry,
             ConflictReport,
             ConflictSummary,
             ConflictType,
         )
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
             Severity,
@@ -1011,7 +1011,7 @@ class TestRetryMechanism:
 
     def test_all_attempts_fail_raises_generation_error(self) -> None:
         """All 3 attempts fail → MergePlanGenerationError with correct details."""
-        from src.agent.tools.merge_plan import MergePlanGenerationError
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerationError
 
         generator, request = self._make_generator_and_request()
 
@@ -1042,7 +1042,7 @@ class TestRetryMechanism:
             return self._valid_plan_json()
 
         with patch.object(generator, "_invoke_bedrock", side_effect=mock_invoke):
-            with patch("src.agent.tools.merge_plan.time.sleep") as mock_sleep:
+            with patch("acquirekit.agent.tools.merge_plan.time.sleep") as mock_sleep:
                 result = generator.generate(request)
                 # Throttling retries don't consume attempts
                 assert result.attempts_used == 1
@@ -1053,7 +1053,7 @@ class TestRetryMechanism:
         """ServiceException/timeout → counts as failed attempt."""
         from botocore.exceptions import ClientError
 
-        from src.agent.tools.merge_plan import MergePlanGenerationError
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerationError
 
         generator, request = self._make_generator_and_request()
 
@@ -1070,7 +1070,7 @@ class TestRetryMechanism:
 
     def test_timeout_counts_as_failed_attempt(self) -> None:
         """Timeout → counts as failed attempt."""
-        from src.agent.tools.merge_plan import MergePlanGenerationError
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerationError
 
         generator, request = self._make_generator_and_request()
 
@@ -1183,7 +1183,7 @@ class TestGraphRendererAdditional:
 
     def test_mermaid_has_all_phase_subgraphs(self) -> None:
         """Mermaid output contains subgraph for each phase."""
-        from src.agent.tools.merge_plan import GraphRenderer
+        from acquirekit.agent.tools.merge_plan import GraphRenderer
 
         plan = self._make_multi_phase_plan()
         renderer = GraphRenderer(plan)
@@ -1195,7 +1195,7 @@ class TestGraphRendererAdditional:
 
     def test_dot_has_all_cluster_definitions(self) -> None:
         """DOT output contains cluster definition for each phase."""
-        from src.agent.tools.merge_plan import GraphRenderer
+        from acquirekit.agent.tools.merge_plan import GraphRenderer
 
         plan = self._make_multi_phase_plan()
         renderer = GraphRenderer(plan)
@@ -1207,7 +1207,7 @@ class TestGraphRendererAdditional:
 
     def test_graph_correct_node_and_edge_count(self) -> None:
         """Valid plan with deps → correct node/edge count."""
-        from src.agent.tools.merge_plan import GraphRenderer
+        from acquirekit.agent.tools.merge_plan import GraphRenderer
 
         plan = self._make_multi_phase_plan()
         renderer = GraphRenderer(plan)
@@ -1228,12 +1228,12 @@ class TestFaultToleranceEdgeCases:
 
     def _make_generator_and_request_zero_conflicts(self):
         """Create generator + request with zero conflicts."""
-        from src.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
-        from src.outputs.schemas.conflict_schema import (
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
+        from acquirekit.outputs.schemas.conflict_schema import (
             ConflictReport,
             ConflictSummary,
         )
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -1274,12 +1274,12 @@ class TestFaultToleranceEdgeCases:
 
     def _make_generator_and_request_zero_resources(self):
         """Create generator + request with zero resources."""
-        from src.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
-        from src.outputs.schemas.conflict_schema import (
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
+        from acquirekit.outputs.schemas.conflict_schema import (
             ConflictReport,
             ConflictSummary,
         )
-        from src.outputs.schemas.inventory_schema import EnvironmentInventory
+        from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
 
         inventory = EnvironmentInventory(
             account_id="123456789012",
@@ -1406,7 +1406,7 @@ class TestCLIArgumentHandling:
 
     def test_missing_required_file_exits_nonzero(self, tmp_path) -> None:
         """Missing required file → non-zero exit + descriptive error."""
-        from src.agent.tools.merge_plan import cli_main
+        from acquirekit.agent.tools.merge_plan import cli_main
 
         nonexistent = str(tmp_path / "nonexistent.json")
         with patch(
@@ -1427,7 +1427,7 @@ class TestCLIArgumentHandling:
 
     def test_missing_required_file_prints_descriptive_error(self, tmp_path, capsys) -> None:
         """Missing required file → descriptive error message."""
-        from src.agent.tools.merge_plan import cli_main
+        from acquirekit.agent.tools.merge_plan import cli_main
 
         nonexistent = str(tmp_path / "missing_inventory.json")
         conflicts_file = tmp_path / "conflicts.json"
@@ -1452,14 +1452,14 @@ class TestCLIArgumentHandling:
 
     def test_valid_inputs_prints_summary_to_stdout(self, tmp_path, capsys) -> None:
         """Valid inputs → summary printed to stdout."""
-        from src.agent.tools.merge_plan import MergePlanGenerator, cli_main
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerator, cli_main
 
         # Create valid input files
-        from src.outputs.schemas.conflict_schema import (
+        from acquirekit.outputs.schemas.conflict_schema import (
             ConflictReport,
             ConflictSummary,
         )
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -1557,12 +1557,12 @@ class TestCLIArgumentHandling:
 
     def test_output_dir_flag_used_correctly(self, tmp_path, capsys) -> None:
         """--output-dir flag → outputs written to specified directory."""
-        from src.agent.tools.merge_plan import MergePlanGenerator, cli_main
-        from src.outputs.schemas.conflict_schema import (
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerator, cli_main
+        from acquirekit.outputs.schemas.conflict_schema import (
             ConflictReport,
             ConflictSummary,
         )
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )
@@ -1661,12 +1661,12 @@ class TestCLIArgumentHandling:
 
     def test_no_output_dir_uses_env_var(self, tmp_path, capsys, monkeypatch) -> None:
         """No --output-dir → uses ACQUIREKIT_OUTPUT_PATH env var."""
-        from src.agent.tools.merge_plan import MergePlanGenerator, cli_main
-        from src.outputs.schemas.conflict_schema import (
+        from acquirekit.agent.tools.merge_plan import MergePlanGenerator, cli_main
+        from acquirekit.outputs.schemas.conflict_schema import (
             ConflictReport,
             ConflictSummary,
         )
-        from src.outputs.schemas.inventory_schema import (
+        from acquirekit.outputs.schemas.inventory_schema import (
             EnvironmentInventory,
             ResourceEntry,
         )

@@ -34,11 +34,11 @@ PARENT_READER_ROLE_NAME = "AcquireKitParentReaderRole"
 READ_ONLY_ROLE_NAME = "AcquireKitReadOnlyRole"
 DEFAULT_MODEL_ID = "anthropic.claude-sonnet-4-6"
 # Secrets Manager name prefix for per-account ExternalIds (B-06). The Lambdas read
-# <prefix><account_alias>; see src/agent/external_id.py.
+# <prefix><account_alias>; see acquirekit/agent/external_id.py.
 EXTERNAL_ID_SECRET_PREFIX = "acquirekit/external-id/"
 
 # Lambda tool module -> IAM role name. Discovery and tracker names are
-# fixed because the customer template (src/iam/acquired_role.yaml) trusts them.
+# fixed because the customer template (acquirekit/iam/acquired_role.yaml) trusts them.
 FUNCTION_ROLE_NAMES: dict[str, str] = {
     "discovery": "AcquireKitDiscoveryRole",
     "security": "AcquireKitSecurityRole",
@@ -47,7 +47,7 @@ FUNCTION_ROLE_NAMES: dict[str, str] = {
     "tracker": "AcquireKitTrackerRole",
 }
 # Lambda function name per tool module (the Gateway targets). Keep in step with
-# src/agent/tool_schemas.py (a test compares them).
+# acquirekit/agent/tool_schemas.py (a test compares them).
 FUNCTION_NAMES: dict[str, str] = {
     "discovery": "acquirekit-discovery",
     "security": "acquirekit-security",
@@ -61,7 +61,7 @@ BEDROCK_MODULES = ("security", "merge_plan")
 _ACCOUNT_ID = re.compile(r"^\d{12}$")
 _ORG_ID = re.compile(r"^o-[a-z0-9]{10,32}$")
 
-# Keep in step with src/iam/parent_role.json.
+# Keep in step with acquirekit/iam/parent_role.json.
 _PARENT_READ_ACTIONS = [
     "sts:GetCallerIdentity",
     "ec2:Describe*",
@@ -89,7 +89,7 @@ _PARENT_READ_ACTIONS = [
     "tag:Get*",
 ]
 
-# Keep in step with DenySensitiveDataReads in src/iam/*.json and acquired_role.yaml.
+# Keep in step with DenySensitiveDataReads in acquirekit/iam/*.json and acquired_role.yaml.
 # lambda:GetFunctionConfiguration is NOT here: discovery.py calls it for
 # VPC-attached functions (LambdaCollector). The collector redacts environment
 # variable values, so they never reach the inventory.

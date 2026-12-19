@@ -15,7 +15,7 @@ _spec.loader.exec_module(cd)
 
 
 def _tree(tmp_path: Path, source: str) -> Path:
-    src = tmp_path / "docs" / "architecture" / "src"
+    src = tmp_path / "docs" / "architecture" / "sources"
     src.mkdir(parents=True)
     (src / "d.py").write_text(source, encoding="utf-8")
     return tmp_path

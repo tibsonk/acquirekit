@@ -27,21 +27,21 @@ and the files declared as inputs.
 
 - [x] 2. Define the `EnvironmentInventory` Pydantic v2 contract
   - [x] 2.1 Implement core resource and warning models
-    - Files: `src/outputs/schemas/inventory_schema.py`
+    - Files: `acquirekit/outputs/schemas/inventory_schema.py`
     - Define `Severity` enum, `ResourceEntry` (with `model_config = ConfigDict(extra="forbid")`,
       `resource_type` regex `^AWS::[A-Za-z0-9]+::[A-Za-z0-9]+$`, `region` regex
       `^([a-z]{2}-[a-z]+-\d|global)$`), and `PartialDataWarning`. See design.md §"Data Models".
     - _Requirements: 5.1, 5.4, 5.5, 5.6, 7.8_
 
   - [x] 2.2 Implement VPC, IAM, cost, and cross-account sub-models
-    - Files: `src/outputs/schemas/inventory_schema.py`
+    - Files: `acquirekit/outputs/schemas/inventory_schema.py`
     - Add `SubnetSummary`, `VpcSummary`, `IamRoleSummary`, `MonthlyCostEntry`, `CostSummary`,
       `CrossAccountReference` per design.md §"Data Models". All models use Pydantic v2 with
       `extra="forbid"` and `Field(default_factory=list)` for list fields.
     - _Requirements: 3.8, 3.9, 4.3, 7.8_
 
   - [x] 2.3 Implement the top-level `EnvironmentInventory` aggregate
-    - Files: `src/outputs/schemas/inventory_schema.py`
+    - Files: `acquirekit/outputs/schemas/inventory_schema.py`
     - Define `EnvironmentInventory` with `schema_version = "1.0"` (literal default), `account_id`
       regex `^\d{12}$`, and a `model_validator(mode="after")` that enforces
       `total_resources == len(resources)`, the `resources_by_type` count invariant, and
@@ -51,8 +51,8 @@ and the files declared as inputs.
       (schema round-trip)_
 
   - [x] 2.4 Define module-level error types
-    - Files: `src/outputs/schemas/inventory_schema.py` (or new `src/agent/errors.py` — pick one
-      and re-export from `src/agent/__init__.py`).
+    - Files: `acquirekit/outputs/schemas/inventory_schema.py` (or new `acquirekit/agent/errors.py` — pick one
+      and re-export from `acquirekit/agent/__init__.py`).
     - Define `STSAssumeRoleError`, `RegionEnumerationError`, `OutputWriteError`. `OutputWriteError`
       MUST carry the populated `EnvironmentInventory` as an attribute so callers can recover it.
     - _Requirements: 1.8, 2.3, 5.7, 7.6_
@@ -80,7 +80,7 @@ and the files declared as inputs.
 
 - [x] 3. Implement the cross-account `SessionManager`
   - [x] 3.1 Implement `SessionManager` core (assume, client factory, expiry, account_id)
-    - Files: `src/agent/session.py`
+    - Files: `acquirekit/agent/session.py`
     - Implement the protocol from design.md §"Component 1": `assume(role_arn, external_id,
       session_name)`, `client(service, region=None)`, `is_expired(skew_seconds=300)`,
       `account_id` and `expires_at` properties. Use `boto3.client("sts").assume_role(
@@ -93,15 +93,15 @@ and the files declared as inputs.
     - _Validates: Property 7 (account-id consistency)_
 
   - [x] 3.2 Implement reactive credential refresh on `ExpiredToken`
-    - Files: `src/agent/session.py`
+    - Files: `acquirekit/agent/session.py`
     - Expose a `refresh()` method that re-runs `assume(...)` using the previously supplied
       `role_arn` and `external_id`. Document that callers must catch `ClientError` with code
       `ExpiredToken` or `InvalidClientTokenId`, call `refresh()`, and retry the failed call once.
     - _Requirements: 1.5_
 
   - [x] 3.3 Implement secret-redacting logger configuration
-    - Files: `src/agent/session.py` (or `src/agent/logging_config.py` if you split it out — keep
-      it inside `src/agent/` per structure.md, NOT inside `src/agent/tools/`).
+    - Files: `acquirekit/agent/session.py` (or `acquirekit/agent/logging_config.py` if you split it out — keep
+      it inside `acquirekit/agent/` per structure.md, NOT inside `acquirekit/agent/tools/`).
     - Provide `get_logger(name)` returning a `logging.Logger` with a `Filter` that scrubs
       `aws_session_token`, `aws_secret_access_key`, `aws_access_key_id`, and the value of
       `external_id` from every record at every level (DEBUG and above). Do NOT store the
@@ -110,7 +110,7 @@ and the files declared as inputs.
     - _Validates: Property 8 (no secret leakage)_
 
   - [x] 3.4 Validate role ARN format and ExternalId in `assume`
-    - Files: `src/agent/session.py`
+    - Files: `acquirekit/agent/session.py`
     - In `assume(...)`, raise a `ValueError` (or `pydantic.ValidationError` if you wrap inputs in
       a model) when `role_arn` does not match `^arn:aws:iam::\d{12}:role/.+$` or
       `external_id.strip() == ""`. Wrap any `botocore.exceptions.ClientError` from
@@ -131,7 +131,7 @@ and the files declared as inputs.
 
 - [x] 4. Implement `DiscoveryRequest` / `DiscoveryResult` and request validation
   - [x] 4.1 Define request and result Pydantic models
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - Define `DiscoveryRequest` with `target_account_id: str`, `role_arn: str`, `external_id:
       str`, `regions: list[str] | None = None`, `output_dir: str = "./outputs"`,
       `include_cost_data: bool = True`, `cost_lookback_months: int = 3`. Add a `model_validator`
@@ -150,7 +150,7 @@ and the files declared as inputs.
 
 - [x] 5. Implement the regional-collector contract and base helpers
   - [x] 5.1 Define `RegionalCollector` / `GlobalCollector` protocols and `_normalize_to_resource_entry`
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - Implement the two `typing.Protocol` classes per design.md §"Component 3" and the helper
       `_normalize_to_resource_entry(resource_type, raw, region, id_field, arn_field=None)` that
       flattens AWS `Tags=[{Key,Value}]` lists into a dict and promotes id/arn to top-level
@@ -158,7 +158,7 @@ and the files declared as inputs.
     - _Requirements: 3.6, 3.7_
 
   - [x] 5.2 Implement `_collect_paginated` defensive paginator helper
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - Implement the template from design.md §"Defensive Collector Algorithm": iterate a boto3
       paginator, normalize each item with `try/except`, append a `PartialDataWarning` for any
       item that fails normalization, and continue. Catch `EndpointConnectionError` and
@@ -179,7 +179,7 @@ and the files declared as inputs.
 
 - [x] 6. Implement regional resource collectors (one class each)
   - [x] 6.1 Implement `Ec2InstanceCollector`, `VpcCollector`, `SecurityGroupCollector`
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - Use boto3 paginators: `ec2.describe_instances`, `ec2.describe_vpcs` +
       `describe_subnets` + `describe_route_tables` + `describe_nat_gateways` +
       `describe_vpc_peering_connections`, `ec2.describe_security_groups`. The `VpcCollector`
@@ -189,7 +189,7 @@ and the files declared as inputs.
     - _Requirements: 3.1, 3.5, 3.6, 3.9_
 
   - [x] 6.2 Implement `RdsCollector`, `LambdaCollector`, `EcsCollector`, `EksCollector`
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - Use boto3 paginators: `rds.describe_db_instances` + `describe_db_clusters`,
       `lambda.list_functions` + per-function `get_function_configuration` (selective: only when
       VPC config is present), `ecs.list_clusters` → `describe_clusters` → `list_services`,
@@ -199,7 +199,7 @@ and the files declared as inputs.
     - _Requirements: 3.1, 3.5, 3.6_
 
   - [x] 6.3 Implement `CloudFormationCollector`, `ConfigCollector`, `ResourceExplorerCollector`
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - `cloudformation.describe_stacks` (paginator), `config.list_discovered_resources`
       (best-effort — Config may be disabled), `resource-explorer-2.search` (best-effort — index
       may not exist; on `ValidationException` emit one warning and return empty). Resource type
@@ -209,7 +209,7 @@ and the files declared as inputs.
 
 - [x] 7. Implement global collectors
   - [x] 7.1 Implement `IamCollector`
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - Use `iam.list_roles` (paginator) + per-role `get_role`, `list_attached_role_policies`,
       `list_role_policies`, `get_role_last_used`. Build one `IamRoleSummary` per role and one
       `ResourceEntry` of type `AWS::IAM::Role` with `region="global"`. Per-role enrichment
@@ -218,7 +218,7 @@ and the files declared as inputs.
     - _Requirements: 3.2, 3.6, 3.8_
 
   - [x] 7.2 Implement `S3BucketCollector`
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - `s3.list_buckets()` (global), then per-bucket `get_bucket_location` and a
       `safe_call`-wrapped enrichment loop for `get_bucket_encryption`,
       `get_public_access_block`, `get_bucket_policy`, `get_bucket_tagging`. Implement the
@@ -228,7 +228,7 @@ and the files declared as inputs.
     - _Requirements: 3.2, 3.7_
 
   - [x] 7.3 Implement `CostExplorerCollector`
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - When `include_cost_data=True`, call `ce.get_cost_and_usage` exactly ONCE with
       `Granularity="MONTHLY"`, `TimePeriod` covering the last `cost_lookback_months` calendar
       months, and `GroupBy=[{"Type": "DIMENSION", "Key": "SERVICE"}]`. Return a populated
@@ -237,7 +237,7 @@ and the files declared as inputs.
     - _Requirements: 3.3, 3.4, 12.3_
 
   - [x] 7.4 Implement `CrossAccountReferenceCollector`
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - Pure derivation collector — takes the already-collected IAM roles and S3 buckets as
       input, scans `IamRoleSummary.trust_policy.Statement[*].Principal.AWS` and S3 bucket
       policy `Principal.AWS` for any 12-digit account ID that differs from the scanned
@@ -255,7 +255,7 @@ and the files declared as inputs.
 
 - [x] 8. Implement `DiscoveryScanner` orchestration
   - [x] 8.1 Implement region enumeration with fallback
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - `DiscoveryScanner.list_enabled_regions()`: try `account.list_regions(
       RegionOptStatusContains=["ENABLED","ENABLED_BY_DEFAULT"])` first, fall back to
       `ec2.describe_regions(AllRegions=False)` on `ClientError`, raise `RegionEnumerationError`
@@ -264,7 +264,7 @@ and the files declared as inputs.
     - _Validates: Property 9 (multi-region completeness)_
 
   - [x] 8.2 Implement `DiscoveryScanner.run` core orchestration
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - Implement the algorithm in design.md §"Main Discovery Algorithm": validate request →
       `session.assume(...)` → enumerate regions → per-region loop (run regional collectors
       sequentially, populate `vpcs`, append warnings, append region to `regions_scanned` or
@@ -311,7 +311,7 @@ and the files declared as inputs.
 
 - [x] 10. Implement the `InventoryRenderer` and Markdown template
   - [x] 10.1 Implement `InventoryRenderer.write_json`
-    - Files: `src/outputs/__init__.py` (export) and a new `src/outputs/renderer.py`
+    - Files: `acquirekit/outputs/__init__.py` (export) and a new `acquirekit/outputs/renderer.py`
     - `write_json(inventory, path)`: ensure `path.parent` exists, write
       `inventory.model_dump_json(indent=2)`, raise `OutputWriteError` (with the inventory
       attached) on `OSError`. Always returns `path`.
@@ -319,7 +319,7 @@ and the files declared as inputs.
     - _Validates: Property 6, Property 8_
 
   - [x] 10.2 Author the Jinja2 inventory Markdown template
-    - Files: `src/outputs/templates/inventory_template.md`
+    - Files: `acquirekit/outputs/templates/inventory_template.md`
     - Sections in this order: title (`# AcquireKit Inventory — Account {{ account_id }} —
       {{ scan_timestamp }}`), summary (total, by-type counts, regions covered), per-region
       breakdown, "VPCs and CIDR blocks", "IAM roles", optional cost summary (only when
@@ -330,7 +330,7 @@ and the files declared as inputs.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 11.3_
 
   - [x] 10.3 Implement `InventoryRenderer.write_markdown`
-    - Files: `src/outputs/renderer.py`
+    - Files: `acquirekit/outputs/renderer.py`
     - Construct `jinja2.Environment(loader=FileSystemLoader(template_dir),
       autoescape=False, undefined=jinja2.StrictUndefined)`, load `inventory_template.md`,
       render with the `EnvironmentInventory.model_dump()` dict, write to `path`. Raise
@@ -351,7 +351,7 @@ and the files declared as inputs.
 
 - [x] 11. Implement the dual entry points (Lambda handler + CLI)
   - [x] 11.1 Implement the `lambda_handler` for the AgentCore Gateway target `discovery`
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - Parse the flat event (tool arguments) into a `DiscoveryRequest`,
       defaulting `output_dir="/tmp/outputs"` if not provided. Run the scanner. Return the
       summary dict from design.md §"As an AgentCore Gateway Lambda target"
@@ -360,7 +360,7 @@ and the files declared as inputs.
     - _Requirements: 9.1, 9.2, 9.4, 9.5, 12.1, 12.4_
 
   - [x] 11.2 Implement the CLI entry point `cli_main` and `__main__` guard
-    - Files: `src/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery.py`
     - `argparse` with `--target-account`, `--role-arn`, `--external-id`,
       `--regions` (nargs="*"), `--output-dir` default `./outputs`, `--no-cost`. Build a
       `DiscoveryRequest`, run, print `json_path`, `markdown_path`, resource count, and warning
@@ -371,13 +371,13 @@ and the files declared as inputs.
     - Files: `tests/unit/test_discovery.py`
     - (a) `lambda_handler` happy-path against a moto-mocked account; assert response shape
       matches the Gateway contract. (b) CLI: invoke via `subprocess.run([sys.executable, "-m",
-      "src.agent.tools.discovery", ...])` against a moto-backed sandbox; assert exit code 0
+      "acquirekit.agent.tools.discovery", ...])` against a moto-backed sandbox; assert exit code 0
       and stdout contains `json_path`. (c) Both entry points produce identical
       `EnvironmentInventory` JSON (excluding `scan_timestamp` and `scan_duration_seconds`).
     - _Requirements: 9.4, 9.5, 9.6_
 
 - [x] 12. Author the customer-facing CloudFormation template for `AcquireKitReadOnlyRole`
-  - Files: `src/iam/acquired_role.yaml` (and keep `src/iam/acquired_role.json` as an exported
+  - Files: `acquirekit/iam/acquired_role.yaml` (and keep `acquirekit/iam/acquired_role.json` as an exported
     sibling if existing modules reference it).
   - Single-file CloudFormation template parameterized with `ParentAccountId` and `ExternalId`.
     Trust policy: `Principal: {AWS: arn:aws:iam::${ParentAccountId}:root}` with
@@ -428,7 +428,7 @@ and the files declared as inputs.
 
 - [x] 14. Final checkpoint — full test suite passes and module is wired
   - Run `python -m pytest tests/ -v`. Confirm all non-optional tasks compile and tests pass.
-    Confirm `python -m src.agent.tools.discovery --help` prints the expected CLI signature.
+    Confirm `python -m acquirekit.agent.tools.discovery --help` prints the expected CLI signature.
     Ask the user if any question arises before declaring Module 1 complete.
 
 ## Notes
@@ -439,7 +439,7 @@ and the files declared as inputs.
 - `Validates:` lines reference properties from `design.md §"Correctness Properties"`. After
   task 1 is complete, those property entries also carry back-references to the EARS clauses,
   giving full bidirectional traceability requirements ↔ properties ↔ tests.
-- Module 3 (`src/agent/tools/conflicts.py`) and the parent CDK stacks are out of scope for this
+- Module 3 (`acquirekit/agent/tools/conflicts.py`) and the parent CDK stacks are out of scope for this
   spec — they are tracked separately under their own specs.
 
 ## Task Dependency Graph

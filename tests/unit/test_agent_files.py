@@ -51,7 +51,7 @@ def test_only_agents_pointer_remains_in_kiro_dir() -> None:
 def test_no_kiro_specs_paths_in_src_or_tests() -> None:
     pattern = re.compile(r"\.kiro/(specs|steering/(product|structure|tech))")
     offenders: list[str] = []
-    for root in ("src", "tests"):
+    for root in ("acquirekit", "tests"):
         for path in (REPO / root).rglob("*.py"):
             if path.name == Path(__file__).name:
                 continue

@@ -36,10 +36,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from src.agent.session import SessionManager
-from src.agent.tools.discovery import DiscoveryRequest, DiscoveryScanner
-from src.outputs.renderer import InventoryRenderer
-from src.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.agent.session import SessionManager
+from acquirekit.agent.tools.discovery import DiscoveryRequest, DiscoveryScanner
+from acquirekit.outputs.renderer import InventoryRenderer
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
 
 # ---------------------------------------------------------------------------
 # Test constants — pinned to the seed data in
@@ -395,7 +395,7 @@ from unittest import mock
 import boto3
 from moto import mock_aws
 
-from src.agent.tools.discovery import (
+from acquirekit.agent.tools.discovery import (
     CloudFormationCollector,
     ConfigCollector,
     CostExplorerCollector,
@@ -410,7 +410,7 @@ from src.agent.tools.discovery import (
     SecurityGroupCollector,
     VpcCollector,
 )
-from src.outputs.schemas.inventory_schema import PartialDataWarning
+from acquirekit.outputs.schemas.inventory_schema import PartialDataWarning
 
 # ---------------------------------------------------------------------------
 # Constants for the defensive scenarios. The empty-account test does NOT

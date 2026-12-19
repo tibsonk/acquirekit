@@ -8,7 +8,7 @@ from pathlib import Path
 import boto3
 from moto import mock_aws
 
-from src.org_scan import OrgAccount, list_member_accounts, scan_accounts
+from acquirekit.org_scan import OrgAccount, list_member_accounts, scan_accounts
 
 
 @mock_aws
@@ -50,7 +50,7 @@ def test_scan_skips_failed_account_and_writes_index(tmp_path: Path) -> None:
 
 
 def test_stackset_role_matches_customer_role() -> None:
-    root = Path(__file__).resolve().parents[2] / "src" / "iam"
+    root = Path(__file__).resolve().parents[2] / "acquirekit" / "iam"
     main = (root / "acquired_role.yaml").read_text(encoding="utf-8")
     stack = (root / "stackset_role.yaml").read_text(encoding="utf-8")
     assert main[main.index("\nParameters:\n") :] == stack[stack.index("\nParameters:\n") :]

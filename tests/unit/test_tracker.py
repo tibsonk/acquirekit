@@ -17,7 +17,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.agent.tools.tracker import (
+from acquirekit.agent.tools.tracker import (
     DEFAULT_MAPPING_TABLE,
     BlockerDetector,
     BlockerInfo,
@@ -31,7 +31,7 @@ from src.agent.tools.tracker import (
     TrackerRequest,
     cli_main,
 )
-from src.outputs.schemas.tracker_schema import (
+from acquirekit.outputs.schemas.tracker_schema import (
     BlockerEntry,
     ComplianceStatus,
     TaskProgress,

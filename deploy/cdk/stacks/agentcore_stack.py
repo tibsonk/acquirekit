@@ -5,8 +5,8 @@ Resources (CloudFormation ``AWS::BedrockAgentCore::*``, CDK L1 in ``aws_bedrocka
 * ``Gateway``: MCP endpoint with IAM (SigV4) inbound auth. Only the Runtime role may
   call it (``bedrock-agentcore:InvokeGateway`` on this gateway).
 * ``GatewayTarget`` x5: the tool Lambdas. The tool schemas come from
-  ``src/agent/gateway_tools.json``. None carries an ``external_id``.
-* ``Runtime``: the container in ``src/agent/runtime``, built as an arm64 image asset,
+  ``acquirekit/agent/gateway_tools.json``. None carries an ``external_id``.
+* ``Runtime``: the container in ``acquirekit/agent/runtime``, built as an arm64 image asset,
   with its own least-privilege role. The role has no ``sts:AssumeRole``: it cannot
   reach an acquired account. Only the Lambda tools can.
 * Optional JWT (for example Cognito) on the Runtime's inbound auth, with the CDK
@@ -42,8 +42,8 @@ from constructs import Construct
 from stacks.iam_stack import GATEWAY_NAME, invoke_model_statement
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-GATEWAY_TOOLS = REPO_ROOT / "src" / "agent" / "gateway_tools.json"
-DOCKERFILE = "src/agent/runtime/Dockerfile"
+GATEWAY_TOOLS = REPO_ROOT / "acquirekit" / "agent" / "gateway_tools.json"
+DOCKERFILE = "acquirekit/agent/runtime/Dockerfile"
 # Runtime names allow letters, digits and underscores only.
 RUNTIME_NAME = "acquirekit_agent"
 RUNTIME_ROLE_NAME = "AcquireKitAgentCoreRuntimeRole"
@@ -51,17 +51,17 @@ RUNTIME_ROLE_NAME = "AcquireKitAgentCoreRuntimeRole"
 # Docker-ignore rules: the image build context is only what the Dockerfile copies.
 IMAGE_CONTEXT = [
     "**",
-    "!src/__init__.py",
-    "!src/agent/__init__.py",
-    "!src/agent/errors.py",
-    "!src/agent/logging_config.py",
-    "!src/agent/verbs.py",
-    "!src/agent/bedrock_config.py",
-    "!src/agent/prompts/system_prompt.txt",
-    "!src/agent/runtime",
-    "src/agent/runtime/__pycache__",
-    "src/agent/runtime/local.py",
-    "src/agent/runtime/client.py",
+    "!acquirekit/__init__.py",
+    "!acquirekit/agent/__init__.py",
+    "!acquirekit/agent/errors.py",
+    "!acquirekit/agent/logging_config.py",
+    "!acquirekit/agent/verbs.py",
+    "!acquirekit/agent/bedrock_config.py",
+    "!acquirekit/agent/prompts/system_prompt.txt",
+    "!acquirekit/agent/runtime",
+    "acquirekit/agent/runtime/__pycache__",
+    "acquirekit/agent/runtime/local.py",
+    "acquirekit/agent/runtime/client.py",
 ]
 
 

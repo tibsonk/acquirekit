@@ -160,7 +160,7 @@ Configure these before running any module:
 export ACQUIREKIT_REGION=us-east-1
 export ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
 export ACQUIREKIT_AGENT_RUNTIME_ARN=arn:aws:bedrock-agentcore:<region>:<id>:runtime/<name>  # only for `acquirekit agent invoke`
-export ACQUIREKIT_BASELINE_PATH=./src/baselines/
+export ACQUIREKIT_BASELINE_PATH=./acquirekit/baselines/
 export ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
 
@@ -201,7 +201,7 @@ Resource names, tags and policy text from the scanned account go into the Claude
 
 ### Run the agent
 
-`acquirekit agent local` runs the agent flow offline on the bundled sample data (needs no AWS account). After deploying the CDK stacks, `acquirekit agent invoke --prompt "..."` calls the AgentCore Runtime. Install the `agent` extra (`pip install "acquirekit[agent]"`) only to run the agent app itself with `python -m src.agent.runtime.app`. See the [deployment guide](DEPLOYMENT_AGENT_GUIDE.md).
+`acquirekit agent local` runs the agent flow offline on the bundled sample data (needs no AWS account). After deploying the CDK stacks, `acquirekit agent invoke --prompt "..."` calls the AgentCore Runtime. Install the `agent` extra (`pip install "acquirekit[agent]"`) only to run the agent app itself with `python -m acquirekit.agent.runtime.app`. See the [deployment guide](DEPLOYMENT_AGENT_GUIDE.md).
 
 ### ExternalId in the agent
 
@@ -226,7 +226,7 @@ acquirekit-discover \
 ```bash
 acquirekit-assess \
   --inventory ./outputs/inventory.json \
-  --baseline ./src/baselines/security_baseline.json \
+  --baseline ./acquirekit/baselines/security_baseline.json \
   --output ./outputs/scorecard.json
 ```
 
@@ -343,7 +343,7 @@ which python   # Should point to .venv/bin/python
 
 ### `ModuleNotFoundError`
 
-**Symptom:** `ModuleNotFoundError: No module named 'src'` or similar import errors.
+**Symptom:** `ModuleNotFoundError: No module named 'acquirekit'` or similar import errors.
 
 **Fix:** Make sure you ran `pip install .` inside the activated virtual environment:
 

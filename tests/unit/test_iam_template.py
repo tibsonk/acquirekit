@@ -1,4 +1,4 @@
-"""Tests for the IAM CloudFormation templates in src/iam/."""
+"""Tests for the IAM CloudFormation templates in acquirekit/iam/."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from src.iam.cfn_yaml import IAM_DIR, load_yaml_template
+from acquirekit.iam.cfn_yaml import IAM_DIR, load_yaml_template
 
-DISCOVERY = Path(__file__).parents[2] / "src" / "agent" / "tools" / "discovery.py"
+DISCOVERY = Path(__file__).parents[2] / "acquirekit" / "agent" / "tools" / "discovery.py"
 
 # boto3 client name -> IAM service prefix, where they differ.
 _PREFIX = {
