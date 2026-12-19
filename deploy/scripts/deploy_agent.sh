@@ -1,28 +1,36 @@
 #!/usr/bin/env bash
-# Deploy the AcquireKit agent and IAM roles into the parent account.
+# Deploy the AcquireKit storage, IAM and agent stacks into the parent account.
 #
-# Usage: ACQUIREKIT_PARENT_ACCOUNT_ID=<PARENT_ACCOUNT_ID> deploy/scripts/deploy_agent.sh
-# Needs: python3.11+, the AWS CDK CLI (npx aws-cdk works), and AWS credentials
-# for the parent account in the environment.
+# Usage:
+#   ACQUIREKIT_PARENT_ACCOUNT_ID=<PARENT_ACCOUNT_ID> \
+#   ACQUIREKIT_ACQUIRED_ACCOUNT_IDS=<ACQUIRED_ACCOUNT_ID>[,<ACQUIRED_ACCOUNT_ID>...] \
+#   deploy/scripts/deploy_agent.sh
+#
+# Optional: ACQUIREKIT_ACQUIRED_ORG_ID (adds an aws:ResourceOrgID condition),
+# ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN (boundary on every role). Extra
+# arguments go to `cdk deploy`.
+# Needs: python3.11+ with pip, the AWS CDK CLI (npx aws-cdk works), and AWS
+# credentials for the parent account in the environment. CDK builds the
+# Lambda dependency layer (arm64 Linux wheels) during synth with the local
+# pip, or with Docker if pip cannot.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${ACQUIREKIT_PARENT_ACCOUNT_ID:?set ACQUIREKIT_PARENT_ACCOUNT_ID}"
+: "${ACQUIREKIT_ACQUIRED_ACCOUNT_IDS:?set ACQUIREKIT_ACQUIRED_ACCOUNT_IDS (comma-separated account IDs)}"
 export ACQUIREKIT_REGION="${ACQUIREKIT_REGION:-us-east-1}"
 PYTHON="${PYTHON:-python3}"
 
 "$PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else "Python 3.11 or newer is required")'
 
-# Lambda dependency layer (Linux wheels, so it works from any host OS).
-LAYER="$ROOT/deploy/build/layer"
-rm -rf "$LAYER"
-mkdir -p "$LAYER/python"
-"$PYTHON" -m pip install --quiet --upgrade \
-  --target "$LAYER/python" \
-  --platform manylinux2014_x86_64 --implementation cp --python-version 3.11 \
-  --only-binary=:all: \
-  "pydantic>=2.0" "rich>=13.0" "jinja2>=3.1" "networkx>=3.0"
+CONTEXT=(-c "acquired_account_ids=$ACQUIREKIT_ACQUIRED_ACCOUNT_IDS")
+if [ -n "${ACQUIREKIT_ACQUIRED_ORG_ID:-}" ]; then
+  CONTEXT+=(-c "acquired_org_id=$ACQUIREKIT_ACQUIRED_ORG_ID")
+fi
+if [ -n "${ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN:-}" ]; then
+  CONTEXT+=(-c "permissions_boundary_arn=$ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN")
+fi
 
 cd "$ROOT/deploy/cdk"
 "$PYTHON" -m pip install --quiet -e "$ROOT[deploy]"
-npx --yes aws-cdk@2 deploy --all --require-approval broadening "$@"
+npx --yes aws-cdk@2 deploy --all --require-approval broadening "${CONTEXT[@]}" "$@"

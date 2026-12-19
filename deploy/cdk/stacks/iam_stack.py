@@ -1,10 +1,25 @@
-"""Parent-account IAM: agent execution role and parent baseline reader role."""
+"""Parent-account IAM: one role per Lambda tool, the agent role, the parent reader.
+
+Least privilege (Well-Architected SEC03):
+
+* Each Lambda tool has its own role. Only ``discovery`` and ``tracker`` may
+  call ``sts:AssumeRole``, and only on ``AcquireKitReadOnlyRole`` in the
+  accounts listed in the ``acquired_account_ids`` CDK context value.
+* Only ``security`` and ``merge_plan`` may invoke Bedrock, and only the one
+  Claude Sonnet model.
+* ``conflicts`` makes no AWS calls, so its role has logging only.
+
+S3 output and guardrail permissions are added by the agent stack, which owns
+those resources, as separate ``AWS::IAM::Policy`` resources (no stack cycle).
+"""
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from typing import Any
 
-from aws_cdk import CfnOutput, Duration, Stack, Tags
+from aws_cdk import Acknowledgment, CfnOutput, Duration, Stack, Tags, Token, Validations
 from aws_cdk import aws_iam as iam
 from constructs import Construct
 
@@ -12,6 +27,21 @@ AGENT_ROLE_NAME = "AcquireKitAgentExecutionRole"
 PARENT_READER_ROLE_NAME = "AcquireKitParentReaderRole"
 READ_ONLY_ROLE_NAME = "AcquireKitReadOnlyRole"
 DEFAULT_MODEL_ID = "anthropic.claude-sonnet-4-20250514"
+
+# Lambda tool module -> IAM role name. Discovery and tracker names are
+# fixed because the customer template (src/iam/acquired_role.yaml) trusts them.
+FUNCTION_ROLE_NAMES: dict[str, str] = {
+    "discovery": "AcquireKitDiscoveryRole",
+    "security": "AcquireKitSecurityRole",
+    "conflicts": "AcquireKitConflictsRole",
+    "merge_plan": "AcquireKitMergePlanRole",
+    "tracker": "AcquireKitTrackerRole",
+}
+ASSUME_ROLE_MODULES = ("discovery", "tracker")
+BEDROCK_MODULES = ("security", "merge_plan")
+
+_ACCOUNT_ID = re.compile(r"^\d{12}$")
+_ORG_ID = re.compile(r"^o-[a-z0-9]{10,32}$")
 
 # Keep in step with src/iam/parent_role.json.
 _PARENT_READ_ACTIONS = [
@@ -41,59 +71,148 @@ _PARENT_READ_ACTIONS = [
     "tag:Get*",
 ]
 
+# Keep in step with DenySensitiveDataReads in src/iam/*.json and acquired_role.yaml.
+# lambda:GetFunctionConfiguration is NOT here: discovery.py calls it for
+# VPC-attached functions (LambdaCollector).
+SENSITIVE_DATA_READS = [
+    "s3:GetObject*",
+    "ec2:GetPasswordData",
+    "ec2:GetConsoleOutput",
+    "ec2:GetConsoleScreenshot",
+    "secretsmanager:GetSecretValue",
+    "ssm:GetParameter*",
+    "kms:Decrypt",
+    "lambda:GetFunction",
+    "ecs:DescribeTaskDefinition",
+    "cloudformation:GetTemplate",
+    "codebuild:BatchGetProjects",
+    "states:DescribeStateMachine",
+]
+
+
+def parse_account_ids(value: str | Sequence[str] | None) -> list[str]:
+    """Return the validated 12-digit account IDs from a list or comma string."""
+    if value is None:
+        return []
+    items = value.split(",") if isinstance(value, str) else list(value)
+    ids = [str(i).strip() for i in items if str(i).strip()]
+    bad = [i for i in ids if not _ACCOUNT_ID.match(i)]
+    if bad:
+        raise ValueError(f"acquired_account_ids has invalid account IDs: {bad}")
+    return sorted(set(ids))
+
 
 class IamStack(Stack):
-    """Creates the two parent-account roles. Same shape as src/iam/*.json."""
+    """Parent-account roles: per-Lambda roles, Bedrock agent role, parent reader."""
 
     def __init__(
         self,
         scope: Construct,
         construct_id: str,
         *,
+        acquired_account_ids: Sequence[str],
+        acquired_org_id: str | None = None,
         model_id: str = DEFAULT_MODEL_ID,
         **kwargs: Any,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
+        accounts = parse_account_ids(acquired_account_ids)
+        if not accounts:
+            # Fail closed: no allow-list means no cross-account access (B-05).
+            raise ValueError(
+                "Set CDK context acquired_account_ids (comma-separated 12-digit IDs), "
+                "e.g. cdk synth -c acquired_account_ids=111111111111,222222222222"
+            )
+        if acquired_org_id and not _ORG_ID.match(acquired_org_id):
+            raise ValueError(f"acquired_org_id is not an Organizations ID: {acquired_org_id}")
 
+        invoke_model = iam.PolicyStatement(
+            sid="InvokeSonnetOnly",
+            actions=["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+            resources=[
+                f"arn:aws:bedrock:*::foundation-model/{model_id}*",
+                f"arn:aws:bedrock:*:{self.account}:inference-profile/*{model_id}*",
+            ],
+        )
+
+        # Bedrock agent resource role. Left for the AgentCore port to replace;
+        # it now only invokes the model (no Lambda trust, no AssumeRole).
         self.agent_role = iam.Role(
             self,
             "AgentExecutionRole",
             role_name=AGENT_ROLE_NAME,
-            description="Execution role for the AcquireKit agent and its Lambda tools.",
+            description="Bedrock agent resource role for AcquireKit. Invokes the model only.",
             max_session_duration=Duration.hours(1),
-            assumed_by=iam.CompositePrincipal(
-                iam.ServicePrincipal(
-                    "bedrock.amazonaws.com",
+            assumed_by=iam.ServicePrincipal(
+                "bedrock.amazonaws.com",
+                conditions={"StringEquals": {"aws:SourceAccount": self.account}},
+            ),
+        )
+        self.agent_role.add_to_policy(invoke_model)
+        # cdk-nag names an unresolved account as <AWS::AccountId>.
+        account = "<AWS::AccountId>" if Token.is_unresolved(self.account) else self.account
+        bedrock_acks = [
+            Acknowledgment(
+                id=f"AwsSolutions-IAM5[Resource::{arn}]",
+                reason="One model only. The wildcards cover the model version suffix and "
+                "the regions a cross-region inference profile routes to.",
+            )
+            for arn in (
+                f"arn:aws:bedrock:*::foundation-model/{model_id}*",
+                f"arn:aws:bedrock:*:{account}:inference-profile/*{model_id}*",
+            )
+        ]
+        Validations.of(self.agent_role).acknowledge(*bedrock_acks)
+        lambda_basic = Acknowledgment(
+            id="AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/"
+            "service-role/AWSLambdaBasicExecutionRole]",
+            reason="AWS-maintained policy that only allows writing to CloudWatch Logs.",
+        )
+
+        self.function_roles: dict[str, iam.Role] = {}
+        for module, role_name in FUNCTION_ROLE_NAMES.items():
+            role = iam.Role(
+                self,
+                f"{module.title().replace('_', '')}Role",
+                role_name=role_name,
+                description=f"Execution role for the AcquireKit {module} Lambda tool.",
+                max_session_duration=Duration.hours(1),
+                assumed_by=iam.ServicePrincipal(
+                    "lambda.amazonaws.com",
                     conditions={"StringEquals": {"aws:SourceAccount": self.account}},
                 ),
-                iam.ServicePrincipal("lambda.amazonaws.com"),
-            ),
-            managed_policies=[
-                iam.ManagedPolicy.from_aws_managed_policy_name(
-                    "service-role/AWSLambdaBasicExecutionRole"
+                managed_policies=[
+                    iam.ManagedPolicy.from_aws_managed_policy_name(
+                        "service-role/AWSLambdaBasicExecutionRole"
+                    )
+                ],
+            )
+            Validations.of(role).acknowledge(lambda_basic)
+            self.function_roles[module] = role
+
+        conditions: dict[str, Any] = {}
+        if acquired_org_id:
+            conditions = {"StringEquals": {"aws:ResourceOrgID": acquired_org_id}}
+        acquired_arns = [f"arn:aws:iam::{a}:role/{READ_ONLY_ROLE_NAME}" for a in accounts]
+        for module in ASSUME_ROLE_MODULES:
+            self.function_roles[module].add_to_policy(
+                iam.PolicyStatement(
+                    sid="AssumeAcquiredReadOnlyRoles",
+                    actions=["sts:AssumeRole"],
+                    resources=acquired_arns,
+                    conditions=conditions or None,
                 )
-            ],
-        )
-        self.agent_role.add_to_policy(
+            )
+        self.function_roles["discovery"].add_to_policy(
             iam.PolicyStatement(
-                sid="AssumeReadOnlyRoles",
+                sid="AssumeParentReaderRole",
                 actions=["sts:AssumeRole"],
-                resources=[
-                    f"arn:aws:iam::*:role/{READ_ONLY_ROLE_NAME}",
-                    f"arn:aws:iam::{self.account}:role/{PARENT_READER_ROLE_NAME}",
-                ],
+                resources=[f"arn:aws:iam::{self.account}:role/{PARENT_READER_ROLE_NAME}"],
             )
         )
-        self.agent_role.add_to_policy(
-            iam.PolicyStatement(
-                sid="InvokeSonnetOnly",
-                actions=["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
-                resources=[
-                    f"arn:aws:bedrock:*::foundation-model/{model_id}*",
-                    f"arn:aws:bedrock:*:{self.account}:inference-profile/*{model_id}*",
-                ],
-            )
-        )
+        for module in BEDROCK_MODULES:
+            self.function_roles[module].add_to_policy(invoke_model)
+            Validations.of(self.function_roles[module]).acknowledge(*bedrock_acks)
 
         self.parent_reader_role = iam.Role(
             self,
@@ -101,11 +220,21 @@ class IamStack(Stack):
             role_name=PARENT_READER_ROLE_NAME,
             description="Read-only role used to read the parent baseline.",
             max_session_duration=Duration.hours(1),
-            assumed_by=iam.ArnPrincipal(self.agent_role.role_arn),
+            assumed_by=iam.ArnPrincipal(self.function_roles["discovery"].role_arn),
             managed_policies=[
                 iam.ManagedPolicy.from_aws_managed_policy_name("SecurityAudit"),
                 iam.ManagedPolicy.from_aws_managed_policy_name("job-function/ViewOnlyAccess"),
             ],
+        )
+        Validations.of(self.parent_reader_role).acknowledge(
+            *[
+                Acknowledgment(
+                    id=f"AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/{name}]",
+                    reason="AWS-maintained read-only policy, capped by the explicit "
+                    "DenyAllExceptReadOnly and DenySensitiveDataReads statements.",
+                )
+                for name in ("SecurityAudit", "job-function/ViewOnlyAccess")
+            ]
         )
         self.parent_reader_role.add_to_policy(
             iam.PolicyStatement(
@@ -115,7 +244,17 @@ class IamStack(Stack):
                 resources=["*"],
             )
         )
+        self.parent_reader_role.add_to_policy(
+            iam.PolicyStatement(
+                sid="DenySensitiveDataReads",
+                effect=iam.Effect.DENY,
+                actions=SENSITIVE_DATA_READS,
+                resources=["*"],
+            )
+        )
 
         Tags.of(self).add("Project", "AcquireKit")
         CfnOutput(self, "AgentRoleArn", value=self.agent_role.role_arn)
+        CfnOutput(self, "DiscoveryRoleArn", value=self.function_roles["discovery"].role_arn)
+        CfnOutput(self, "TrackerRoleArn", value=self.function_roles["tracker"].role_arn)
         CfnOutput(self, "ParentReaderRoleArn", value=self.parent_reader_role.role_arn)
