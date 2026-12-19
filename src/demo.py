@@ -139,6 +139,8 @@ def run_demo(output_dir: Path) -> int:
                 str(inventory),
                 "--parent-inventory",
                 str(parent),
+                "--baseline",
+                os.path.relpath(cli._BASELINE),
                 "--parent-account-id",
                 _PARENT_ACCOUNT_ID,
                 "--output-dir",
