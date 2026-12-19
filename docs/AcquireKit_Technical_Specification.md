@@ -243,8 +243,8 @@ The CDK app (`deploy/cdk/stacks/`) creates them. See [AgentCore design](architec
 | Role | Trusted by | Allowed |
 |------|-----------|---------|
 | `AcquireKitAgentCoreRuntimeRole` | `bedrock-agentcore.amazonaws.com` (`aws:SourceAccount`, `aws:SourceArn`) | Read the agent code zip (or pull the image), logs, X-Ray, metrics, `bedrock:InvokeModel*` on one Claude model, `bedrock:ApplyGuardrail`, `bedrock-agentcore:InvokeGateway`. No `sts:AssumeRole` |
-| `AcquireKitGatewayRole` | `bedrock-agentcore.amazonaws.com` (`aws:SourceAccount`, `aws:SourceArn`) | `lambda:InvokeFunction` on the five tool functions |
-| `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` | `lambda.amazonaws.com` | `sts:AssumeRole` into `AcquireKitReadOnlyRole` of the listed accounts, read the ExternalId secret, write their own output prefix |
+| `AcquireKitGatewayRole` | `bedrock-agentcore.amazonaws.com` (`aws:SourceAccount`, `aws:SourceArn`) | `lambda:InvokeFunction` on the six tool functions |
+| `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole`, `AcquireKitLandingZoneRole` | `lambda.amazonaws.com` | `sts:AssumeRole` into `AcquireKitReadOnlyRole` of the listed accounts, read the ExternalId secret, write their own output prefix |
 | `AcquireKitSecurityRole`, `AcquireKitMergePlanRole` | `lambda.amazonaws.com` | Invoke one Claude model, apply the Guardrail, read and write their output prefixes |
 | `AcquireKitConflictsRole` | `lambda.amazonaws.com` | Logging and output prefixes only |
 
@@ -257,7 +257,7 @@ Used when the parent's baseline is defined in their own AWS Config rules, SCPs, 
 ## 6. Agent Configuration (Bedrock AgentCore)
 
 - **Runtime** `acquirekit_agent`: arm64 agent (Strands Agents SDK and the `bedrock-agentcore` SDK), shipped as a direct code deployment zip built with pip (default, no Docker) or, with the CDK context `agentRuntimeMode=container`, as a container built from `acquirekit/agent/runtime/Dockerfile`. Protocol HTTP, IAM (SigV4) inbound auth by default, optional JWT. The system prompt is `acquirekit/agent/prompts/system_prompt.txt`. The model is Claude Sonnet through the regional inference profile, with the optional Guardrail.
-- **Gateway** `acquirekit-gateway`: MCP, IAM (SigV4) inbound auth. Five Lambda targets: `discovery` (`run_discovery`), `security` (`assess`), `conflicts` (`detect`), `merge-plan` (`generate`), `tracker` (`track`). The tool schemas are in `acquirekit/agent/gateway_tools.json`, generated from `acquirekit/agent/tool_schemas.py`. No tool takes an `external_id`; discovery and tracker take an `account_alias`.
+- **Gateway** `acquirekit-gateway`: MCP, IAM (SigV4) inbound auth. Six Lambda targets: `discovery` (`run_discovery`), `security` (`assess`), `conflicts` (`detect`), `landing-zone` (`check`), `merge-plan` (`generate`), `tracker` (`track`). The tool schemas are in `acquirekit/agent/gateway_tools.json`, generated from `acquirekit/agent/tool_schemas.py`. No tool takes an `external_id`; discovery, tracker and landing-zone take an `account_alias`.
 - **Hand-over between tools:** each tool writes its output files to the outputs bucket and returns `s3://` URIs, which the agent passes to the next tool.
 
 ---

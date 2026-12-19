@@ -2,14 +2,16 @@
 
 Least privilege (Well-Architected SEC03):
 
-* Each Lambda tool has its own role. Only ``discovery`` and ``tracker`` may
-  call ``sts:AssumeRole``, and only on ``AcquireKitReadOnlyRole`` in the
+* Each Lambda tool has its own role. Only ``discovery``, ``tracker`` and
+  ``landing_zone`` may call ``sts:AssumeRole``, and only on ``AcquireKitReadOnlyRole`` in the
   accounts listed in the ``acquired_account_ids`` CDK context value.
 * Only ``security`` and ``merge_plan`` may invoke Bedrock, and only the one
   Claude Sonnet model.
+* ``landing_zone`` also reads the parent organization with list/get calls on
+  Organizations and Control Tower (no write action, no resource-level scoping exists).
 * ``conflicts`` makes no AWS calls, so its role has logging only.
 
-The AgentCore Gateway role may invoke only the five tool functions. The AgentCore
+The AgentCore Gateway role may invoke only the six tool functions. The AgentCore
 Runtime role is created next to the Runtime (``agentcore_stack.py``) because it
 needs the image repository and the Gateway ARN.
 
@@ -43,6 +45,7 @@ FUNCTION_ROLE_NAMES: dict[str, str] = {
     "discovery": "AcquireKitDiscoveryRole",
     "security": "AcquireKitSecurityRole",
     "conflicts": "AcquireKitConflictsRole",
+    "landing_zone": "AcquireKitLandingZoneRole",
     "merge_plan": "AcquireKitMergePlanRole",
     "tracker": "AcquireKitTrackerRole",
 }
@@ -52,10 +55,11 @@ FUNCTION_NAMES: dict[str, str] = {
     "discovery": "acquirekit-discovery",
     "security": "acquirekit-security",
     "conflicts": "acquirekit-conflicts",
+    "landing_zone": "acquirekit-landing-zone",
     "merge_plan": "acquirekit-merge-plan",
     "tracker": "acquirekit-tracker",
 }
-ASSUME_ROLE_MODULES = ("discovery", "tracker")
+ASSUME_ROLE_MODULES = ("discovery", "tracker", "landing_zone")
 BEDROCK_MODULES = ("security", "merge_plan")
 
 _ACCOUNT_ID = re.compile(r"^\d{12}$")
@@ -106,6 +110,25 @@ SENSITIVE_DATA_READS = [
     "cloudformation:GetTemplate",
     "codebuild:BatchGetProjects",
     "states:DescribeStateMachine",
+]
+
+
+# The only parent-organization calls the landing-zone Lambda makes. All read-only.
+LANDING_ZONE_READ_ACTIONS = [
+    "organizations:DescribeOrganization",
+    "organizations:ListRoots",
+    "organizations:ListOrganizationalUnitsForParent",
+    "organizations:ListAccountsForParent",
+    "organizations:ListPolicies",
+    "organizations:DescribePolicy",
+    "organizations:ListTargetsForPolicy",
+    "organizations:ListAWSServiceAccessForOrganization",
+    "organizations:ListDelegatedAdministrators",
+    "organizations:ListDelegatedServicesForAccount",
+    "controltower:ListLandingZones",
+    "controltower:GetLandingZone",
+    "controltower:ListEnabledControls",
+    "controltower:ListEnabledBaselines",
 ]
 
 
@@ -236,6 +259,20 @@ class IamStack(Stack):
                 resources=[f"arn:aws:iam::{self.account}:role/{PARENT_READER_ROLE_NAME}"],
             )
         )
+        self.function_roles["landing_zone"].add_to_policy(
+            iam.PolicyStatement(
+                sid="ReadParentOrganization",
+                actions=LANDING_ZONE_READ_ACTIONS,
+                resources=["*"],
+            )
+        )
+        Validations.of(self.function_roles["landing_zone"]).acknowledge(
+            Acknowledgment(
+                id="AwsSolutions-IAM5[Resource::*]",
+                reason="Organizations and Control Tower list/get calls on the organization "
+                "have no resource-level permissions. The actions are read-only.",
+            )
+        )
         for module in BEDROCK_MODULES:
             self.function_roles[module].add_to_policy(invoke_model)
             Validations.of(self.function_roles[module]).acknowledge(*bedrock_acks)
@@ -314,4 +351,5 @@ class IamStack(Stack):
         CfnOutput(self, "GatewayRoleArn", value=self.gateway_role.role_arn)
         CfnOutput(self, "DiscoveryRoleArn", value=self.function_roles["discovery"].role_arn)
         CfnOutput(self, "TrackerRoleArn", value=self.function_roles["tracker"].role_arn)
+        CfnOutput(self, "LandingZoneRoleArn", value=self.function_roles["landing_zone"].role_arn)
         CfnOutput(self, "ParentReaderRoleArn", value=self.parent_reader_role.role_arn)

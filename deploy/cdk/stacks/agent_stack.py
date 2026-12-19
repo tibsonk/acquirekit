@@ -1,4 +1,4 @@
-"""The five Lambda tools behind the AgentCore Gateway, and their guardrail.
+"""The six Lambda tools behind the AgentCore Gateway, and their guardrail.
 
 ``agentcore_stack.py`` creates the Gateway and the Runtime and points the
 Gateway at these functions. Here:
@@ -77,6 +77,7 @@ TOOLS: dict[str, tuple[str, str, int, int]] = {
     "discovery": ("acquirekit-discovery", "discovery", 900, 2048),
     "security": ("acquirekit-security", "security", 300, 512),
     "conflicts": ("acquirekit-conflicts", "conflicts", 300, 512),
+    "landing-zone": ("acquirekit-landing-zone", "landing_zone", 600, 512),
     "merge-plan": ("acquirekit-merge-plan", "merge_plan", 600, 512),
     "tracker": ("acquirekit-tracker", "tracker", 300, 512),
 }
@@ -87,12 +88,13 @@ S3_ACCESS: dict[str, tuple[tuple[str, ...], str]] = {
     "discovery": ((), "discovery"),
     "security": (("discovery",), "security"),
     "conflicts": (("discovery",), "conflicts"),
+    "landing_zone": (("discovery",), "landing_zone"),
     "merge_plan": (("discovery", "security", "conflicts"), "merge_plan"),
     "tracker": (("merge_plan", "tracker"), "tracker"),
 }
 BEDROCK_MODULES = ("security", "merge_plan")
 # Keep in step with iam_stack.py (a test compares them).
-ASSUME_ROLE_MODULES = ("discovery", "tracker")
+ASSUME_ROLE_MODULES = ("discovery", "tracker", "landing_zone")
 EXTERNAL_ID_SECRET_PREFIX = "acquirekit/external-id/"
 
 # The function code is the ``acquirekit`` package and nothing else (no tests, docs, site,

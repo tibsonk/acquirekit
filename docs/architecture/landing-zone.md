@@ -18,7 +18,8 @@ flowchart LR
 
 The schemas are in `acquirekit/outputs/schemas/landing_zone_schema.py`. The code is in
 `acquirekit/agent/tools/landing_zone/`: `collector.py` (the only AWS calls), `analyzer.py` (a pure
-function) and `cli.py`. It has no Lambda. Run it from the command line.
+function), `cli.py` and `handler.py`. Run it from the command line, or let the deployed agent call it
+as the `landing-zone` Gateway tool.
 
 ## What is read
 
@@ -33,6 +34,29 @@ Run `collect-org` there. A failed call becomes a warning in the report, not a cr
 `AcquireKitParentReaderRole` (`acquirekit/iam/parent_role.json`) holds `organizations:Describe*`,
 `organizations:List*`, `controltower:Get*` and `controltower:List*`. The acquired role needs
 nothing new: its allow list already covers the calls above.
+
+## As an agent tool
+
+The Gateway target `landing-zone` (tool `check`, Lambda `acquirekit-landing-zone`) runs
+`collect-org`, `collect-account` and `check` in one call. Arguments: `inventory_path` (the `s3://`
+URI from `run_discovery`), `target_account_id`, `role_arn`, `account_alias` and optionally
+`target_ou`. It returns the finding counts by severity, the suggested OU and the `s3://` URIs of the
+report, the snapshot and the account state (prefix `landing_zone/`). It never takes an ExternalId:
+the Lambda reads the ExternalId secret named for the account alias.
+
+Its role `AcquireKitLandingZoneRole` (`iam_stack.py`) has three kinds of access:
+
+| Access | Scope |
+|--------|-------|
+| Organizations and Control Tower list, describe and get calls (the list under "What is read") | `*`: these calls have no resource-level permissions. No write action |
+| `sts:AssumeRole` | `AcquireKitReadOnlyRole` in the listed acquired accounts only, with the ExternalId |
+| `secretsmanager:GetSecretValue` | The ExternalId secrets only (name prefix acquirekit/external-id/) |
+
+Organization policies can be listed only from the management account or a delegated
+administrator. The Lambda runs in the account where you deploy the stacks, so deploy them there if
+you want the policy findings. Elsewhere the report carries warnings and fewer findings. The
+Lambda reads the Control Tower home Region from `ACQUIREKIT_REGION` (the stack Region). The
+customer role must trust `AcquireKitLandingZoneRole` (add it to `TrustedRoleArns`; the setup script does).
 
 ## Findings
 

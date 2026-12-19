@@ -139,3 +139,78 @@ def test_conflicts_merge_plan_tracker_chain(tmp_path: Path) -> None:
     track_body = _body(resp)
     assert Path(track_body["json_path"]).exists()
     assert track_body["completion_percentage"] == 0.0
+
+
+# --- landing-zone check -------------------------------------------------------------------
+
+
+@pytest.fixture
+def landing_zone_env(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """A moto account with an organization, one ExternalId secret and no output bucket."""
+    import boto3
+    from moto import mock_aws
+
+    for var in ("ACQUIREKIT_OUTPUT_BUCKET", "ACQUIREKIT_OUTPUT_PREFIX"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    monkeypatch.setenv("ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX", "acquirekit/external-id/")
+    with mock_aws():
+        boto3.client("organizations").create_organization(FeatureSet="ALL")
+        boto3.client("secretsmanager").create_secret(
+            Name="acquirekit/external-id/assoc", SecretString="not-a-real-id"
+        )
+        yield
+
+
+def _landing_zone_event(tmp_path: Path, **overrides: str) -> dict[str, Any]:
+    inventory = json.loads((FIXTURES / "acquired_inventory.json").read_text())
+    account = inventory["account_id"]
+    event = {
+        "inventory_path": str(FIXTURES / "acquired_inventory.json"),
+        "target_account_id": account,
+        "role_arn": f"arn:aws:iam::{account}:role/AcquireKitReadOnlyRole",
+        "account_alias": "assoc",
+        "output_dir": str(tmp_path),
+    }
+    return {**event, **overrides}
+
+
+def test_landing_zone_handler(landing_zone_env: Any, tmp_path: Path) -> None:
+    from acquirekit.agent.tools import landing_zone
+
+    body = landing_zone.lambda_handler(_landing_zone_event(tmp_path), None)
+    assert body["total_findings"] == sum(body["findings_by_severity"].values())
+    assert body["organization_id"].startswith("o-")
+    assert Path(body["json_path"]).exists()
+    assert Path(body["markdown_path"]).exists()
+    assert (tmp_path / "organization_snapshot.json").exists()
+    # The ExternalId is read from Secrets Manager and never returned.
+    assert "not-a-real-id" not in json.dumps(body)
+
+
+def test_landing_zone_handler_rejects_bad_input(landing_zone_env: Any, tmp_path: Path) -> None:
+    from acquirekit.agent.tools import landing_zone
+
+    with pytest.raises(ValueError, match="missing required"):
+        landing_zone.lambda_handler({}, None)
+    other = "arn:aws:iam::999999999999:role/AcquireKitReadOnlyRole"
+    with pytest.raises(ValueError, match="role ARN in the target account"):
+        landing_zone.lambda_handler(_landing_zone_event(tmp_path, role_arn=other), None)
+    with pytest.raises(ValueError, match="12 digits"):
+        landing_zone.lambda_handler(_landing_zone_event(tmp_path, target_account_id="12"), None)
+    with pytest.raises(Exception, match="nope|ExternalId|secret"):
+        landing_zone.lambda_handler(_landing_zone_event(tmp_path, account_alias="nope"), None)
+
+
+def test_landing_zone_handler_refuses_another_tool_name(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from acquirekit.agent.tools import landing_zone
+
+    ctx = SimpleNamespace(
+        client_context=SimpleNamespace(custom={"bedrockAgentCoreToolName": "x___y"})
+    )
+    with pytest.raises(ValueError, match="implements"):
+        landing_zone.lambda_handler(_landing_zone_event(tmp_path), ctx)

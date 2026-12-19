@@ -1,4 +1,4 @@
-"""AgentCore Gateway tool definitions for the five Lambda tools.
+"""AgentCore Gateway tool definitions for the six Lambda tools.
 
 One entry per Gateway target. ``python -m acquirekit.agent.tool_schemas`` writes
 ``acquirekit/agent/gateway_tools.json``, which the CDK app reads and which the Gateway
@@ -7,7 +7,7 @@ shows to the agent as MCP tools. A test keeps the file in step with this module.
 The visible tool name is ``<target>___<tool>``. Target names allow letters,
 digits and single hyphens only, so they differ from the Lambda module names.
 
-No tool takes an ``external_id`` or an ``output_dir``. Discovery and tracker take
+No tool takes an ``external_id`` or an ``output_dir``. Discovery, tracker and landing-zone take
 an ``account_alias`` and the Lambda reads the ExternalId from Secrets Manager.
 Path arguments are ``s3://`` URIs of the outputs bucket (see ``lambda_utils``).
 """
@@ -98,6 +98,29 @@ TOOLS: dict[str, dict[str, Any]] = {
                     "parent_path": _str("Parent inventory JSON: " + _S3_NOTE),
                 },
                 ["acquired_path", "parent_path"],
+            ),
+        },
+    },
+    "landing-zone": {
+        "function": "acquirekit-landing-zone",
+        "module": "landing_zone",
+        "tool": {
+            "name": "check",
+            "description": "Check whether the acquired account can join the parent AWS "
+            "Organization or Control Tower landing zone. Reads the parent organization and the "
+            "acquired account (read-only). Returns findings by severity and a suggested target OU.",
+            "inputSchema": _schema(
+                {
+                    "inventory_path": _str("Inventory JSON: " + _S3_NOTE),
+                    "target_account_id": _str("12-digit ID of the acquired account."),
+                    "role_arn": _str("ARN of AcquireKitReadOnlyRole in the acquired account."),
+                    "account_alias": _str(
+                        "Alias of the acquired account. The Lambda reads its ExternalId "
+                        "from Secrets Manager. Never ask for or pass an ExternalId."
+                    ),
+                    "target_ou": _str("OU id to check against. Omit to use the suggested OU."),
+                },
+                ["inventory_path", "target_account_id", "role_arn", "account_alias"],
             ),
         },
     },

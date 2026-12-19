@@ -20,7 +20,7 @@ Each diagram is written twice: PNG for the README (GitHub shows it everywhere) a
 | Source (`acquirekit/`) | Output (`../images/`) | Shows |
 |---|---|---|
 | `high_level_architecture.py` | `high-level-architecture.png` | Operator, parent account, acquired account, role assumption |
-| `readme_architecture.py` | `readme-architecture.png` | The five modules and the accounts they touch |
+| `readme_architecture.py` | `readme-architecture.png` | The five modules, the landing-zone check and the accounts they touch |
 | `data_flow.py` | `data-flow.png` | Typed documents passed between modules |
 | `iam_trust_model.py` | `iam-trust-model.png` | Role trust chain and the read-only role's allow and deny |
 | `aws_services_map.py` | `aws-services-map.png` | AWS services each module calls |

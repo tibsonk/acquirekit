@@ -7,9 +7,9 @@ flowchart TB
     subgraph parent["Parent Account"]
         AgentCore["bedrock-agentcore.amazonaws.com"]
         RuntimeRole["AcquireKitAgentCoreRuntimeRole\n(no sts:AssumeRole)"]
-        GatewayRole["AcquireKitGatewayRole\n(invoke the 5 tool Lambdas)"]
+        GatewayRole["AcquireKitGatewayRole\n(invoke the 6 tool Lambdas)"]
         LambdaSvc["lambda.amazonaws.com"]
-        ToolRoles["AcquireKitDiscoveryRole\nAcquireKitTrackerRole"]
+        ToolRoles["AcquireKitDiscoveryRole\nAcquireKitTrackerRole\nAcquireKitLandingZoneRole"]
         OperatorRole["Operator role\n(CLI scans)"]
     end
 
@@ -31,8 +31,8 @@ flowchart TB
 
 ## Trust Chain Summary
 
-1. **AgentCore** (`bedrock-agentcore.amazonaws.com`) is trusted by `AcquireKitAgentCoreRuntimeRole` and `AcquireKitGatewayRole`. Both trust policies require `aws:SourceAccount`. The Runtime role may call Bedrock (one Claude model and the Guardrail) and the Gateway. The Gateway role may invoke the five tool functions. Neither role has `sts:AssumeRole`.
-2. **Lambda** is trusted by `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole`. Only these two roles, and any operator role you add to `TrustedRoleArns`, assume `AcquireKitReadOnlyRole` in the acquired account, using `sts:AssumeRole` with a required `ExternalId` condition. The ExternalId is read from Secrets Manager by account alias; the model never sees it. STS sessions are limited to **1 hour** maximum duration.
+1. **AgentCore** (`bedrock-agentcore.amazonaws.com`) is trusted by `AcquireKitAgentCoreRuntimeRole` and `AcquireKitGatewayRole`. Both trust policies require `aws:SourceAccount`. The Runtime role may call Bedrock (one Claude model and the Guardrail) and the Gateway. The Gateway role may invoke the six tool functions. Neither role has `sts:AssumeRole`.
+2. **Lambda** is trusted by `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` and `AcquireKitLandingZoneRole`. Only these three roles, and any operator role you add to `TrustedRoleArns`, assume `AcquireKitReadOnlyRole` in the acquired account, using `sts:AssumeRole` with a required `ExternalId` condition. The ExternalId is read from Secrets Manager by account alias; the model never sees it. STS sessions are limited to **1 hour** maximum duration.
 3. **ReadOnlyRole** grants access to AWS resources through two AWS managed policies:
    - `SecurityAudit` - read access to security configuration
    - `ViewOnlyAccess` - read access to resource metadata

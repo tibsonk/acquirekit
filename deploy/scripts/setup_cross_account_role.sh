@@ -15,6 +15,8 @@
 #                        (the deployed agent's Lambda role); set to "" to leave it out
 #   TRACKER_ROLE_ARN     default arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitTrackerRole;
 #                        set to "" to keep the Integration Tracker out
+#   LANDING_ZONE_ROLE_ARN default arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitLandingZoneRole;
+#                        set to "" to keep the landing-zone check out
 #   The roles must exist in the parent account before you run this.
 #   PERMISSIONS_BOUNDARY_ARN  managed policy ARN to use as the role's boundary
 #   STACK_NAME           default AcquireKitReadOnlyRole
@@ -25,10 +27,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${EXTERNAL_ID:?set EXTERNAL_ID}"
 DISCOVERY_ROLE_ARN="${DISCOVERY_ROLE_ARN:-arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitDiscoveryRole}"
 TRACKER_ROLE_ARN="${TRACKER_ROLE_ARN-arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitTrackerRole}"
+LANDING_ZONE_ROLE_ARN="${LANDING_ZONE_ROLE_ARN-arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitLandingZoneRole}"
 OPERATOR_ROLE_ARN="${OPERATOR_ROLE_ARN:-}"
 if [ -z "${TRUSTED_ROLE_ARNS:-}" ]; then
   TRUSTED_ROLE_ARNS=""
-  for arn in "$OPERATOR_ROLE_ARN" "$DISCOVERY_ROLE_ARN" "$TRACKER_ROLE_ARN"; do
+  for arn in "$OPERATOR_ROLE_ARN" "$DISCOVERY_ROLE_ARN" "$TRACKER_ROLE_ARN" "$LANDING_ZONE_ROLE_ARN"; do
     [ -n "$arn" ] && TRUSTED_ROLE_ARNS="${TRUSTED_ROLE_ARNS:+$TRUSTED_ROLE_ARNS,}$arn"
   done
 fi

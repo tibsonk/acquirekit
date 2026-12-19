@@ -98,6 +98,46 @@
     }
   },
   {
+    "target": "landing-zone",
+    "function": "acquirekit-landing-zone",
+    "module": "landing_zone",
+    "tool": {
+      "name": "check",
+      "description": "Check whether the acquired account can join the parent AWS Organization or Control Tower landing zone. Reads the parent organization and the acquired account (read-only). Returns findings by severity and a suggested target OU.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "inventory_path": {
+            "type": "string",
+            "description": "Inventory JSON: s3:// URI in the outputs bucket, as returned by the earlier tool."
+          },
+          "target_account_id": {
+            "type": "string",
+            "description": "12-digit ID of the acquired account."
+          },
+          "role_arn": {
+            "type": "string",
+            "description": "ARN of AcquireKitReadOnlyRole in the acquired account."
+          },
+          "account_alias": {
+            "type": "string",
+            "description": "Alias of the acquired account. The Lambda reads its ExternalId from Secrets Manager. Never ask for or pass an ExternalId."
+          },
+          "target_ou": {
+            "type": "string",
+            "description": "OU id to check against. Omit to use the suggested OU."
+          }
+        },
+        "required": [
+          "inventory_path",
+          "target_account_id",
+          "role_arn",
+          "account_alias"
+        ]
+      }
+    }
+  },
+  {
     "target": "merge-plan",
     "function": "acquirekit-merge-plan",
     "module": "merge_plan",

@@ -14,8 +14,8 @@
 # delegated administrator): create a StackSet from this file with permission
 # model SERVICE_MANAGED and capability CAPABILITY_NAMED_IAM. Parameters:
 #   ParentAccountId = <PARENT_ACCOUNT_ID>
-#   DiscoveryRoleArn = arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitDiscoveryRole
-#   TrackerRoleArn   = arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitTrackerRole (optional)
+#   TrustedRoleArns = comma-separated parent role ARNs: AcquireKitDiscoveryRole and, for the
+#                     agent's other tools, AcquireKitTrackerRole and AcquireKitLandingZoneRole
 #   ExternalId      = <EXTERNAL_ID>
 # Then add stack instances for the target OUs or accounts. Use one ExternalId
 # for all accounts in the StackSet, and pass the same value to
@@ -41,8 +41,8 @@ Parameters:
     Description: >-
       Comma-separated ARNs of the roles in the parent account that may assume
       the read-only role. Put the operator role (the one you run the CLI as)
-      and, for the deployed agent, AcquireKitDiscoveryRole and
-      AcquireKitTrackerRole. The roles must exist and have no path problems.
+      and, for the deployed agent, AcquireKitDiscoveryRole,
+      AcquireKitTrackerRole and AcquireKitLandingZoneRole. The roles must exist and have no path problems.
     AllowedPattern: ^arn:aws:iam::\d{12}:role/[\w+=.@/-]+(,\s*arn:aws:iam::\d{12}:role/[\w+=.@/-]+)*$
     ConstraintDescription: TrustedRoleArns must be a comma-separated list of IAM role ARNs.
 

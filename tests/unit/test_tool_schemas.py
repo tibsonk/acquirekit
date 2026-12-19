@@ -39,11 +39,12 @@ def test_no_tool_takes_an_external_id_or_output_dir() -> None:
         assert not {"external_id", "output_dir"} & names, entry["target"]
 
 
-def test_five_targets() -> None:
+def test_six_targets() -> None:
     assert [e["function"] for e in tool_schemas.generate()] == [
         "acquirekit-discovery",
         "acquirekit-security",
         "acquirekit-conflicts",
+        "acquirekit-landing-zone",
         "acquirekit-merge-plan",
         "acquirekit-tracker",
     ]

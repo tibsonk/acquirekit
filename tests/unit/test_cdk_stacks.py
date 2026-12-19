@@ -106,6 +106,7 @@ def test_bedrock_only_for_security_merge_plan_and_runtime(
             "AcquireKitDiscoveryRole",
             "AcquireKitSecurityRole",
             "AcquireKitConflictsRole",
+            "AcquireKitLandingZoneRole",
             "AcquireKitMergePlanRole",
             "AcquireKitTrackerRole",
             "AcquireKitGatewayRole",
@@ -123,7 +124,7 @@ def test_bedrock_only_for_security_merge_plan_and_runtime(
     assert all("claude-sonnet-4" in str(r) for r in invoke["Resource"])
 
 
-def test_assume_role_only_discovery_and_tracker_scoped_to_accounts(
+def test_assume_role_only_discovery_tracker_landing_zone_scoped_to_accounts(
     templates: dict[str, dict[str, Any]],
 ) -> None:
     no_assume = (
@@ -135,7 +136,7 @@ def test_assume_role_only_discovery_and_tracker_scoped_to_accounts(
     )
     for name in no_assume:
         assert "sts:AssumeRole" not in _actions(_role_statements(templates, name))
-    for name in ("AcquireKitDiscoveryRole", "AcquireKitTrackerRole"):
+    for name in ("AcquireKitDiscoveryRole", "AcquireKitTrackerRole", "AcquireKitLandingZoneRole"):
         stmts = _role_statements(templates, name)
         acquired = [s for s in stmts if s.get("Sid") == "AssumeAcquiredReadOnlyRoles"][0]
         assert acquired["Resource"] == [
@@ -157,6 +158,7 @@ def test_lambda_hardening(templates: dict[str, dict[str, Any]]) -> None:
         "discovery",
         "security",
         "conflicts",
+        "landing_zone",
         "merge_plan",
         "tracker",
     }
@@ -173,7 +175,7 @@ def test_lambda_hardening(templates: dict[str, dict[str, Any]]) -> None:
         # One role per function, never the Gateway or Runtime role.
         assert "GatewayRole" not in json.dumps(p["Role"])
         assert "RuntimeRole" not in json.dumps(p["Role"])
-    assert len({json.dumps(f["Properties"]["Role"]) for f in functions}) == 5
+    assert len({json.dumps(f["Properties"]["Role"]) for f in functions}) == 6
     for lg in log_groups.values():
         assert lg["Properties"]["RetentionInDays"] == 90
         assert "KmsKeyId" in lg["Properties"]
@@ -185,7 +187,7 @@ def test_lambda_hardening(templates: dict[str, dict[str, Any]]) -> None:
 def test_alarms_on_errors_and_duration(templates: dict[str, dict[str, Any]]) -> None:
     alarms = _resources(templates["AcquireKitAgent"], "AWS::CloudWatch::Alarm").values()
     metrics = sorted(a["Properties"]["MetricName"] for a in alarms)
-    assert metrics == ["Duration"] * 5 + ["Errors"] * 5
+    assert metrics == ["Duration"] * 6 + ["Errors"] * 6
     topic = next(iter(_resources(templates["AcquireKitAgent"], "AWS::SNS::Topic").values()))
     assert "KmsMasterKeyId" in topic["Properties"]
     for a in alarms:
@@ -218,7 +220,7 @@ def test_no_bedrock_agents_resources(templates: dict[str, dict[str, Any]]) -> No
     assert "AcquireKitAgentExecutionRole" not in json.dumps(templates)
 
 
-def test_gateway_is_iam_only_with_five_lambda_targets(
+def test_gateway_is_iam_only_with_six_lambda_targets(
     templates: dict[str, dict[str, Any]],
 ) -> None:
     t = templates["AcquireKitAgentCore"]
@@ -227,7 +229,7 @@ def test_gateway_is_iam_only_with_five_lambda_targets(
     assert gateway["Properties"]["ProtocolType"] == "MCP"
     targets = _resources(t, "AWS::BedrockAgentCore::GatewayTarget").values()
     names = {x["Properties"]["Name"] for x in targets}
-    assert names == {"discovery", "security", "conflicts", "merge-plan", "tracker"}
+    assert names == {"discovery", "security", "conflicts", "landing-zone", "merge-plan", "tracker"}
     for x in targets:
         props = x["Properties"]
         assert props["CredentialProviderConfigurations"] == [
@@ -237,13 +239,13 @@ def test_gateway_is_iam_only_with_five_lambda_targets(
         assert "output_dir" not in json.dumps(props)
 
 
-def test_gateway_role_invokes_only_the_five_functions(
+def test_gateway_role_invokes_only_the_six_functions(
     templates: dict[str, dict[str, Any]],
 ) -> None:
     stmts = _role_statements(templates, "AcquireKitGatewayRole")
     assert _actions(stmts) == {"lambda:InvokeFunction"}
     resources = json.dumps([s["Resource"] for s in stmts])
-    assert resources.count(":function:acquirekit-") == 5
+    assert resources.count(":function:acquirekit-") == 6
     assert "*" not in resources
     trust = _resources(templates["AcquireKitIam"], "AWS::IAM::Role")[
         _role_logical_id(templates, "AcquireKitGatewayRole")
@@ -257,7 +259,7 @@ def test_lambdas_are_invokable_only_by_the_gateway_role(
     templates: dict[str, dict[str, Any]],
 ) -> None:
     perms = _resources(templates["AcquireKitAgent"], "AWS::Lambda::Permission").values()
-    assert len(list(perms)) == 5
+    assert len(list(perms)) == 6
     for p in _resources(templates["AcquireKitAgent"], "AWS::Lambda::Permission").values():
         assert p["Properties"]["Action"] == "lambda:InvokeFunction"
         assert "GatewayRole" in json.dumps(p["Properties"]["Principal"])
@@ -487,7 +489,7 @@ def test_lambda_code_asset_handlers_import(
         for r in _resources(templates["AcquireKitAgent"], "AWS::Lambda::Function").values()
         if r["Properties"].get("Handler")
     }
-    assert len(handlers) == 5
+    assert len(handlers) == 6
     for handler in handlers:
         module, _, func = handler.rpartition(".")
         probe = f"import importlib; assert callable(getattr(importlib.import_module({module!r}), {func!r}))"
@@ -523,3 +525,72 @@ def test_dockerignore_matches_the_cdk_image_context() -> None:
         if line and not line.startswith("#")
     ]
     assert rules == IMAGE_CONTEXT
+
+
+LANDING_ZONE_ORG_ACTIONS = {
+    "organizations:DescribeOrganization",
+    "organizations:ListRoots",
+    "organizations:ListOrganizationalUnitsForParent",
+    "organizations:ListAccountsForParent",
+    "organizations:ListPolicies",
+    "organizations:DescribePolicy",
+    "organizations:ListTargetsForPolicy",
+    "organizations:ListAWSServiceAccessForOrganization",
+    "organizations:ListDelegatedAdministrators",
+    "organizations:ListDelegatedServicesForAccount",
+    "controltower:ListLandingZones",
+    "controltower:GetLandingZone",
+    "controltower:ListEnabledControls",
+    "controltower:ListEnabledBaselines",
+}
+
+
+def test_landing_zone_role_is_read_only_and_least_privilege(
+    templates: dict[str, dict[str, Any]],
+) -> None:
+    stmts = _role_statements(templates, "AcquireKitLandingZoneRole")
+    org = [s for s in stmts if s.get("Sid") == "ReadParentOrganization"][0]
+    assert set(org["Action"]) == LANDING_ZONE_ORG_ACTIONS
+    # Only list/describe/get verbs, so nothing can change the organization.
+    assert all(a.split(":")[1].startswith(("List", "Describe", "Get")) for a in org["Action"])
+    acts = _actions(stmts)
+    assert not {"bedrock:InvokeModel", "s3:DeleteObject"} & acts
+    assert "secretsmanager:GetSecretValue" in acts
+    prefixes = {a.split(":")[0] for a in acts}
+    assert prefixes <= {"organizations", "controltower", "sts", "secretsmanager", "s3", "kms",
+                        "xray", "sqs", "logs"}  # fmt: skip
+
+
+def test_landing_zone_function_config(templates: dict[str, dict[str, Any]]) -> None:
+    template = templates["AcquireKitAgent"]
+    fn = next(
+        f
+        for f in _resources(template, "AWS::Lambda::Function").values()
+        if f["Properties"]["FunctionName"] == "acquirekit-landing-zone"
+    )
+    p = fn["Properties"]
+    assert p["Handler"] == "acquirekit.agent.tools.landing_zone.lambda_handler"
+    assert p["TracingConfig"] == {"Mode": "Active"}
+    assert "DeadLetterConfig" in p
+    env = p["Environment"]["Variables"]
+    assert env["ACQUIREKIT_OUTPUT_PREFIX"] == "landing_zone/"
+    assert env["ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX"] == "acquirekit/external-id/"
+    assert "ACQUIREKIT_GUARDRAIL_ID" not in env
+    alarms = _resources(template, "AWS::CloudWatch::Alarm").values()
+    assert sum("LandingZone" in json.dumps(a["Properties"]["Dimensions"]) for a in alarms) == 2
+
+
+def test_gateway_target_schema_for_landing_zone(templates: dict[str, dict[str, Any]]) -> None:
+    targets = _resources(templates["AcquireKitAgentCore"], "AWS::BedrockAgentCore::GatewayTarget")
+    target = next(t for t in targets.values() if t["Properties"]["Name"] == "landing-zone")
+    tool = target["Properties"]["TargetConfiguration"]["Mcp"]["Lambda"]["ToolSchema"][
+        "InlinePayload"
+    ][0]
+    assert tool["Name"] == "check"
+    assert set(tool["InputSchema"]["Properties"]) == {
+        "inventory_path",
+        "target_account_id",
+        "role_arn",
+        "account_alias",
+        "target_ou",
+    }

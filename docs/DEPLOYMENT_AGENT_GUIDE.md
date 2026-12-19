@@ -43,10 +43,10 @@ Their definitions live in `acquirekit/iam/` (CloudFormation JSON and YAML, custo
 | Role | Account | Trust (who may assume) | Permissions | Why |
 |------|---------|------------------------|-------------|-----|
 | `AcquireKitAgentCoreRuntimeRole` | Parent | `bedrock-agentcore.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` (AgentCore resources in this account and region) | Read its code package (zip mode: `s3:GetObject` on the one object) or pull its image (container mode), write its own logs, X-Ray, `cloudwatch:PutMetricData` (namespace `bedrock-agentcore`), `bedrock:InvokeModel*` on the one Claude model and its inference profile, `bedrock:ApplyGuardrail` on the AcquireKit Guardrail, `bedrock-agentcore:InvokeGateway` on the AcquireKit Gateway. No `sts:AssumeRole` | Runs the agent. It cannot reach an acquired account |
-| `AcquireKitGatewayRole` | Parent | `bedrock-agentcore.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` of `gateway/acquirekit-gateway-*` | `lambda:InvokeFunction` on the five tool functions only | Lets the Gateway call the tools |
-| `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` and three more | Parent | `lambda.amazonaws.com` | One role per tool Lambda. Only discovery and tracker may `sts:AssumeRole`, only into `AcquireKitReadOnlyRole` of the listed accounts | The tools do the cross-account work |
+| `AcquireKitGatewayRole` | Parent | `bedrock-agentcore.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` of `gateway/acquirekit-gateway-*` | `lambda:InvokeFunction` on the six tool functions only | Lets the Gateway call the tools |
+| `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole`, `AcquireKitLandingZoneRole` and three more | Parent | `lambda.amazonaws.com` | One role per tool Lambda. Only discovery, tracker and landing-zone may `sts:AssumeRole`, only into `AcquireKitReadOnlyRole` of the listed accounts | The tools do the cross-account work |
 | `AcquireKitParentReaderRole` | Parent | The discovery Lambda role | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Reads the parent account to build the baseline inventory without write access. Also holds `organizations:Describe*`, `organizations:List*`, `controltower:Get*` and `controltower:List*` for the landing-zone check; deploy it in the Organization management account for that check |
-| `AcquireKitReadOnlyRole` | Acquired | every role in `TrustedRoleArns` (the operator role and, for the agent, `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole`), only with the matching `sts:ExternalId` (minimum 16 characters) and `aws:PrincipalAccount` = the parent account. Sessions last at most 1 hour | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Lets AcquireKit read the acquired account. The customer deploys it and can delete it at any time |
+| `AcquireKitReadOnlyRole` | Acquired | every role in `TrustedRoleArns` (the operator role and, for the agent, `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` and `AcquireKitLandingZoneRole`), only with the matching `sts:ExternalId` (minimum 16 characters) and `aws:PrincipalAccount` = the parent account. Sessions last at most 1 hour | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Lets AcquireKit read the acquired account. The customer deploys it and can delete it at any time |
 
 Deny statements on both reader roles (do not weaken them):
 
@@ -85,8 +85,8 @@ The customer's own administrator normally deploys the acquired-account stack. Yo
 | `acquirekit/iam/parent_role.json` | CloudFormation template for the parent reader role |
 | `deploy/cdk/app.py`, `cdk.json` | CDK app entry point (stacks `AcquireKitStorage`, `AcquireKitIam`, `AcquireKitAgent`, `AcquireKitAgentCore`) |
 | `deploy/cdk/stacks/iam_stack.py` | CDK: per-Lambda roles, Gateway role, parent reader role |
-| `deploy/cdk/stacks/agent_stack.py` | CDK: five Lambda tools, dependency layer, Guardrail, alarms and SNS topic |
-| `deploy/cdk/stacks/agentcore_stack.py` | CDK: AgentCore Gateway, five targets, Runtime and its role |
+| `deploy/cdk/stacks/agent_stack.py` | CDK: six Lambda tools, dependency layer, Guardrail, alarms and SNS topic |
+| `deploy/cdk/stacks/agentcore_stack.py` | CDK: AgentCore Gateway, six targets, Runtime and its role |
 | `deploy/scripts/deploy_agent.sh` | Builds the Lambda layer and the agent zip with pip and runs `cdk deploy --all` |
 | `deploy/scripts/deploy_cloudshell.sh` | Checks prerequisites, installs into a venv, bootstraps CDK if needed and calls `deploy_agent.sh`. For AWS CloudShell |
 | `deploy/cdk/stacks/agent_package.py` | Builds the agent zip with pip and `zipfile`: arm64 Linux wheels, reproducible, fails over 250 MB |
@@ -113,7 +113,7 @@ CDK stages every asset under `deploy/cdk/cdk.out/asset.<hash>/`. Each one holds 
 
 | Asset | Built from | Contains |
 |-------|-----------|----------|
-| Lambda code (all five tools share it) | `deploy/cdk/stacks/agent_stack.py` (`_CODE_EXCLUDES`) | `acquirekit/` only, without `acquirekit/agent/runtime/`, `acquirekit/demo_data/`, `acquirekit/iam/guard/` and caches. Handlers are `acquirekit.agent.tools.<module>.lambda_handler` |
+| Lambda code (all six tools share it) | `deploy/cdk/stacks/agent_stack.py` (`_CODE_EXCLUDES`) | `acquirekit/` only, without `acquirekit/agent/runtime/`, `acquirekit/demo_data/`, `acquirekit/iam/guard/` and caches. Handlers are `acquirekit.agent.tools.<module>.lambda_handler` |
 | Dependency layer | `deploy/cdk/stacks/agent_stack.py` (`LAYER_REQUIREMENTS`) | `python/` with boto3, pydantic, rich, jinja2 and networkx for arm64 |
 | Runtime package (default, zip) | `deploy/cdk/stacks/agent_package.py` (`AGENT_FILES`, `acquirekit/agent/runtime/requirements.txt`) | `main.py`, the agent app and the few shared files it imports, plus the pinned dependencies as Python 3.13 arm64 wheels. About 50 MB zipped. Cached in `.agent-package/` under `deploy/cdk` (git-ignored). No tools, tests or docs |
 | Runtime image (container mode) | `acquirekit/agent/runtime/Dockerfile`, `.dockerignore`, `IMAGE_CONTEXT` in `deploy/cdk/stacks/agentcore_stack.py` | The same files as the zip. Built only with `-c agentRuntimeMode=container` |
@@ -203,11 +203,12 @@ The script makes a venv in `~/.acquirekit-venv`, runs `pip install -e ".[deploy]
 ```bash
 export EXTERNAL_ID="$(openssl rand -hex 16)"
 export PARENT_ACCOUNT_ID="$ACQUIREKIT_PARENT_ACCOUNT_ID"
-# The role trusts a list (TrustedRoleArns). By default: the two Lambda roles. Add your own
+# The role trusts a list (TrustedRoleArns). By default: the three Lambda roles. Add your own
 # operator role to scan from the CLI too:
 export OPERATOR_ROLE_ARN="<PARENT_OPERATOR_ROLE_ARN>"   # optional
 export DISCOVERY_ROLE_ARN="arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitDiscoveryRole"
 export TRACKER_ROLE_ARN="arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitTrackerRole"
+export LANDING_ZONE_ROLE_ARN="arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitLandingZoneRole"
 aws sts get-caller-identity          # Account must be <ACQUIRED_ACCOUNT_ID>
 deploy/scripts/setup_cross_account_role.sh
 ```
@@ -247,7 +248,7 @@ With the prefix `acquirekit/external-id/`, the agent calls `run_discovery` with 
 
    Expected: `./outputs/first-run/inventory.json` and `inventory.md`, with a resource count per service and a list of warnings for APIs the role could not read. Missing permissions are warnings, not crashes.
 5. Optional full chain (needs a parent inventory JSON and Bedrock access): `acquirekit assess`, `acquirekit conflicts`, `acquirekit plan`. See `docs/QUICKSTART.md`.
-6. Agent: `export ACQUIREKIT_AGENT_RUNTIME_ARN=<AgentRuntimeArn output>` and run `acquirekit agent invoke --prompt "List your tools and what each one does."`. The reply must name the five tools. Then ask for a discovery of `<ACQUIRED_ACCOUNT_ID>` with the alias from step 8. Logs: log group `/aws/bedrock-agentcore/runtimes/<runtime id>-DEFAULT`; the Gateway and tool logs are in `/aws/lambda/...` (names in the `AcquireKitAgent` stack). Alarms notify the `AlarmTopicArn` SNS topic; subscribe an address to it.
+6. Agent: `export ACQUIREKIT_AGENT_RUNTIME_ARN=<AgentRuntimeArn output>` and run `acquirekit agent invoke --prompt "List your tools and what each one does."`. The reply must name the six tools (discovery, security, conflicts, landing-zone, merge-plan, tracker). Then ask for a discovery of `<ACQUIRED_ACCOUNT_ID>` with the alias from step 8. Logs: log group `/aws/bedrock-agentcore/runtimes/<runtime id>-DEFAULT`; the Gateway and tool logs are in `/aws/lambda/...` (names in the `AcquireKitAgent` stack). Alarms notify the `AlarmTopicArn` SNS topic; subscribe an address to it.
    The Runtime log groups are created by AgentCore with default CloudWatch Logs encryption. To use the project key: `aws logs associate-kms-key --log-group-name <name> --kms-key-id <OutputKeyArn>` (the key policy already allows CloudWatch Logs).
 7. Read-only proof: CloudTrail in the acquired account shows only `Get*`, `List*` and `Describe*` calls from the role session,. Any write call from AcquireKit is a bug; stop and report it.
 

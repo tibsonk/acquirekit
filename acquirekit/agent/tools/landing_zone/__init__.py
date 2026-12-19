@@ -12,7 +12,7 @@ Layout:
 * ``collector.py``: ``collect_organization`` and ``collect_account_state`` (the only AWS calls).
 * ``analyzer.py``: ``analyze``, a pure function over the schemas in
   ``acquirekit/outputs/schemas/landing_zone_schema.py``.
-* ``cli.py``: ``acquirekit landing-zone``.
+* ``cli.py``, ``handler.py``: ``acquirekit landing-zone`` and the Lambda entry point.
 """
 
 from acquirekit.agent.tools.landing_zone.analyzer import analyze
@@ -20,5 +20,6 @@ from acquirekit.agent.tools.landing_zone.collector import (
     collect_account_state,
     collect_organization,
 )
+from acquirekit.agent.tools.landing_zone.handler import lambda_handler
 
-__all__ = ["analyze", "collect_account_state", "collect_organization"]
+__all__ = ["analyze", "collect_account_state", "collect_organization", "lambda_handler"]

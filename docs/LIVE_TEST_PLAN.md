@@ -42,14 +42,15 @@ Other costs come from what you create to test: empty VPCs, subnets, security gro
    acquirekit demo --output-dir ./demo-output   # offline check, no AWS
    ```
 
-2. Pick the principal that runs the scans: a role in the parent account, for example `<PARENT_OPERATOR_ROLE_ARN>`. The customer role trusts a list of parent roles (`TrustedRoleArns`): your operator role, and for the deployed agent `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole`. It trusts them only when the ExternalId matches and the caller is in the parent account. A role you list must already exist in the parent account.
+2. Pick the principal that runs the scans: a role in the parent account, for example `<PARENT_OPERATOR_ROLE_ARN>`. The customer role trusts a list of parent roles (`TrustedRoleArns`): your operator role, and for the deployed agent `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` and `AcquireKitLandingZoneRole`. It trusts them only when the ExternalId matches and the caller is in the parent account. A role you list must already exist in the parent account.
 3. In each acquired account, deploy the read-only role. Run with that account's credentials:
 
    ```bash
    export PARENT_ACCOUNT_ID=<PARENT_ACCOUNT_ID>
    export OPERATOR_ROLE_ARN=<PARENT_OPERATOR_ROLE_ARN>
    # To run the optional deployed-agent step later, deploy the parent stacks first and keep the
-   # defaults below, so AcquireKitDiscoveryRole and AcquireKitTrackerRole are trusted too. If
+   # defaults below, so AcquireKitDiscoveryRole, AcquireKitTrackerRole and
+   # AcquireKitLandingZoneRole are trusted too. If
    # they do not exist yet, skip them now and re-run this script after the deploy:
    export DISCOVERY_ROLE_ARN=""
    export TRACKER_ROLE_ARN=""
@@ -132,7 +133,7 @@ Run `acquirekit run --dry-run ...` first to see the planned calls and the worst-
    ```bash
    export PARENT_ACCOUNT_ID=<PARENT_ACCOUNT_ID> EXTERNAL_ID=<the same ExternalId as before>
    export OPERATOR_ROLE_ARN=<PARENT_OPERATOR_ROLE_ARN>
-   unset DISCOVERY_ROLE_ARN TRACKER_ROLE_ARN   # use the defaults: AcquireKitDiscoveryRole and AcquireKitTrackerRole
+   unset DISCOVERY_ROLE_ARN TRACKER_ROLE_ARN LANDING_ZONE_ROLE_ARN   # use the defaults: the three Lambda roles
    deploy/scripts/setup_cross_account_role.sh
    ```
 
@@ -270,6 +271,14 @@ acquirekit run --inventory ./live-test/s1/inventory.json \
   --account-state ./live-test/s4/account_state.json \
   --baseline ./live-test/lz_baseline.json --output-dir ./live-test/s4/result
 ```
+
+**Agent step (after the S1 deploy).** Run it only if the stacks are deployed in `<PARENT_ORG_MANAGEMENT_ACCOUNT>` (or a delegated administrator) and the customer role trusts `AcquireKitLandingZoneRole`:
+
+```bash
+acquirekit agent invoke --prompt "Scan account <ACQUIRED_ACCOUNT_A> (alias <ALIAS_A>, role arn:aws:iam::<ACQUIRED_ACCOUNT_A>:role/AcquireKitReadOnlyRole), then check whether it can join our AWS Organization landing zone. Give the findings by severity and the suggested target OU."
+```
+
+Pass: the reply gives finding counts and a target OU from the `landing-zone` tool; `s3://<outputs bucket>/landing_zone/<run id>/landing_zone_report.json` exists; the finding IDs match the CLI result above; the agent never asks for an ExternalId; the Lambda log has no ExternalId. If the Lambda runs outside the management account, expect warnings about unreadable policies and compare only the findings that do not need them.
 
 **Expected output.** `landing_zone_report.json` and `.md` with findings and a suggested target OU, a scorecard against the landing-zone baseline, a conflict report against the landing-zone account, and a merge plan whose "Landing-Zone Readiness" section lists the findings. `report.html` has a "Landing zone" section.
 

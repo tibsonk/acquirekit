@@ -32,7 +32,7 @@ acquirekit discover \
 | `acquirekit demo` | Offline run on sample data |
 | `acquirekit discover` | Module 1 on one account |
 | `acquirekit discover-org` | Scan every account in an AWS Organization. `--org-account` lists the members through a role in the acquired management account (two-hop), so a parent operator can scan an acquired Organization |
-| `acquirekit landing-zone` | Check whether an account can join your Organization or Control Tower landing zone: OUs, SCPs, RCPs, controls, root user, Config, GuardDuty. Suggests a target OU. Read-only |
+| `acquirekit landing-zone` | Check whether an account can join your Organization or Control Tower landing zone: OUs, SCPs, RCPs, controls, root user, Config, GuardDuty. Suggests a target OU. Read-only. The deployed agent has it too, as the `landing-zone` Gateway tool |
 | `acquirekit run` | Run the pipeline. `--dry-run` shows the plan and cost, `--token-budget` caps Bedrock tokens |
 | `acquirekit report` | Build one combined `report.html` from the module outputs. [Sample](examples/sample-output/report.html) |
 | `acquirekit role-link` | Print a Launch Stack link for the customer role |

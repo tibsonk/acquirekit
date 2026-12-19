@@ -4,7 +4,13 @@ from diagrams import Cluster, Diagram, Edge
 from diagrams.aws.compute import EC2, ECS, EKS, Lambda
 from diagrams.aws.cost import CostExplorer
 from diagrams.aws.database import RDS
-from diagrams.aws.management import Cloudformation, Cloudtrail, Config
+from diagrams.aws.management import (
+    Cloudformation,
+    Cloudtrail,
+    Config,
+    ControlTower,
+    Organizations,
+)
 from diagrams.aws.ml import Bedrock
 from diagrams.aws.network import VPC
 from diagrams.aws.security import IAM, Guardduty, SecurityHub
@@ -35,6 +41,8 @@ with Diagram(
             top >> Edge(style="invis") >> bottom
     with Cluster("Module 2: Security", graph_attr=PLAIN_CLUSTER):
         [SecurityHub("Security Hub"), Guardduty("GuardDuty"), Cloudtrail("CloudTrail")]
+    with Cluster("Landing-zone check", graph_attr=PLAIN_CLUSTER):
+        [Organizations("Organizations"), ControlTower("Control Tower")]
     with Cluster("Modules 2 and 4: reasoning", graph_attr=PLAIN_CLUSTER):
         Bedrock("Amazon Bedrock\n(Claude Sonnet)")
     with Cluster("Module 5: Tracker", graph_attr=PLAIN_CLUSTER):

@@ -25,9 +25,9 @@ with Diagram(
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
         agentcore = Bedrock("bedrock-agentcore\n.amazonaws.com")
         runtime_role = IAMRole("AcquireKitAgentCore\nRuntimeRole\n(no AssumeRole)")
-        gateway_role = IAMRole("AcquireKit\nGatewayRole\n(invoke 5 Lambdas)")
+        gateway_role = IAMRole("AcquireKit\nGatewayRole\n(invoke 6 Lambdas)")
         lambda_svc = Lambda("lambda.amazonaws.com")
-        disc_role = IAMRole("AcquireKit DiscoveryRole\nand TrackerRole")
+        disc_role = IAMRole("AcquireKit DiscoveryRole,\nTrackerRole and\nLandingZoneRole")
         operator_role = IAMRole("Operator role\n(CLI scans)")
         sts = IdentityAndAccessManagementIamAWSSts("AWS STS\n(session <= 1 h)")
     with Cluster("Acquired account", graph_attr=ACQUIRED_CLUSTER):

@@ -1,4 +1,4 @@
-"""Amazon Bedrock AgentCore: Gateway with the five Lambda tools, and the agent Runtime.
+"""Amazon Bedrock AgentCore: Gateway with the six Lambda tools, and the agent Runtime.
 
 Resources (CloudFormation ``AWS::BedrockAgentCore::*``, CDK L1 in ``aws_bedrockagentcore``):
 
@@ -123,7 +123,7 @@ class AgentCoreStack(Stack):
             self,
             "Gateway",
             name=GATEWAY_NAME,
-            description="AcquireKit tools: discovery, security, conflicts, merge plan, tracker.",
+            description="AcquireKit tools: discovery, security, conflicts, landing zone, merge plan, tracker.",
             role_arn=gateway_role.role_arn,
             authorizer_type="AWS_IAM",
             protocol_type="MCP",

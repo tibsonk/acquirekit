@@ -4,7 +4,7 @@
 
 AcquireKit is an AI-powered M&A cloud integration assessment tool built on AWS. It performs read-only scans of acquired AWS environments and produces integration planning deliverables.
 
-The agent runs on Amazon Bedrock AgentCore Runtime and calls five Lambda tools through an AgentCore Gateway. See [AgentCore design](architecture/agentcore.md).
+The agent runs on Amazon Bedrock AgentCore Runtime and calls six Lambda tools through an AgentCore Gateway. See [AgentCore design](architecture/agentcore.md).
 
 ![Overall system](images/acquirekit-overall.svg)
 
@@ -15,9 +15,9 @@ The agent runs on Amazon Bedrock AgentCore Runtime and calls five Lambda tools t
 ## Cross-Account Access Pattern
 
 1. Customer deploys `AcquireKitReadOnlyRole` via CloudFormation in their acquired account
-2. The parent-account `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole` (the Lambda execution roles of those two tools) assume that role with ExternalId, and so can any operator role listed in the role's `TrustedRoleArns`. The agent itself cannot. For an acquired Organization, `discover-org --org-account` first assumes the role in the Organization's management account to list the members (two hops).
+2. The parent-account `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` and `AcquireKitLandingZoneRole` (the Lambda execution roles of those three tools) assume that role with ExternalId, and so can any operator role listed in the role's `TrustedRoleArns`. The agent itself cannot. For an acquired Organization, `discover-org --org-account` first assumes the role in the Organization's management account to list the members (two hops).
 
-The optional [landing-zone check](architecture/landing-zone.md) reads the parent Organization and Control Tower and the acquired account, and feeds the merge plan.
+The optional [landing-zone check](architecture/landing-zone.md) reads the parent Organization and Control Tower and the acquired account, and feeds the merge plan. The deployed agent runs it as the `landing-zone` Gateway tool.
 3. STS sessions limited to 1 hour; refreshed as needed
 4. All API calls are read-only — explicit Deny on mutating actions
 
@@ -28,7 +28,7 @@ The optional [landing-zone check](architecture/landing-zone.md) reads the parent
 ### Trust Chain
 
 1. **Customer deploys** the CloudFormation template → creates `AcquireKitReadOnlyRole`
-2. **Lambda** is trusted by `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole` via service principal
+2. **Lambda** is trusted by `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` and `AcquireKitLandingZoneRole` via service principal
 3. These roles call `sts:AssumeRole` with the required ExternalId, read from Secrets Manager by account alias. The AgentCore Runtime and Gateway roles have no `sts:AssumeRole`
 4. **ReadOnlyRole** grants access via SecurityAudit + ViewOnlyAccess policies
 5. **Explicit Deny** inline policy blocks all create/update/delete/put operations
