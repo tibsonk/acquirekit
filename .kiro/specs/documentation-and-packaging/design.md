@@ -88,9 +88,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/aws-samples/acquirekit"
-Repository = "https://github.com/aws-samples/acquirekit"
-Documentation = "https://github.com/aws-samples/acquirekit/tree/main/docs"
+Homepage = "https://github.com/<OWNER>/acquirekit"
+Repository = "https://github.com/<OWNER>/acquirekit"
+Documentation = "https://github.com/<OWNER>/acquirekit/tree/main/docs"
 ```
 
 **1b. Optional dev dependencies:**
