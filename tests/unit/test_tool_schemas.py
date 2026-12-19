@@ -22,7 +22,9 @@ def test_generated_file_is_current() -> None:
 
 @pytest.mark.parametrize("entry", tool_schemas.generate(), ids=lambda e: e["target"])
 def test_entry_matches_handler(entry: dict[str, Any]) -> None:
-    source = (ROOT / "acquirekit" / "agent" / "tools" / f"{entry['module']}.py").read_text()
+    tools = ROOT / "acquirekit" / "agent" / "tools"
+    files = [tools / f"{entry['module']}.py", *(tools / entry["module"]).rglob("*.py")]
+    source = "\n".join(f.read_text() for f in files if f.is_file())
     assert f'tool="{entry["tool"]["name"]}"' in source
     # Gateway target names allow letters, digits and single hyphens.
     assert re.fullmatch(r"([0-9a-zA-Z][-]?){1,100}", entry["target"])

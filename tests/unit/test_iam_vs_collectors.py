@@ -25,7 +25,14 @@ import pytest
 from acquirekit.iam.cfn_yaml import load_yaml_template
 
 ROOT = Path(__file__).resolve().parents[2]
-DISCOVERY = ROOT / "acquirekit" / "agent" / "tools" / "discovery.py"
+DISCOVERY = ROOT / "acquirekit" / "agent" / "tools" / "discovery"
+
+
+def _discovery_source() -> str:
+    """All Python source of the discovery package, joined."""
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(DISCOVERY.rglob("*.py")))
+
+
 ROLE_TEMPLATE = ROOT / "acquirekit" / "iam" / "acquired_role.yaml"
 
 # boto3 service name -> IAM action prefix, where they differ.
@@ -81,7 +88,14 @@ def is_denied(action: str) -> str | None:
 
 def _called_operations() -> Iterator[tuple[str | None, str]]:
     """Yield ``(service or None, boto3 method)`` for every client call in discovery.py."""
-    tree = ast.parse(DISCOVERY.read_text(encoding="utf-8"))
+    tree = ast.Module(
+        body=[
+            n
+            for p in sorted(DISCOVERY.rglob("*.py"))
+            for n in ast.parse(p.read_text(encoding="utf-8")).body
+        ],
+        type_ignores=[],
+    )
     for fn in ast.walk(tree):
         if not isinstance(fn, ast.FunctionDef | ast.AsyncFunctionDef):
             continue
@@ -134,7 +148,7 @@ def _called_operations() -> Iterator[tuple[str | None, str]]:
 
 
 def _discovery_services() -> set[str]:
-    return set(re.findall(r'\.client\(\s*"([a-z0-9-]+)"', DISCOVERY.read_text(encoding="utf-8")))
+    return set(re.findall(r'\.client\(\s*"([a-z0-9-]+)"', _discovery_source()))
 
 
 # Names that appear as ``operation=`` labels but are not API operations.

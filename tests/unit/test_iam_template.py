@@ -11,7 +11,13 @@ import pytest
 
 from acquirekit.iam.cfn_yaml import IAM_DIR, load_yaml_template
 
-DISCOVERY = Path(__file__).parents[2] / "acquirekit" / "agent" / "tools" / "discovery.py"
+DISCOVERY = Path(__file__).parents[2] / "acquirekit" / "agent" / "tools" / "discovery"
+
+
+def _discovery_source() -> str:
+    """All Python source of the discovery package, joined."""
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(DISCOVERY.rglob("*.py")))
+
 
 # boto3 client name -> IAM service prefix, where they differ.
 _PREFIX = {
@@ -75,7 +81,7 @@ def test_deny_allow_list_is_read_only(acquired: dict[str, Any]) -> None:
 def test_deny_covers_every_discovery_client(acquired: dict[str, Any]) -> None:
     actions = _not_actions(_role(acquired, "AcquireKitReadOnlyRole"))
     prefixes = {a.split(":")[0] for a in actions}
-    clients = set(re.findall(r'\.client\(\s*"([a-z0-9-]+)"', DISCOVERY.read_text()))
+    clients = set(re.findall(r'\.client\(\s*"([a-z0-9-]+)"', _discovery_source()))
     assert clients, "no boto3 clients found in discovery.py"
     missing = {_PREFIX.get(c, c) for c in clients} - prefixes
     assert not missing, f"deny allow-list lacks services: {sorted(missing)}"
@@ -119,7 +125,7 @@ def test_read_roles_deny_sensitive_data_reads(acquired: dict[str, Any]) -> None:
 
 
 def test_discovery_never_calls_denied_apis() -> None:
-    source = DISCOVERY.read_text()
+    source = _discovery_source()
     for call in (
         "get_object(",
         "get_function(",
@@ -137,7 +143,7 @@ def test_discovery_never_calls_denied_apis() -> None:
 
 def test_get_function_configuration_stays_allowed(acquired: dict[str, Any]) -> None:
     """Discovery calls it for VPC-attached Lambdas, so it must not be denied."""
-    assert "get_function_configuration(" in DISCOVERY.read_text()
+    assert "get_function_configuration(" in _discovery_source()
     props = _role(acquired, "AcquireKitReadOnlyRole")
     assert "lambda:GetFunctionConfiguration" not in _sensitive_deny(props)
     assert "lambda:Get*" in _not_actions(props)

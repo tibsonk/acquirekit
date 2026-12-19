@@ -46,7 +46,8 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from acquirekit.agent.tools.discovery import DiscoveryRequest, _collect_paginated  # noqa: PLC2701
+from acquirekit.agent.tools.discovery import DiscoveryRequest
+from acquirekit.agent.tools.discovery.base import _collect_paginated  # noqa: PLC2701
 from acquirekit.outputs.schemas.inventory_schema import (
     PartialDataWarning,
     ResourceEntry,
@@ -1047,8 +1048,8 @@ def test_collect_paginated_unexpected_construction_exception(
 # **Validates: Requirements 4.1, 4.3 / Property 4 (the derivation slice)**
 # ===========================================================================
 
-from acquirekit.agent.tools.discovery import (  # noqa: E402, PLC2701
-    CrossAccountReferenceCollector,
+from acquirekit.agent.tools.discovery import CrossAccountReferenceCollector  # noqa: E402
+from acquirekit.agent.tools.discovery.collectors.cross_account import (  # noqa: E402, PLC2701
     _extract_account_id_from_principal,
 )
 from acquirekit.outputs.schemas.inventory_schema import (  # noqa: E402
@@ -2543,7 +2544,8 @@ def _mask_volatile_fields(data: dict[str, Any]) -> dict[str, Any]:
 def _stub_external_id_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
     """The Lambda reads the ExternalId from Secrets Manager (B-06); stub it here."""
     monkeypatch.setattr(
-        "acquirekit.agent.tools.discovery.resolve_external_id", lambda alias: _FIXTURE_EXTERNAL_ID
+        "acquirekit.agent.tools.discovery.handler.resolve_external_id",
+        lambda alias: _FIXTURE_EXTERNAL_ID,
     )
 
 
