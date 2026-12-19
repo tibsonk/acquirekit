@@ -1,10 +1,10 @@
 # AcquireKit Security Posture Scorecard — Account 123456789012
 
-_Assessment timestamp (UTC): 2026-12-19T03:24:54.919478Z_
+_Assessment timestamp (UTC): 2026-12-19T03:40:10.468580Z_
 
 _Schema version: `1.0`_
 
-_Inventory: `demo-output/inventory.json`_ | _Baseline: `src/baselines/security_baseline.json`_
+_Inventory: `inventory.json`_ | _Baseline: `security_baseline.json`_
 
 ## Executive Summary
 

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "acquired_account_id": "123456789012",
   "parent_account_id": "987654321098",
-  "analysis_timestamp": "2026-12-19T03:24:54.930643Z",
+  "analysis_timestamp": "2026-12-19T03:40:10.479919Z",
   "conflicts": [
     {
       "conflict_id": "CIDR_OVERLAP-f79065966057",
