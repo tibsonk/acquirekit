@@ -13,7 +13,8 @@ from botocore.exceptions import ClientError
 
 from acquirekit.agent import bedrock_config as bc
 from acquirekit.agent.tools.merge_plan import MergePlanGenerator
-from acquirekit.agent.tools.security import ClaudeAnalyzer, EnvironmentInventory, SecurityBaseline
+from acquirekit.agent.tools.security import ClaudeAnalyzer, SecurityBaseline
+from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
 
 
 @pytest.fixture(autouse=True)

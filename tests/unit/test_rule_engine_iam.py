@@ -183,7 +183,7 @@ class TestRuleEngineEvaluate:
         gaps, _ = engine.evaluate(inventory_with_violations)
         # Verify ordering: CRITICAL gaps before HIGH before MEDIUM
         severities = [g.severity for g in gaps]
-        from acquirekit.agent.tools.security import _SEVERITY_RANK
+        from acquirekit.agent.tools.security.gaps import _SEVERITY_RANK
 
         ranks = [_SEVERITY_RANK[s] for s in severities]
         assert ranks == sorted(ranks)

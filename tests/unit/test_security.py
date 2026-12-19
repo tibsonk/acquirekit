@@ -742,7 +742,8 @@ class TestDeterministicGapIdGeneration:
 # Feature: security-posture-assessment, Property 7
 # ---------------------------------------------------------------------------
 
-from acquirekit.agent.tools.security import _SEVERITY_RANK, deduplicate_gaps
+from acquirekit.agent.tools.security import deduplicate_gaps
+from acquirekit.agent.tools.security.gaps import _SEVERITY_RANK
 
 
 @st.composite
