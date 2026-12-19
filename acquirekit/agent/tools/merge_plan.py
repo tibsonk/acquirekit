@@ -552,10 +552,11 @@ class MergePlanGenerator:
                 # Validation failed — result is list of error strings
                 last_errors = result
                 self._logger.warning(
-                    "Response validation failed (attempt %d/%d): %d errors",
+                    "Response validation failed (attempt %d/%d): %d errors: %s",
                     attempt,
                     self.MAX_ATTEMPTS,
                     len(last_errors),
+                    "; ".join(last_errors[:3])[:400],
                 )
 
         # --- All attempts exhausted ---
