@@ -147,9 +147,7 @@ class TestPromptAssemblerInit:
 class TestAssemble:
     """Tests for PromptAssembler.assemble() method."""
 
-    def test_produces_nonempty_prompt(
-        self, assembler, sample_inventory, sample_conflicts
-    ) -> None:
+    def test_produces_nonempty_prompt(self, assembler, sample_inventory, sample_conflicts) -> None:
         """assemble() returns a non-empty prompt string."""
         prompt = assembler.assemble(sample_inventory, sample_conflicts)
         assert isinstance(prompt, str)
@@ -167,9 +165,7 @@ class TestAssemble:
         assert "AWS::EC2::Instance" in prompt
         assert "AWS::S3::Bucket" in prompt
 
-    def test_contains_conflict_summary(
-        self, assembler, sample_inventory, sample_conflicts
-    ) -> None:
+    def test_contains_conflict_summary(self, assembler, sample_inventory, sample_conflicts) -> None:
         """Prompt contains conflict summary fields (Req 2.3)."""
         prompt = assembler.assemble(sample_inventory, sample_conflicts)
         assert "Total conflicts: 1" in prompt
@@ -177,9 +173,7 @@ class TestAssemble:
         assert "HIGH" in prompt
         assert "Re-address one of the VPCs." in prompt
 
-    def test_contains_schema_spec(
-        self, assembler, sample_inventory, sample_conflicts
-    ) -> None:
+    def test_contains_schema_spec(self, assembler, sample_inventory, sample_conflicts) -> None:
         """Prompt contains MergePlan JSON schema spec (Req 2.5)."""
         prompt = assembler.assemble(sample_inventory, sample_conflicts)
         assert '"properties"' in prompt
@@ -210,9 +204,7 @@ class TestAssemble:
         prompt = assembler.assemble(sample_inventory, sample_conflicts)
         assert "valid JSON only" in prompt
 
-    def test_deterministic_same_inputs(
-        self, assembler, sample_inventory, sample_conflicts
-    ) -> None:
+    def test_deterministic_same_inputs(self, assembler, sample_inventory, sample_conflicts) -> None:
         """Same inputs produce same prompt string (Req 2.7)."""
         prompt1 = assembler.assemble(sample_inventory, sample_conflicts)
         prompt2 = assembler.assemble(sample_inventory, sample_conflicts)
@@ -222,9 +214,7 @@ class TestAssemble:
         self, assembler, sample_inventory, sample_conflicts, sample_scorecard
     ) -> None:
         """Scorecard summary included when provided (Req 2.4)."""
-        prompt = assembler.assemble(
-            sample_inventory, sample_conflicts, scorecard=sample_scorecard
-        )
+        prompt = assembler.assemble(sample_inventory, sample_conflicts, scorecard=sample_scorecard)
         assert "Total security gaps: 1" in prompt
         assert "GAP-001" in prompt
         assert "Overly permissive IAM role" in prompt
@@ -245,16 +235,12 @@ class TestAssemble:
 class TestSummarizeInventory:
     """Tests for PromptAssembler._summarize_inventory() method."""
 
-    def test_extracts_total_resource_count(
-        self, assembler, sample_inventory
-    ) -> None:
+    def test_extracts_total_resource_count(self, assembler, sample_inventory) -> None:
         """Extracts total resource count."""
         summary = assembler._summarize_inventory(sample_inventory)
         assert "Total resources: 2" in summary
 
-    def test_extracts_resource_types(
-        self, assembler, sample_inventory
-    ) -> None:
+    def test_extracts_resource_types(self, assembler, sample_inventory) -> None:
         """Extracts resource types."""
         summary = assembler._summarize_inventory(sample_inventory)
         assert "AWS::EC2::Instance" in summary
@@ -271,9 +257,7 @@ class TestSummarizeInventory:
         summary = assembler._summarize_inventory(sample_inventory)
         assert "VPC count: 0" in summary
 
-    def test_extracts_iam_role_count(
-        self, assembler, sample_inventory
-    ) -> None:
+    def test_extracts_iam_role_count(self, assembler, sample_inventory) -> None:
         """Extracts IAM role count."""
         summary = assembler._summarize_inventory(sample_inventory)
         assert "IAM role count: 0" in summary
@@ -287,30 +271,22 @@ class TestSummarizeInventory:
 class TestSummarizeConflicts:
     """Tests for PromptAssembler._summarize_conflicts() method."""
 
-    def test_extracts_total_conflicts(
-        self, assembler, sample_conflicts
-    ) -> None:
+    def test_extracts_total_conflicts(self, assembler, sample_conflicts) -> None:
         """Extracts total conflict count."""
         summary = assembler._summarize_conflicts(sample_conflicts)
         assert "Total conflicts: 1" in summary
 
-    def test_extracts_conflicts_by_type(
-        self, assembler, sample_conflicts
-    ) -> None:
+    def test_extracts_conflicts_by_type(self, assembler, sample_conflicts) -> None:
         """Extracts conflicts grouped by type."""
         summary = assembler._summarize_conflicts(sample_conflicts)
         assert "CIDR_OVERLAP: 1" in summary
 
-    def test_extracts_conflicts_by_severity(
-        self, assembler, sample_conflicts
-    ) -> None:
+    def test_extracts_conflicts_by_severity(self, assembler, sample_conflicts) -> None:
         """Extracts conflicts grouped by severity."""
         summary = assembler._summarize_conflicts(sample_conflicts)
         assert "HIGH: 1" in summary
 
-    def test_includes_descriptions_and_resolutions(
-        self, assembler, sample_conflicts
-    ) -> None:
+    def test_includes_descriptions_and_resolutions(self, assembler, sample_conflicts) -> None:
         """Includes full descriptions and recommended resolutions."""
         summary = assembler._summarize_conflicts(sample_conflicts)
         assert "overlaps with parent VPC" in summary
@@ -325,30 +301,22 @@ class TestSummarizeConflicts:
 class TestSummarizeScorecard:
     """Tests for PromptAssembler._summarize_scorecard() method."""
 
-    def test_extracts_total_gaps(
-        self, assembler, sample_scorecard
-    ) -> None:
+    def test_extracts_total_gaps(self, assembler, sample_scorecard) -> None:
         """Extracts total security gap count."""
         summary = assembler._summarize_scorecard(sample_scorecard)
         assert "Total security gaps: 1" in summary
 
-    def test_extracts_gaps_by_severity(
-        self, assembler, sample_scorecard
-    ) -> None:
+    def test_extracts_gaps_by_severity(self, assembler, sample_scorecard) -> None:
         """Extracts gaps grouped by severity."""
         summary = assembler._summarize_scorecard(sample_scorecard)
         assert "CRITICAL: 1" in summary
 
-    def test_extracts_gaps_by_dimension(
-        self, assembler, sample_scorecard
-    ) -> None:
+    def test_extracts_gaps_by_dimension(self, assembler, sample_scorecard) -> None:
         """Extracts gaps grouped by dimension."""
         summary = assembler._summarize_scorecard(sample_scorecard)
         assert "IAM: 1" in summary
 
-    def test_includes_gap_details(
-        self, assembler, sample_scorecard
-    ) -> None:
+    def test_includes_gap_details(self, assembler, sample_scorecard) -> None:
         """Includes gap details with finding, remediation, effort."""
         summary = assembler._summarize_scorecard(sample_scorecard)
         assert "Overly permissive IAM role" in summary
@@ -400,9 +368,7 @@ class TestAssembleRetry:
         assert "field x: required" in retry
         assert "task_id T99: not found" in retry
 
-    def test_attempt_3_more_explicit(
-        self, assembler, sample_inventory, sample_conflicts
-    ) -> None:
+    def test_attempt_3_more_explicit(self, assembler, sample_inventory, sample_conflicts) -> None:
         """Attempt 3 is more explicit with full schema."""
         base = assembler.assemble(sample_inventory, sample_conflicts)
         errors = ["critical_error: missing field"]
@@ -412,9 +378,7 @@ class TestAssembleRetry:
         # Full schema should be included in attempt 3
         assert '"properties"' in retry
 
-    def test_base_prompt_preserved(
-        self, assembler, sample_inventory, sample_conflicts
-    ) -> None:
+    def test_base_prompt_preserved(self, assembler, sample_inventory, sample_conflicts) -> None:
         """Base prompt is preserved in retry output."""
         base = assembler.assemble(sample_inventory, sample_conflicts)
         retry = assembler.assemble_retry(base, ["some error"], 2)

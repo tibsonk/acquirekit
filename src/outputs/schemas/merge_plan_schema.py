@@ -301,8 +301,7 @@ class MergePlan(BaseModel):
                 for dep_id in task.dependencies:
                     if dep_id not in task_map:
                         raise ValueError(
-                            f"task {task.task_id!r} depends on "
-                            f"{dep_id!r} which does not exist"
+                            f"task {task.task_id!r} depends on {dep_id!r} which does not exist"
                         )
 
         # Invariant 2 (Req 11.4): Topological ordering
@@ -320,14 +319,10 @@ class MergePlan(BaseModel):
         # Invariant 3 (Req 11.2): Quick win consistency
         for qw_id in self.quick_wins:
             if qw_id not in task_map:
-                raise ValueError(
-                    f"quick_wins contains {qw_id!r} which is not a valid task_id"
-                )
+                raise ValueError(f"quick_wins contains {qw_id!r} which is not a valid task_id")
             task_obj = task_map[qw_id][0]
             if not task_obj.is_quick_win:
-                raise ValueError(
-                    f"quick_wins contains {qw_id!r} but task.is_quick_win is False"
-                )
+                raise ValueError(f"quick_wins contains {qw_id!r} but task.is_quick_win is False")
 
         # Invariant 4 (Req 11.3): Aggregate consistency
         expected_total = sum(p.estimated_duration_weeks for p in self.phases)
@@ -363,10 +358,7 @@ def validate_response(raw_json: str) -> MergePlan | list[str]:
     try:
         return MergePlan.model_validate(data)
     except ValidationError as exc:
-        return [
-            f"{'.'.join(str(x) for x in err['loc'])}: {err['msg']}"
-            for err in exc.errors()
-        ]
+        return [f"{'.'.join(str(x) for x in err['loc'])}: {err['msg']}" for err in exc.errors()]
 
 
 __all__ = [

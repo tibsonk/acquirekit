@@ -116,13 +116,9 @@ class TaskMapper:
             mapping_table_path: Path to JSON mapping table file.
                 Falls back to DEFAULT_MAPPING_TABLE if missing/malformed.
         """
-        self._mapping_table: dict[str, list[str]] = self.load_mapping_table(
-            mapping_table_path
-        )
+        self._mapping_table: dict[str, list[str]] = self.load_mapping_table(mapping_table_path)
 
-    def load_mapping_table(
-        self, path: Path | None = None
-    ) -> dict[str, list[str]]:
+    def load_mapping_table(self, path: Path | None = None) -> dict[str, list[str]]:
         """Load mapping table from JSON file with fallback.
 
         Returns DEFAULT_MAPPING_TABLE and logs warning on any error.
@@ -136,8 +132,7 @@ class TaskMapper:
             mappings = data.get("mappings", {})
             if not isinstance(mappings, dict):
                 logger.warning(
-                    "Mapping table at %s has invalid 'mappings' field — "
-                    "using built-in defaults",
+                    "Mapping table at %s has invalid 'mappings' field — using built-in defaults",
                     path,
                 )
                 return dict(DEFAULT_MAPPING_TABLE)
@@ -167,9 +162,7 @@ class TaskMapper:
         result: list[TaskMapping] = []
         for task in tasks:
             description = task.get("description", "")
-            matched_rules = self._match_keywords(
-                description, self._mapping_table
-            )
+            matched_rules = self._match_keywords(description, self._mapping_table)
             result.append(
                 TaskMapping(
                     task_id=task.get("task_id", ""),
@@ -183,9 +176,7 @@ class TaskMapper:
             )
         return result
 
-    def _match_keywords(
-        self, description: str, mapping_table: dict[str, list[str]]
-    ) -> list[str]:
+    def _match_keywords(self, description: str, mapping_table: dict[str, list[str]]) -> list[str]:
         """Return deduplicated Config rule names matching description keywords.
 
         Matching is case-insensitive substring search against the mapping
@@ -235,15 +226,15 @@ class ConfigPoller:
         that this poller may invoke.
     """
 
-    _ALLOWED_APIS = frozenset([
-        "get_compliance_details_by_config_rule",
-        "describe_compliance_by_config_rule",
-        "describe_config_rules",
-    ])
+    _ALLOWED_APIS = frozenset(
+        [
+            "get_compliance_details_by_config_rule",
+            "describe_compliance_by_config_rule",
+            "describe_config_rules",
+        ]
+    )
 
-    def __init__(
-        self, session_manager: SessionManager, region: str = "us-east-1"
-    ) -> None:
+    def __init__(self, session_manager: SessionManager, region: str = "us-east-1") -> None:
         """Initialize with a SessionManager for cross-account access.
 
         Args:
@@ -253,9 +244,7 @@ class ConfigPoller:
         self._session_manager = session_manager
         self._region = region
 
-    def poll_compliance(
-        self, rule_names: list[str]
-    ) -> dict[str, ComplianceResult]:
+    def poll_compliance(self, rule_names: list[str]) -> dict[str, ComplianceResult]:
         """Poll compliance for all unique Config rules.
 
         Deduplicates rule names before polling. For each rule:
@@ -285,9 +274,7 @@ class ConfigPoller:
         from botocore.exceptions import ClientError
 
         try:
-            config_client = self._session_manager.client(
-                "config", region=self._region
-            )
+            config_client = self._session_manager.client("config", region=self._region)
             evaluations: list[dict[str, Any]] = []
             next_token: str | None = None
 
@@ -304,12 +291,8 @@ class ConfigPoller:
                 if next_token:
                     kwargs["NextToken"] = next_token
 
-                response = config_client.get_compliance_details_by_config_rule(
-                    **kwargs
-                )
-                evaluations.extend(
-                    response.get("EvaluationResults", [])
-                )
+                response = config_client.get_compliance_details_by_config_rule(**kwargs)
+                evaluations.extend(response.get("EvaluationResults", []))
                 next_token = response.get("NextToken")
                 if not next_token:
                     break
@@ -369,12 +352,9 @@ class ConfigPoller:
         has_insufficient = False
 
         for evaluation in evaluations:
-            compliance_type = (
-                evaluation.get("ComplianceType", "")
-            )
+            compliance_type = evaluation.get("ComplianceType", "")
             resource_id = (
-                evaluation
-                .get("EvaluationResultIdentifier", {})
+                evaluation.get("EvaluationResultIdentifier", {})
                 .get("EvaluationResultQualifier", {})
                 .get("ResourceId", "unknown")
             )
@@ -440,10 +420,7 @@ class BlockerDetector:
         # Mark cycle members as BLOCKED
         for task_id in cycle_tasks:
             # Find other tasks in the same cycles that block this one
-            cycle_peers = [
-                t for t in cycle_tasks
-                if t != task_id and graph.has_edge(t, task_id)
-            ]
+            cycle_peers = [t for t in cycle_tasks if t != task_id and graph.has_edge(t, task_id)]
             # If no direct edges found in cycle, list all cycle peers
             if not cycle_peers:
                 cycle_peers = [t for t in cycle_tasks if t != task_id]
@@ -462,11 +439,7 @@ class BlockerDetector:
             if not mapping.dependencies:
                 continue  # no deps, never blocked
 
-            unmet = [
-                dep_id
-                for dep_id in mapping.dependencies
-                if dep_id not in completed_task_ids
-            ]
+            unmet = [dep_id for dep_id in mapping.dependencies if dep_id not in completed_task_ids]
 
             if unmet:
                 blocker_map[mapping.task_id] = BlockerInfo(
@@ -477,9 +450,7 @@ class BlockerDetector:
 
         return blocker_map
 
-    def _build_dependency_graph(
-        self, task_mappings: list[TaskMapping]
-    ) -> nx.DiGraph:
+    def _build_dependency_graph(self, task_mappings: list[TaskMapping]) -> nx.DiGraph:
         """Build directed graph from task dependencies.
 
         Nodes are task_ids. Edge A -> B means "B depends on A" (A must
@@ -607,8 +578,7 @@ class StatusResolver:
         if all_error and mapping.mapped_config_rules:
             # Check if we actually had results (not just dry-run)
             has_any_results = any(
-                rule_name in compliance_results
-                for rule_name in mapping.mapped_config_rules
+                rule_name in compliance_results for rule_name in mapping.mapped_config_rules
             )
             if has_any_results:
                 warnings.append(
@@ -662,8 +632,7 @@ class StatusResolver:
 
         # Step 5: All accessible rules INSUFFICIENT_DATA -> IN_PROGRESS
         all_insufficient = all(
-            r.status == ComplianceStatus.INSUFFICIENT_DATA
-            for r in accessible_results
+            r.status == ComplianceStatus.INSUFFICIENT_DATA for r in accessible_results
         )
         if all_insufficient:
             return (
@@ -798,9 +767,7 @@ class IntegrationTracker:
                 self._session_manager = SessionManager()
 
             if request.role_arn and request.external_id:
-                self._session_manager.assume(
-                    request.role_arn, request.external_id
-                )
+                self._session_manager.assume(request.role_arn, request.external_id)
 
             poller = ConfigPoller(
                 session_manager=self._session_manager,
@@ -831,9 +798,7 @@ class IntegrationTracker:
 
         # Step 6: Detect blockers
         blocker_detector = BlockerDetector()
-        blocker_map = blocker_detector.detect_blockers(
-            task_mappings, completed_task_ids
-        )
+        blocker_map = blocker_detector.detect_blockers(task_mappings, completed_task_ids)
 
         # Step 7: Resolve statuses
         resolver = StatusResolver()
@@ -874,9 +839,7 @@ class IntegrationTracker:
     def _load_plan(self, plan_path: Path) -> MergePlan:
         """Load and validate MergePlan from JSON file."""
         if not plan_path.exists():
-            raise FileNotFoundError(
-                f"MergePlan file not found: {plan_path}"
-            )
+            raise FileNotFoundError(f"MergePlan file not found: {plan_path}")
         raw = plan_path.read_text(encoding="utf-8")
         return MergePlan.model_validate_json(raw)
 
@@ -893,8 +856,12 @@ class IntegrationTracker:
                     {
                         "task_id": task.task_id,
                         "description": task.description,
-                        "owner": task.owner.value if hasattr(task.owner, "value") else str(task.owner),
-                        "priority": task.priority.value if hasattr(task.priority, "value") else str(task.priority),
+                        "owner": task.owner.value
+                        if hasattr(task.owner, "value")
+                        else str(task.owner),
+                        "priority": task.priority.value
+                        if hasattr(task.priority, "value")
+                        else str(task.priority),
                         "dependencies": list(task.dependencies),
                         "phase_number": phase.phase_number,
                     }

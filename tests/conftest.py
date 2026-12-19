@@ -98,9 +98,7 @@ def _build_iam_trust_policy(
     }
 
 
-def _build_foreign_bucket_policy(
-    bucket_name: str, foreign_account_id: str
-) -> dict[str, Any]:
+def _build_foreign_bucket_policy(bucket_name: str, foreign_account_id: str) -> dict[str, Any]:
     """Bucket policy granting ``s3:GetObject`` to the foreign account root.
 
     This is the canonical shape the ``CrossAccountReferenceCollector``
@@ -112,9 +110,7 @@ def _build_foreign_bucket_policy(
             {
                 "Sid": "AllowForeignReadOnly",
                 "Effect": "Allow",
-                "Principal": {
-                    "AWS": f"arn:aws:iam::{foreign_account_id}:root"
-                },
+                "Principal": {"AWS": f"arn:aws:iam::{foreign_account_id}:root"},
                 "Action": ["s3:GetObject", "s3:ListBucket"],
                 "Resource": [
                     f"arn:aws:s3:::{bucket_name}",
@@ -135,15 +131,13 @@ def _purge_default_vpc(ec2_client: Any) -> None:
     and changes across moto versions). We tear them down so the
     integration test can assert exact counts.
     """
-    default_vpcs = [
-        v for v in ec2_client.describe_vpcs()["Vpcs"] if v.get("IsDefault")
-    ]
+    default_vpcs = [v for v in ec2_client.describe_vpcs()["Vpcs"] if v.get("IsDefault")]
     for vpc in default_vpcs:
         vpc_id = vpc["VpcId"]
         # Subnets first.
-        subnets = ec2_client.describe_subnets(
-            Filters=[{"Name": "vpc-id", "Values": [vpc_id]}]
-        )["Subnets"]
+        subnets = ec2_client.describe_subnets(Filters=[{"Name": "vpc-id", "Values": [vpc_id]}])[
+            "Subnets"
+        ]
         for subnet in subnets:
             ec2_client.delete_subnet(SubnetId=subnet["SubnetId"])
         # Detach + delete attached IGWs.
@@ -154,16 +148,12 @@ def _purge_default_vpc(ec2_client: Any) -> None:
             ec2_client.detach_internet_gateway(
                 InternetGatewayId=igw["InternetGatewayId"], VpcId=vpc_id
             )
-            ec2_client.delete_internet_gateway(
-                InternetGatewayId=igw["InternetGatewayId"]
-            )
+            ec2_client.delete_internet_gateway(InternetGatewayId=igw["InternetGatewayId"])
         # The VPC delete also clears its default SG and main route table.
         ec2_client.delete_vpc(VpcId=vpc_id)
 
 
-def _seed_vpc(
-    ec2_client: Any, vpc_spec: dict[str, Any]
-) -> dict[str, Any]:
+def _seed_vpc(ec2_client: Any, vpc_spec: dict[str, Any]) -> dict[str, Any]:
     """Create one VPC plus its subnets, an Internet Gateway for public
     subnets, and a route table whose default route targets the IGW.
 
@@ -183,9 +173,7 @@ def _seed_vpc(
     # route-table walk in task 6.1).
     igw = ec2_client.create_internet_gateway()["InternetGateway"]
     igw_id = igw["InternetGatewayId"]
-    ec2_client.attach_internet_gateway(
-        InternetGatewayId=igw_id, VpcId=vpc_id
-    )
+    ec2_client.attach_internet_gateway(InternetGatewayId=igw_id, VpcId=vpc_id)
 
     public_rtb = ec2_client.create_route_table(VpcId=vpc_id)["RouteTable"]
     public_rtb_id = public_rtb["RouteTableId"]
@@ -204,9 +192,7 @@ def _seed_vpc(
         )["Subnet"]
         subnet_id = subnet["SubnetId"]
         if subnet_spec.get("is_public"):
-            ec2_client.associate_route_table(
-                RouteTableId=public_rtb_id, SubnetId=subnet_id
-            )
+            ec2_client.associate_route_table(RouteTableId=public_rtb_id, SubnetId=subnet_id)
         created_subnets.append(
             {
                 "SubnetId": subnet_id,
@@ -224,9 +210,7 @@ def _seed_vpc(
     }
 
 
-def _seed_ec2_instances(
-    ec2_client: Any, region: str, count: int, subnet_id: str
-) -> list[str]:
+def _seed_ec2_instances(ec2_client: Any, region: str, count: int, subnet_id: str) -> list[str]:
     """Launch ``count`` t3.micro instances into ``subnet_id``.
 
     moto accepts an arbitrary AMI ID. Instances are placed in the explicit
@@ -245,9 +229,7 @@ def _seed_ec2_instances(
     return [inst["InstanceId"] for inst in response["Instances"]]
 
 
-def _seed_rds_instance(
-    rds_spec: dict[str, Any], vpc_security_group_ids: list[str]
-) -> None:
+def _seed_rds_instance(rds_spec: dict[str, Any], vpc_security_group_ids: list[str]) -> None:
     """Create one RDS DB instance per spec entry.
 
     Pass at least one VPC security group ID explicitly: the fixture
@@ -274,18 +256,14 @@ def _seed_iam_roles(
 ) -> None:
     """Create every IAM role in ``role_specs``."""
     for role_spec in role_specs:
-        trust_policy = _build_iam_trust_policy(
-            role_spec["trust"], account_id, foreign_account_id
-        )
+        trust_policy = _build_iam_trust_policy(role_spec["trust"], account_id, foreign_account_id)
         iam_client.create_role(
             RoleName=role_spec["name"],
             AssumeRolePolicyDocument=json.dumps(trust_policy),
         )
 
 
-def _seed_s3_bucket(
-    bucket_spec: dict[str, Any], foreign_account_id: str
-) -> None:
+def _seed_s3_bucket(bucket_spec: dict[str, Any], foreign_account_id: str) -> None:
     """Create one S3 bucket; attach the foreign-account policy when flagged."""
     region = bucket_spec["region"]
     bucket_name = bucket_spec["name"]
@@ -303,9 +281,7 @@ def _seed_s3_bucket(
         s3.put_bucket_policy(Bucket=bucket_name, Policy=json.dumps(policy))
 
 
-def _seed_lambda_function(
-    function_spec: dict[str, Any], lambda_role_arn: str
-) -> None:
+def _seed_lambda_function(function_spec: dict[str, Any], lambda_role_arn: str) -> None:
     """Create one Lambda function with a minimal in-line ZIP payload.
 
     moto accepts any non-empty ``ZipFile`` blob — there's no real handler
@@ -385,17 +361,13 @@ def moto_acquired_account() -> Iterator[dict[str, Any]]:
             _purge_default_vpc(ec2)
 
             # VPCs (and their subnets / IGW / route tables) for this region.
-            region_vpcs = [
-                v for v in data["vpcs"] if v["region"] == region
-            ]
+            region_vpcs = [v for v in data["vpcs"] if v["region"] == region]
             first_subnet_id_for_region: str | None = None
             first_vpc_id_for_region: str | None = None
             for vpc_spec in region_vpcs:
                 created = _seed_vpc(ec2, vpc_spec)
                 if first_subnet_id_for_region is None and created["Subnets"]:
-                    first_subnet_id_for_region = created["Subnets"][0][
-                        "SubnetId"
-                    ]
+                    first_subnet_id_for_region = created["Subnets"][0]["SubnetId"]
                 if first_vpc_id_for_region is None:
                     first_vpc_id_for_region = created["VpcId"]
                 if vpc_spec.get("peering_with_foreign_account"):
@@ -414,9 +386,7 @@ def moto_acquired_account() -> Iterator[dict[str, Any]]:
                     ]
                 )
                 if sg_response["SecurityGroups"]:
-                    default_sg_by_region[region] = sg_response[
-                        "SecurityGroups"
-                    ][0]["GroupId"]
+                    default_sg_by_region[region] = sg_response["SecurityGroups"][0]["GroupId"]
 
             # EC2 instances per region land in the first seeded subnet so
             # they share that VPC's default SG.
@@ -432,9 +402,7 @@ def moto_acquired_account() -> Iterator[dict[str, Any]]:
         # ---- RDS instances (per-region) -------------------------------
         for rds_spec in data["rds_instances"]:
             sg_id = default_sg_by_region.get(rds_spec["region"])
-            _seed_rds_instance(
-                rds_spec, vpc_security_group_ids=[sg_id] if sg_id else []
-            )
+            _seed_rds_instance(rds_spec, vpc_security_group_ids=[sg_id] if sg_id else [])
 
         # ---- IAM (global) ----------------------------------------------
         iam = boto3.client("iam", region_name="us-east-1")

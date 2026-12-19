@@ -383,10 +383,7 @@ class CrossAccountReference(BaseModel):
     relationship: str = Field(
         ...,
         min_length=1,
-        description=(
-            "Kind of grant, e.g. 's3_bucket_policy_principal' or "
-            "'iam_trust_principal'."
-        ),
+        description=("Kind of grant, e.g. 's3_bucket_policy_principal' or 'iam_trust_principal'."),
     )
     detail: str = Field(
         ...,
@@ -513,9 +510,7 @@ class EnvironmentInventory(BaseModel):
         # (Req. 7.4)
         expected_by_type: dict[str, int] = {}
         for entry in self.resources:
-            expected_by_type[entry.resource_type] = (
-                expected_by_type.get(entry.resource_type, 0) + 1
-            )
+            expected_by_type[entry.resource_type] = expected_by_type.get(entry.resource_type, 0) + 1
         if self.resources_by_type != expected_by_type:
             raise ValueError(
                 "resources_by_type must match the actual count per "
@@ -530,8 +525,7 @@ class EnvironmentInventory(BaseModel):
         overlap = scanned & skipped
         if overlap:
             raise ValueError(
-                "regions_scanned and regions_skipped must be disjoint; "
-                f"overlap={sorted(overlap)!r}"
+                f"regions_scanned and regions_skipped must be disjoint; overlap={sorted(overlap)!r}"
             )
 
         return self

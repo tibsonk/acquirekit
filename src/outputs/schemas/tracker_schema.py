@@ -295,8 +295,7 @@ class TrackerStatus(BaseModel):
         )
         if status_sum != self.summary.total_tasks:
             errors.append(
-                f"Status counts sum ({status_sum}) != "
-                f"total_tasks ({self.summary.total_tasks})"
+                f"Status counts sum ({status_sum}) != total_tasks ({self.summary.total_tasks})"
             )
 
         # Invariant 3 (Req 12.3): Percentage accuracy
@@ -305,9 +304,7 @@ class TrackerStatus(BaseModel):
         if self.summary.total_tasks == 0:
             expected_pct = 0.0
         else:
-            expected_pct = (
-                self.summary.completed / self.summary.total_tasks
-            ) * 100
+            expected_pct = (self.summary.completed / self.summary.total_tasks) * 100
         if abs(self.summary.completion_percentage - expected_pct) > 0.01:
             errors.append(
                 f"completion_percentage ({self.summary.completion_percentage}) != "
@@ -315,9 +312,7 @@ class TrackerStatus(BaseModel):
             )
 
         if errors:
-            raise ValueError(
-                "TrackerStatus invariant violations: " + "; ".join(errors)
-            )
+            raise ValueError("TrackerStatus invariant violations: " + "; ".join(errors))
 
         return self
 

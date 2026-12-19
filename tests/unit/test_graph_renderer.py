@@ -234,7 +234,7 @@ class TestExportMermaid:
         mermaid = renderer.export_mermaid()
 
         # T1.1 is a quick win → stadium shape
-        assert '[[' in mermaid
+        assert "[[" in mermaid
         assert "T1_1" in mermaid
 
     def test_regular_node_rectangle_shape(self) -> None:

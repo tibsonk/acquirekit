@@ -316,9 +316,7 @@ def test_every_client_carries_standard_retry_config() -> None:
         # or the resolved ``total_max_attempts`` (5 + 1 == 6). Accept
         # whichever form the SDK happened to materialise.
         if "max_attempts" in retries:
-            assert retries["max_attempts"] == 5, (
-                f"{label}: retries.max_attempts != 5: {retries!r}"
-            )
+            assert retries["max_attempts"] == 5, f"{label}: retries.max_attempts != 5: {retries!r}"
         else:
             assert retries.get("total_max_attempts") == 6, (
                 f"{label}: retries.total_max_attempts != 6: {retries!r}"
@@ -393,9 +391,7 @@ def test_registered_secrets_are_redacted_from_log_output() -> None:
         # f-string / pre-formatted path
         logger.info(f"Session token issued: {fake_session_token}")
         # Mixed credential field-name literal (always scrubbed)
-        logger.warning(
-            "creds dict was {'aws_session_token': %r}", fake_session_token
-        )
+        logger.warning("creds dict was {'aws_session_token': %r}", fake_session_token)
     finally:
         logger.removeHandler(handler)
 

@@ -64,7 +64,6 @@ def task_progress_strategy(
     return st.just([])
 
 
-
 @st.composite
 def valid_tracker_status_strategy(draw):
     """Generate a valid TrackerStatus that passes all model validators."""
@@ -90,10 +89,7 @@ def valid_tracker_status_strategy(draw):
 
     # Build task progress entries
     # First, identify non-completed task IDs for use as blockers
-    non_completed_ids = [
-        tid for tid, s in zip(task_ids, statuses)
-        if s != TaskStatus.COMPLETED
-    ]
+    non_completed_ids = [tid for tid, s in zip(task_ids, statuses) if s != TaskStatus.COMPLETED]
 
     task_progress = []
     for tid, status in zip(task_ids, statuses):
@@ -110,9 +106,7 @@ def valid_tracker_status_strategy(draw):
         blockers = []
         if status == TaskStatus.BLOCKED:
             # Blocker must NOT reference a COMPLETED task (Property 6)
-            blocker_candidates = [
-                t for t in non_completed_ids if t != tid
-            ]
+            blocker_candidates = [t for t in non_completed_ids if t != tid]
             if blocker_candidates:
                 blockers = [blocker_candidates[0]]
             else:
@@ -130,7 +124,6 @@ def valid_tracker_status_strategy(draw):
                 blockers=blockers,
             )
         )
-
 
     # Build summary
     if num_tasks > 0:
@@ -327,14 +320,12 @@ class TestProperty6BlockerValidity:
             if tp.status != TaskStatus.BLOCKED:
                 assert len(tp.blockers) == 0
 
-
     @settings(max_examples=100)
     @given(status=valid_tracker_status_strategy())
     def test_no_blocker_references_completed_task(self, status: TrackerStatus):
         """No blocker references a COMPLETED task."""
         completed_ids = {
-            tp.task_id for tp in status.task_progress
-            if tp.status == TaskStatus.COMPLETED
+            tp.task_id for tp in status.task_progress if tp.status == TaskStatus.COMPLETED
         }
         for tp in status.task_progress:
             if tp.status == TaskStatus.BLOCKED:
@@ -435,12 +426,8 @@ class TestProperty7CompletionCorrectness:
                 )
             )
             for rule in rules:
-                status_choice = data.draw(
-                    st.sampled_from(list(ComplianceStatus))
-                )
-                compliance[rule] = ComplianceResult(
-                    rule_name=rule, status=status_choice
-                )
+                status_choice = data.draw(st.sampled_from(list(ComplianceStatus)))
+                compliance[rule] = ComplianceResult(rule_name=rule, status=status_choice)
 
         resolver = StatusResolver()
         progress, _ = resolver.resolve_statuses(task_mappings, compliance, {})
@@ -491,12 +478,8 @@ class TestProperty10StatusDeterminism:
                 )
             )
             for rule in rules:
-                status_choice = data.draw(
-                    st.sampled_from(list(ComplianceStatus))
-                )
-                compliance[rule] = ComplianceResult(
-                    rule_name=rule, status=status_choice
-                )
+                status_choice = data.draw(st.sampled_from(list(ComplianceStatus)))
+                compliance[rule] = ComplianceResult(rule_name=rule, status=status_choice)
 
         resolver = StatusResolver()
         progress1, warnings1 = resolver.resolve_statuses(task_mappings, compliance, {})
@@ -561,9 +544,7 @@ class TestProperty11FaultTolerancePartialResults:
                 )
 
         resolver = StatusResolver()
-        progress, warnings = resolver.resolve_statuses(
-            task_mappings, compliance, {}
-        )
+        progress, warnings = resolver.resolve_statuses(task_mappings, compliance, {})
 
         # Should produce a valid TrackerStatus
         total = len(progress)

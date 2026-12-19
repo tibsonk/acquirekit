@@ -48,10 +48,13 @@ def plan_task_st(
     available_deps: list[str] | None = None,
 ) -> PlanTask:
     """Generate a valid PlanTask with optional dependency references."""
-    tid = task_id or draw(st.text(
-        alphabet=st.characters(whitelist_categories=("L", "N"), whitelist_characters="._-"),
-        min_size=1, max_size=8,
-    ).map(lambda s: f"T{phase_number}.{s}"))
+    tid = task_id or draw(
+        st.text(
+            alphabet=st.characters(whitelist_categories=("L", "N"), whitelist_characters="._-"),
+            min_size=1,
+            max_size=8,
+        ).map(lambda s: f"T{phase_number}.{s}")
+    )
 
     effort = draw(st.floats(min_value=0.5, max_value=40.0, allow_nan=False, allow_infinity=False))
     priority = draw(priority_st)
@@ -64,10 +67,14 @@ def plan_task_st(
     deps: list[str] = []
     if available_deps:
         num_deps = draw(st.integers(min_value=0, max_value=min(2, len(available_deps))))
-        deps = draw(st.lists(
-            st.sampled_from(available_deps),
-            min_size=num_deps, max_size=num_deps, unique=True,
-        ))
+        deps = draw(
+            st.lists(
+                st.sampled_from(available_deps),
+                min_size=num_deps,
+                max_size=num_deps,
+                unique=True,
+            )
+        )
 
     return PlanTask(
         task_id=tid,
@@ -100,10 +107,14 @@ def merge_plan_st(draw: st.DrawFn) -> MergePlan:
 
         for task_idx in range(num_tasks):
             task_id = f"T{phase_num}.{task_idx + 1}"
-            effort = draw(st.floats(
-                min_value=0.5, max_value=40.0,
-                allow_nan=False, allow_infinity=False,
-            ))
+            effort = draw(
+                st.floats(
+                    min_value=0.5,
+                    max_value=40.0,
+                    allow_nan=False,
+                    allow_infinity=False,
+                )
+            )
             priority = draw(priority_st)
             owner = draw(owner_st)
             is_quick_win = effort <= 8.0 and priority in (Priority.HIGH, Priority.CRITICAL)
@@ -113,10 +124,14 @@ def merge_plan_st(draw: st.DrawFn) -> MergePlan:
             if all_task_ids:
                 num_deps = draw(st.integers(min_value=0, max_value=min(2, len(all_task_ids))))
                 if num_deps > 0:
-                    deps = draw(st.lists(
-                        st.sampled_from(all_task_ids),
-                        min_size=num_deps, max_size=num_deps, unique=True,
-                    ))
+                    deps = draw(
+                        st.lists(
+                            st.sampled_from(all_task_ids),
+                            min_size=num_deps,
+                            max_size=num_deps,
+                            unique=True,
+                        )
+                    )
 
             task = PlanTask(
                 task_id=task_id,
@@ -132,7 +147,9 @@ def merge_plan_st(draw: st.DrawFn) -> MergePlan:
             if is_quick_win:
                 quick_wins.append(task_id)
 
-        duration = draw(st.floats(min_value=1.0, max_value=2.0, allow_nan=False, allow_infinity=False))
+        duration = draw(
+            st.floats(min_value=1.0, max_value=2.0, allow_nan=False, allow_infinity=False)
+        )
         phase = Phase(
             phase_number=phase_num,
             name=f"Phase {phase_num}",
@@ -219,11 +236,7 @@ class TestTaskIdUniqueness:
     @given(plan=merge_plan_st())
     def test_all_task_ids_unique(self, plan: MergePlan) -> None:
         """All task_ids across all phases are unique."""
-        all_ids = [
-            task.task_id
-            for phase in plan.phases
-            for task in phase.tasks
-        ]
+        all_ids = [task.task_id for phase in plan.phases for task in phase.tasks]
         assert len(all_ids) == len(set(all_ids))
 
     def test_duplicate_task_ids_raise_validation_error(self) -> None:
@@ -305,11 +318,7 @@ class TestDependencyReferentialIntegrity:
     @given(plan=merge_plan_st())
     def test_all_dependency_refs_exist(self, plan: MergePlan) -> None:
         """Every task_id in any dependencies list exists as a defined task."""
-        all_ids = {
-            task.task_id
-            for phase in plan.phases
-            for task in phase.tasks
-        }
+        all_ids = {task.task_id for phase in plan.phases for task in phase.tasks}
         for phase in plan.phases:
             for task in phase.tasks:
                 for dep_id in task.dependencies:
@@ -368,11 +377,7 @@ class TestQuickWinConsistency:
     @given(plan=merge_plan_st())
     def test_quick_wins_match_task_flags(self, plan: MergePlan) -> None:
         """Every task_id in quick_wins has is_quick_win=True and effort_hours <= 8."""
-        task_map = {
-            task.task_id: task
-            for phase in plan.phases
-            for task in phase.tasks
-        }
+        task_map = {task.task_id: task for phase in plan.phases for task in phase.tasks}
         for qw_id in plan.quick_wins:
             task = task_map[qw_id]
             assert task.is_quick_win is True
@@ -542,6 +547,7 @@ class TestInputValidation:
             EnvironmentInventory,
             ResourceEntry,
         )
+
         return EnvironmentInventory(
             account_id="123456789012",
             scan_timestamp=datetime(2024, 1, 1, tzinfo=UTC),
@@ -566,6 +572,7 @@ class TestInputValidation:
             ConflictType,
         )
         from src.outputs.schemas.inventory_schema import Severity
+
         return ConflictReport(
             acquired_account_id="123456789012",
             parent_account_id="987654321098",
@@ -616,7 +623,6 @@ class TestInputValidation:
                 parent_account_id="987654321098",
             )
 
-
     def test_invalid_scorecard_logs_warning_and_proceeds(self, caplog) -> None:
         """Invalid SecurityScorecard → log warning, proceed without it."""
         from src.agent.tools.merge_plan import MergePlanGenerator, MergePlanRequest
@@ -626,8 +632,12 @@ class TestInputValidation:
 
         # Create a mock scorecard that will fail when accessed
         mock_scorecard = MagicMock()
-        mock_scorecard.summary = property(lambda self: (_ for _ in ()).throw(AttributeError("broken")))
-        type(mock_scorecard).summary = property(lambda self: (_ for _ in ()).throw(AttributeError("broken")))
+        mock_scorecard.summary = property(
+            lambda self: (_ for _ in ()).throw(AttributeError("broken"))
+        )
+        type(mock_scorecard).summary = property(
+            lambda self: (_ for _ in ()).throw(AttributeError("broken"))
+        )
 
         generator = MergePlanGenerator()
 
@@ -636,33 +646,39 @@ class TestInputValidation:
         # raises during access, the generator handles it gracefully.
         # The scorecard validation happens inside generate(), so we mock Bedrock
         # to return a valid plan on first attempt.
-        valid_plan_json = json.dumps({
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [{
-                "phase_number": 1,
-                "name": "Phase 1",
-                "objectives": ["Obj"],
-                "estimated_duration_weeks": 1.0,
-                "tasks": [{
-                    "task_id": "T1.1",
-                    "description": "Task",
-                    "owner": "acquired_team",
-                    "effort_hours": 4,
-                    "priority": "high",
-                    "is_quick_win": True,
-                }],
-            }],
-            "quick_wins": ["T1.1"],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 1,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        valid_plan_json = json.dumps(
+            {
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Phase 1",
+                        "objectives": ["Obj"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Task",
+                                "owner": "acquired_team",
+                                "effort_hours": 4,
+                                "priority": "high",
+                                "is_quick_win": True,
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": ["T1.1"],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 1,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
         with patch.object(generator, "_invoke_bedrock", return_value=valid_plan_json):
             with caplog.at_level(logging.WARNING):
@@ -682,33 +698,39 @@ class TestInputValidation:
         inventory = self._make_valid_inventory()
         conflicts = self._make_valid_conflicts()
 
-        valid_plan_json = json.dumps({
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [{
-                "phase_number": 1,
-                "name": "Phase 1",
-                "objectives": ["Obj"],
-                "estimated_duration_weeks": 1.5,
-                "tasks": [{
-                    "task_id": "T1.1",
-                    "description": "Task",
-                    "owner": "acquired_team",
-                    "effort_hours": 4,
-                    "priority": "high",
-                    "is_quick_win": True,
-                }],
-            }],
-            "quick_wins": ["T1.1"],
-            "total_estimated_weeks": 1.5,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 1,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        valid_plan_json = json.dumps(
+            {
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Phase 1",
+                        "objectives": ["Obj"],
+                        "estimated_duration_weeks": 1.5,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Task",
+                                "owner": "acquired_team",
+                                "effort_hours": 4,
+                                "priority": "high",
+                                "is_quick_win": True,
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": ["T1.1"],
+                "total_estimated_weeks": 1.5,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 1,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
         generator = MergePlanGenerator()
         with patch.object(generator, "_invoke_bedrock", return_value=valid_plan_json):
@@ -751,6 +773,7 @@ class TestPromptAssemblyAdditional:
             EnvironmentInventory,
             ResourceEntry,
         )
+
         return EnvironmentInventory(
             account_id="123456789012",
             scan_timestamp=datetime(2024, 1, 1, tzinfo=UTC),
@@ -775,6 +798,7 @@ class TestPromptAssemblyAdditional:
             ConflictType,
         )
         from src.outputs.schemas.inventory_schema import Severity
+
         return ConflictReport(
             acquired_account_id="123456789012",
             parent_account_id="987654321098",
@@ -885,33 +909,39 @@ class TestRetryMechanism:
 
     def _valid_plan_json(self) -> str:
         """Return a valid MergePlan JSON string."""
-        return json.dumps({
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [{
-                "phase_number": 1,
-                "name": "Phase 1",
-                "objectives": ["Obj"],
-                "estimated_duration_weeks": 1.0,
-                "tasks": [{
-                    "task_id": "T1.1",
-                    "description": "Fix issue",
-                    "owner": "acquired_team",
-                    "effort_hours": 4,
-                    "priority": "high",
-                    "is_quick_win": True,
-                }],
-            }],
-            "quick_wins": ["T1.1"],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 1,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        return json.dumps(
+            {
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Phase 1",
+                        "objectives": ["Obj"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Fix issue",
+                                "owner": "acquired_team",
+                                "effort_hours": 4,
+                                "priority": "high",
+                                "is_quick_win": True,
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": ["T1.1"],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 1,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
     def test_invalid_json_triggers_retry(self) -> None:
         """Mock Bedrock returns invalid JSON → retry with parse error feedback."""
@@ -934,34 +964,40 @@ class TestRetryMechanism:
         generator, request = self._make_generator_and_request()
         call_count = {"n": 0}
 
-        invalid_plan = json.dumps({
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [{
-                "phase_number": 1,
-                "name": "Phase 1",
-                "objectives": ["Obj"],
-                "estimated_duration_weeks": 1.0,
-                "tasks": [{
-                    "task_id": "T1.1",
-                    "description": "Task",
-                    "owner": "acquired_team",
-                    "effort_hours": 4,
-                    "priority": "high",
-                    "dependencies": ["NONEXISTENT"],  # invalid dep
-                    "is_quick_win": True,
-                }],
-            }],
-            "quick_wins": ["T1.1"],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 1,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        invalid_plan = json.dumps(
+            {
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Phase 1",
+                        "objectives": ["Obj"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Task",
+                                "owner": "acquired_team",
+                                "effort_hours": 4,
+                                "priority": "high",
+                                "dependencies": ["NONEXISTENT"],  # invalid dep
+                                "is_quick_win": True,
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": ["T1.1"],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 1,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
         def mock_invoke(prompt: str) -> str:
             call_count["n"] += 1
@@ -972,7 +1008,6 @@ class TestRetryMechanism:
         with patch.object(generator, "_invoke_bedrock", side_effect=mock_invoke):
             result = generator.generate(request)
             assert result.attempts_used == 2
-
 
     def test_all_attempts_fail_raises_generation_error(self) -> None:
         """All 3 attempts fail → MergePlanGenerationError with correct details."""
@@ -1000,7 +1035,9 @@ class TestRetryMechanism:
         def mock_invoke(prompt: str) -> str:
             call_count["n"] += 1
             if call_count["n"] <= 2:
-                error_response = {"Error": {"Code": "ThrottlingException", "Message": "Rate exceeded"}}
+                error_response = {
+                    "Error": {"Code": "ThrottlingException", "Message": "Rate exceeded"}
+                }
                 raise ClientError(error_response, "InvokeModel")
             return self._valid_plan_json()
 
@@ -1021,7 +1058,9 @@ class TestRetryMechanism:
         generator, request = self._make_generator_and_request()
 
         def mock_invoke(prompt: str) -> str:
-            error_response = {"Error": {"Code": "ServiceException", "Message": "Service unavailable"}}
+            error_response = {
+                "Error": {"Code": "ServiceException", "Message": "Service unavailable"}
+            }
             raise ClientError(error_response, "InvokeModel")
 
         with patch.object(generator, "_invoke_bedrock", side_effect=mock_invoke):
@@ -1150,9 +1189,9 @@ class TestGraphRendererAdditional:
         renderer = GraphRenderer(plan)
         mermaid = renderer.export_mermaid()
 
-        assert 'subgraph Phase_1' in mermaid
-        assert 'subgraph Phase_2' in mermaid
-        assert 'subgraph Phase_3' in mermaid
+        assert "subgraph Phase_1" in mermaid
+        assert "subgraph Phase_2" in mermaid
+        assert "subgraph Phase_3" in mermaid
 
     def test_dot_has_all_cluster_definitions(self) -> None:
         """DOT output contains cluster definition for each phase."""
@@ -1274,32 +1313,38 @@ class TestFaultToleranceEdgeCases:
         """Zero conflicts → valid plan focused on operational improvements."""
         generator, request = self._make_generator_and_request_zero_conflicts()
 
-        valid_plan_json = json.dumps({
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [{
-                "phase_number": 1,
-                "name": "Operational Improvements",
-                "objectives": ["Adopt best practices"],
-                "estimated_duration_weeks": 1.5,
-                "tasks": [{
-                    "task_id": "T1.1",
-                    "description": "Adopt tagging standards",
-                    "owner": "both",
-                    "effort_hours": 6,
-                    "priority": "medium",
-                }],
-            }],
-            "quick_wins": [],
-            "total_estimated_weeks": 1.5,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 0,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        valid_plan_json = json.dumps(
+            {
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Operational Improvements",
+                        "objectives": ["Adopt best practices"],
+                        "estimated_duration_weeks": 1.5,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Adopt tagging standards",
+                                "owner": "both",
+                                "effort_hours": 6,
+                                "priority": "medium",
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": [],
+                "total_estimated_weeks": 1.5,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 0,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
         with patch.object(generator, "_invoke_bedrock", return_value=valid_plan_json):
             result = generator.generate(request)
@@ -1310,33 +1355,39 @@ class TestFaultToleranceEdgeCases:
         """Zero resources → valid plan with single phase recommending re-discovery."""
         generator, request = self._make_generator_and_request_zero_resources()
 
-        valid_plan_json = json.dumps({
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [{
-                "phase_number": 1,
-                "name": "Discovery Re-run",
-                "objectives": ["Re-run discovery with expanded permissions"],
-                "estimated_duration_weeks": 1.0,
-                "tasks": [{
-                    "task_id": "T1.1",
-                    "description": "Re-run Module 1 discovery with broader IAM permissions",
-                    "owner": "acquired_team",
-                    "effort_hours": 2,
-                    "priority": "critical",
-                    "is_quick_win": True,
-                }],
-            }],
-            "quick_wins": ["T1.1"],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 0,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        valid_plan_json = json.dumps(
+            {
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Discovery Re-run",
+                        "objectives": ["Re-run discovery with expanded permissions"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Re-run Module 1 discovery with broader IAM permissions",
+                                "owner": "acquired_team",
+                                "effort_hours": 2,
+                                "priority": "critical",
+                                "is_quick_win": True,
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": ["T1.1"],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 0,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
         with patch.object(generator, "_invoke_bedrock", return_value=valid_plan_json):
             result = generator.generate(request)
@@ -1360,7 +1411,15 @@ class TestCLIArgumentHandling:
         nonexistent = str(tmp_path / "nonexistent.json")
         with patch(
             "sys.argv",
-            ["merge-plan", "--inventory", nonexistent, "--conflicts", nonexistent, "--parent-account-id", "123456789012"],
+            [
+                "merge-plan",
+                "--inventory",
+                nonexistent,
+                "--conflicts",
+                nonexistent,
+                "--parent-account-id",
+                "123456789012",
+            ],
         ):
             with pytest.raises(SystemExit) as exc_info:
                 cli_main()
@@ -1376,7 +1435,15 @@ class TestCLIArgumentHandling:
 
         with patch(
             "sys.argv",
-            ["merge-plan", "--inventory", nonexistent, "--conflicts", str(conflicts_file), "--parent-account-id", "123456789012"],
+            [
+                "merge-plan",
+                "--inventory",
+                nonexistent,
+                "--conflicts",
+                str(conflicts_file),
+                "--parent-account-id",
+                "123456789012",
+            ],
         ):
             with pytest.raises(SystemExit):
                 cli_main()
@@ -1430,51 +1497,63 @@ class TestCLIArgumentHandling:
         conf_path.write_text(conflicts.model_dump_json())
         output_dir = tmp_path / "output"
 
-        valid_plan_json = json.dumps({
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [{
-                "phase_number": 1,
-                "name": "Phase 1",
-                "objectives": ["Obj"],
-                "estimated_duration_weeks": 1.0,
-                "tasks": [{
-                    "task_id": "T1.1",
-                    "description": "Task",
-                    "owner": "acquired_team",
-                    "effort_hours": 4,
-                    "priority": "high",
-                    "is_quick_win": True,
-                }],
-            }],
-            "quick_wins": ["T1.1"],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 0,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        valid_plan_json = json.dumps(
+            {
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Phase 1",
+                        "objectives": ["Obj"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Task",
+                                "owner": "acquired_team",
+                                "effort_hours": 4,
+                                "priority": "high",
+                                "is_quick_win": True,
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": ["T1.1"],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 0,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
-        with patch(
-            "sys.argv",
-            [
-                "merge-plan",
-                "--inventory", str(inv_path),
-                "--conflicts", str(conf_path),
-                "--output-dir", str(output_dir),
-                "--parent-account-id", "987654321098",
-            ],
-        ), patch.object(MergePlanGenerator, "_invoke_bedrock", return_value=valid_plan_json):
+        with (
+            patch(
+                "sys.argv",
+                [
+                    "merge-plan",
+                    "--inventory",
+                    str(inv_path),
+                    "--conflicts",
+                    str(conf_path),
+                    "--output-dir",
+                    str(output_dir),
+                    "--parent-account-id",
+                    "987654321098",
+                ],
+            ),
+            patch.object(MergePlanGenerator, "_invoke_bedrock", return_value=valid_plan_json),
+        ):
             cli_main()
 
         captured = capsys.readouterr()
         assert "Phases:" in captured.out
         assert "Tasks:" in captured.out
         assert "Quick wins:" in captured.out
-
 
     def test_output_dir_flag_used_correctly(self, tmp_path, capsys) -> None:
         """--output-dir flag → outputs written to specified directory."""
@@ -1521,44 +1600,57 @@ class TestCLIArgumentHandling:
         conf_path.write_text(conflicts.model_dump_json())
         output_dir = tmp_path / "custom_output"
 
-        valid_plan_json = json.dumps({
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [{
-                "phase_number": 1,
-                "name": "Phase 1",
-                "objectives": ["Obj"],
-                "estimated_duration_weeks": 1.0,
-                "tasks": [{
-                    "task_id": "T1.1",
-                    "description": "Task",
-                    "owner": "acquired_team",
-                    "effort_hours": 4,
-                    "priority": "high",
-                    "is_quick_win": True,
-                }],
-            }],
-            "quick_wins": ["T1.1"],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 0,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        valid_plan_json = json.dumps(
+            {
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Phase 1",
+                        "objectives": ["Obj"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Task",
+                                "owner": "acquired_team",
+                                "effort_hours": 4,
+                                "priority": "high",
+                                "is_quick_win": True,
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": ["T1.1"],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 0,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
-        with patch(
-            "sys.argv",
-            [
-                "merge-plan",
-                "--inventory", str(inv_path),
-                "--conflicts", str(conf_path),
-                "--output-dir", str(output_dir),
-                "--parent-account-id", "987654321098",
-            ],
-        ), patch.object(MergePlanGenerator, "_invoke_bedrock", return_value=valid_plan_json):
+        with (
+            patch(
+                "sys.argv",
+                [
+                    "merge-plan",
+                    "--inventory",
+                    str(inv_path),
+                    "--conflicts",
+                    str(conf_path),
+                    "--output-dir",
+                    str(output_dir),
+                    "--parent-account-id",
+                    "987654321098",
+                ],
+            ),
+            patch.object(MergePlanGenerator, "_invoke_bedrock", return_value=valid_plan_json),
+        ):
             cli_main()
 
         # Verify outputs were written to the custom directory
@@ -1614,41 +1706,50 @@ class TestCLIArgumentHandling:
         env_output_dir = tmp_path / "env_output"
         monkeypatch.setenv("ACQUIREKIT_OUTPUT_PATH", str(env_output_dir))
 
-        valid_plan_json = json.dumps({
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [{
-                "phase_number": 1,
-                "name": "Phase 1",
-                "objectives": ["Obj"],
-                "estimated_duration_weeks": 1.0,
-                "tasks": [{
-                    "task_id": "T1.1",
-                    "description": "Task",
-                    "owner": "acquired_team",
-                    "effort_hours": 4,
-                    "priority": "high",
-                    "is_quick_win": True,
-                }],
-            }],
-            "quick_wins": ["T1.1"],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 0,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        valid_plan_json = json.dumps(
+            {
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Phase 1",
+                        "objectives": ["Obj"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Task",
+                                "owner": "acquired_team",
+                                "effort_hours": 4,
+                                "priority": "high",
+                                "is_quick_win": True,
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": ["T1.1"],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 0,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
         with patch(
             "sys.argv",
             [
                 "merge-plan",
-                "--inventory", str(inv_path),
-                "--conflicts", str(conf_path),
-                "--parent-account-id", "987654321098",
+                "--inventory",
+                str(inv_path),
+                "--conflicts",
+                str(conf_path),
+                "--parent-account-id",
+                "987654321098",
                 # No --output-dir flag
             ],
         ):

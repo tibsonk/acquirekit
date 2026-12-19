@@ -272,9 +272,7 @@ class SecurityScorecard(BaseModel):
         # pass.
         expected_by_dim: dict[SecurityDimension, int] = {}
         for gap in self.gaps:
-            expected_by_dim[gap.dimension] = (
-                expected_by_dim.get(gap.dimension, 0) + 1
-            )
+            expected_by_dim[gap.dimension] = expected_by_dim.get(gap.dimension, 0) + 1
         if self.summary.gaps_by_dimension != expected_by_dim:
             raise ValueError(
                 "summary.gaps_by_dimension must match per-dimension counts: "
@@ -286,9 +284,7 @@ class SecurityScorecard(BaseModel):
         # counts (and therefore sum to total_gaps).
         expected_by_sev: dict[Severity, int] = {}
         for gap in self.gaps:
-            expected_by_sev[gap.severity] = (
-                expected_by_sev.get(gap.severity, 0) + 1
-            )
+            expected_by_sev[gap.severity] = expected_by_sev.get(gap.severity, 0) + 1
         if self.summary.gaps_by_severity != expected_by_sev:
             raise ValueError(
                 "summary.gaps_by_severity must match per-severity counts: "

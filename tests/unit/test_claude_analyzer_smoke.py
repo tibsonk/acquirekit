@@ -51,19 +51,21 @@ class TestParseResponse:
     """Test _parse_response method."""
 
     def test_valid_json_array(self, analyzer: ClaudeAnalyzer) -> None:
-        response = json.dumps([
-            {
-                "dimension": "IAM",
-                "finding": "Role X can assume Role Y with admin access",
-                "severity": "HIGH",
-                "current_state": "Role chaining enables privilege escalation",
-                "required_state": "No transitive admin access",
-                "remediation": "Review trust policies (advisory only)",
-                "estimated_effort_hours": 4.0,
-                "resource_id": "arn:aws:iam::123456789012:role/X",
-                "check_type": "privilege_escalation_chain",
-            }
-        ])
+        response = json.dumps(
+            [
+                {
+                    "dimension": "IAM",
+                    "finding": "Role X can assume Role Y with admin access",
+                    "severity": "HIGH",
+                    "current_state": "Role chaining enables privilege escalation",
+                    "required_state": "No transitive admin access",
+                    "remediation": "Review trust policies (advisory only)",
+                    "estimated_effort_hours": 4.0,
+                    "resource_id": "arn:aws:iam::123456789012:role/X",
+                    "check_type": "privilege_escalation_chain",
+                }
+            ]
+        )
         gaps = analyzer._parse_response(response)
         assert len(gaps) == 1
         assert gaps[0].dimension == SecurityDimension.IAM
@@ -80,76 +82,84 @@ class TestParseResponse:
         assert gaps == []
 
     def test_markdown_fenced_json(self, analyzer: ClaudeAnalyzer) -> None:
-        inner = json.dumps([
-            {
-                "dimension": "Network",
-                "finding": "Cross-service risk found",
-                "severity": "MEDIUM",
-                "current_state": "state",
-                "required_state": "expected",
-                "remediation": "fix it",
-                "estimated_effort_hours": 2.0,
-                "resource_id": "sg-123",
-                "check_type": "cross_service",
-            }
-        ])
+        inner = json.dumps(
+            [
+                {
+                    "dimension": "Network",
+                    "finding": "Cross-service risk found",
+                    "severity": "MEDIUM",
+                    "current_state": "state",
+                    "required_state": "expected",
+                    "remediation": "fix it",
+                    "estimated_effort_hours": 2.0,
+                    "resource_id": "sg-123",
+                    "check_type": "cross_service",
+                }
+            ]
+        )
         fenced = f"```json\n{inner}\n```"
         gaps = analyzer._parse_response(fenced)
         assert len(gaps) == 1
         assert gaps[0].dimension == SecurityDimension.NETWORK
 
     def test_skips_invalid_dimension(self, analyzer: ClaudeAnalyzer) -> None:
-        response = json.dumps([
-            {
-                "dimension": "INVALID",
-                "finding": "Should be skipped",
-                "severity": "HIGH",
-                "resource_id": "x",
-                "check_type": "y",
-            },
-            {
-                "dimension": "Encryption",
-                "finding": "Valid finding",
-                "severity": "LOW",
-                "current_state": "unencrypted",
-                "required_state": "encrypted",
-                "remediation": "enable encryption",
-                "estimated_effort_hours": 1.0,
-                "resource_id": "vol-abc",
-                "check_type": "enc_check",
-            },
-        ])
+        response = json.dumps(
+            [
+                {
+                    "dimension": "INVALID",
+                    "finding": "Should be skipped",
+                    "severity": "HIGH",
+                    "resource_id": "x",
+                    "check_type": "y",
+                },
+                {
+                    "dimension": "Encryption",
+                    "finding": "Valid finding",
+                    "severity": "LOW",
+                    "current_state": "unencrypted",
+                    "required_state": "encrypted",
+                    "remediation": "enable encryption",
+                    "estimated_effort_hours": 1.0,
+                    "resource_id": "vol-abc",
+                    "check_type": "enc_check",
+                },
+            ]
+        )
         gaps = analyzer._parse_response(response)
         assert len(gaps) == 1
         assert gaps[0].dimension == SecurityDimension.ENCRYPTION
 
     def test_skips_invalid_severity(self, analyzer: ClaudeAnalyzer) -> None:
-        response = json.dumps([
-            {
-                "dimension": "IAM",
-                "finding": "Bad severity",
-                "severity": "EXTREME",
-                "resource_id": "x",
-                "check_type": "y",
-            }
-        ])
+        response = json.dumps(
+            [
+                {
+                    "dimension": "IAM",
+                    "finding": "Bad severity",
+                    "severity": "EXTREME",
+                    "resource_id": "x",
+                    "check_type": "y",
+                }
+            ]
+        )
         gaps = analyzer._parse_response(response)
         assert gaps == []
 
     def test_gap_id_is_deterministic(self, analyzer: ClaudeAnalyzer) -> None:
-        response = json.dumps([
-            {
-                "dimension": "IAM",
-                "finding": "test",
-                "severity": "HIGH",
-                "resource_id": "role/X",
-                "check_type": "chain",
-                "current_state": "a",
-                "required_state": "b",
-                "remediation": "c",
-                "estimated_effort_hours": 1.0,
-            }
-        ])
+        response = json.dumps(
+            [
+                {
+                    "dimension": "IAM",
+                    "finding": "test",
+                    "severity": "HIGH",
+                    "resource_id": "role/X",
+                    "check_type": "chain",
+                    "current_state": "a",
+                    "required_state": "b",
+                    "remediation": "c",
+                    "estimated_effort_hours": 1.0,
+                }
+            ]
+        )
         gaps1 = analyzer._parse_response(response)
         gaps2 = analyzer._parse_response(response)
         assert gaps1[0].gap_id == gaps2[0].gap_id
@@ -274,9 +284,7 @@ class TestGracefulDegradation:
         assert len(warnings) == 1
         assert "Bedrock" in warnings[0].message or "failed" in warnings[0].message
 
-    def test_bedrock_timeout_returns_warning(
-        self, analyzer_with_session: ClaudeAnalyzer
-    ) -> None:
+    def test_bedrock_timeout_returns_warning(self, analyzer_with_session: ClaudeAnalyzer) -> None:
         from datetime import datetime
 
         from botocore.exceptions import ReadTimeoutError
@@ -294,7 +302,9 @@ class TestGracefulDegradation:
         baseline = SecurityBaseline(schema_version="1.0", dimensions={})
 
         mock_client = MagicMock()
-        mock_client.invoke_model.side_effect = ReadTimeoutError(endpoint_url="https://bedrock.us-east-1.amazonaws.com")
+        mock_client.invoke_model.side_effect = ReadTimeoutError(
+            endpoint_url="https://bedrock.us-east-1.amazonaws.com"
+        )
 
         with patch.object(analyzer_with_session, "_get_bedrock_client", return_value=mock_client):
             gaps, warnings = analyzer_with_session.analyze(inv, baseline)

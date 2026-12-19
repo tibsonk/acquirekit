@@ -352,8 +352,7 @@ class RuleEngine:
                     ScorecardWarning(
                         dimension=dim_enum,
                         message=(
-                            f"Dimension '{dim_name}' evaluation failed: "
-                            f"{type(exc).__name__}: {exc}"
+                            f"Dimension '{dim_name}' evaluation failed: {type(exc).__name__}: {exc}"
                         ),
                         resources_skipped=0,
                     )
@@ -410,9 +409,7 @@ class RuleEngine:
                     if self._has_wildcard_actions(role):
                         gaps.append(
                             SecurityGap(
-                                gap_id=generate_gap_id(
-                                    "IAM", resource_id, rule.check_type
-                                ),
+                                gap_id=generate_gap_id("IAM", resource_id, rule.check_type),
                                 dimension=SecurityDimension.IAM,
                                 finding=(
                                     f"IAM role '{role.role_name}' has policies "
@@ -447,9 +444,7 @@ class RuleEngine:
                     if self._has_wildcard_resources(role):
                         gaps.append(
                             SecurityGap(
-                                gap_id=generate_gap_id(
-                                    "IAM", resource_id, rule.check_type
-                                ),
+                                gap_id=generate_gap_id("IAM", resource_id, rule.check_type),
                                 dimension=SecurityDimension.IAM,
                                 finding=(
                                     f"IAM role '{role.role_name}' has trust "
@@ -463,8 +458,7 @@ class RuleEngine:
                                 ),
                                 required_state=(
                                     rule.required_state
-                                    or "Policies should specify explicit "
-                                    "resource ARNs"
+                                    or "Policies should specify explicit resource ARNs"
                                 ),
                                 remediation=(
                                     "Restrict the Resource field to specific "
@@ -485,9 +479,7 @@ class RuleEngine:
                     if self._lacks_mfa(role):
                         gaps.append(
                             SecurityGap(
-                                gap_id=generate_gap_id(
-                                    "IAM", resource_id, rule.check_type
-                                ),
+                                gap_id=generate_gap_id("IAM", resource_id, rule.check_type),
                                 dimension=SecurityDimension.IAM,
                                 finding=(
                                     f"IAM role '{role.role_name}' does not "
@@ -499,8 +491,7 @@ class RuleEngine:
                                     "does not require MFA for assumption."
                                 ),
                                 required_state=(
-                                    rule.required_state
-                                    or "All IAM users have MFA enabled"
+                                    rule.required_state or "All IAM users have MFA enabled"
                                 ),
                                 remediation=(
                                     "Add an MFA condition "
@@ -527,9 +518,7 @@ class RuleEngine:
 
                         gaps.append(
                             SecurityGap(
-                                gap_id=generate_gap_id(
-                                    "IAM", resource_id, rule.check_type
-                                ),
+                                gap_id=generate_gap_id("IAM", resource_id, rule.check_type),
                                 dimension=SecurityDimension.IAM,
                                 finding=(
                                     f"IAM role '{role.role_name}' has stale "
@@ -537,13 +526,11 @@ class RuleEngine:
                                 ),
                                 severity=rule.severity,
                                 current_state=(
-                                    f"Role '{role.role_name}' last used "
-                                    f"{days_unused} ago."
+                                    f"Role '{role.role_name}' last used {days_unused} ago."
                                 ),
                                 required_state=(
                                     rule.required_state
-                                    or "All credentials used within 90 days "
-                                    "or deactivated"
+                                    or "All credentials used within 90 days or deactivated"
                                 ),
                                 remediation=(
                                     "Review whether this role is still needed. "
@@ -571,9 +558,7 @@ class RuleEngine:
                 )
 
         if skipped > 0:
-            self._logger.info(
-                "IAM dimension: %d role(s) skipped due to errors.", skipped
-            )
+            self._logger.info("IAM dimension: %d role(s) skipped due to errors.", skipped)
 
         return gaps
 
@@ -621,22 +606,17 @@ class RuleEngine:
                         resource_id = resource.arn or resource.resource_id
                         gaps.append(
                             SecurityGap(
-                                gap_id=generate_gap_id(
-                                    "Encryption", resource_id, rule.check_type
-                                ),
+                                gap_id=generate_gap_id("Encryption", resource_id, rule.check_type),
                                 dimension=SecurityDimension.ENCRYPTION,
                                 finding=(
-                                    f"EBS volume '{resource.resource_id}' is "
-                                    "not encrypted at rest."
+                                    f"EBS volume '{resource.resource_id}' is not encrypted at rest."
                                 ),
                                 severity=rule.severity,
                                 current_state=(
-                                    f"EBS volume '{resource.resource_id}' has "
-                                    "Encrypted=false."
+                                    f"EBS volume '{resource.resource_id}' has Encrypted=false."
                                 ),
                                 required_state=(
-                                    rule.required_state
-                                    or "All EBS volumes encrypted with KMS"
+                                    rule.required_state or "All EBS volumes encrypted with KMS"
                                 ),
                                 remediation=(
                                     "Create an encrypted snapshot of the volume, "
@@ -655,27 +635,20 @@ class RuleEngine:
                         )
 
                 # --- Check 2: S3 buckets without default encryption (MEDIUM) ---
-                if (
-                    resource.resource_type == "AWS::S3::Bucket"
-                    and "s3_encryption" in rules_by_type
-                ):
+                if resource.resource_type == "AWS::S3::Bucket" and "s3_encryption" in rules_by_type:
                     rule = rules_by_type["s3_encryption"]
                     # Check for encryption config in properties.
                     # A bucket is considered unencrypted if it lacks a
                     # BucketEncryption or ServerSideEncryptionConfiguration key.
                     has_encryption = bool(
                         resource.properties.get("BucketEncryption")
-                        or resource.properties.get(
-                            "ServerSideEncryptionConfiguration"
-                        )
+                        or resource.properties.get("ServerSideEncryptionConfiguration")
                     )
                     if not has_encryption:
                         resource_id = resource.arn or resource.resource_id
                         gaps.append(
                             SecurityGap(
-                                gap_id=generate_gap_id(
-                                    "Encryption", resource_id, rule.check_type
-                                ),
+                                gap_id=generate_gap_id("Encryption", resource_id, rule.check_type),
                                 dimension=SecurityDimension.ENCRYPTION,
                                 finding=(
                                     f"S3 bucket '{resource.resource_id}' does "
@@ -688,8 +661,7 @@ class RuleEngine:
                                 ),
                                 required_state=(
                                     rule.required_state
-                                    or "All S3 buckets have default encryption "
-                                    "enabled"
+                                    or "All S3 buckets have default encryption enabled"
                                 ),
                                 remediation=(
                                     "Enable default encryption on the bucket "
@@ -711,16 +683,12 @@ class RuleEngine:
                     and "rds_encryption" in rules_by_type
                 ):
                     rule = rules_by_type["rds_encryption"]
-                    storage_encrypted = resource.properties.get(
-                        "StorageEncrypted", False
-                    )
+                    storage_encrypted = resource.properties.get("StorageEncrypted", False)
                     if not storage_encrypted:
                         resource_id = resource.arn or resource.resource_id
                         gaps.append(
                             SecurityGap(
-                                gap_id=generate_gap_id(
-                                    "Encryption", resource_id, rule.check_type
-                                ),
+                                gap_id=generate_gap_id("Encryption", resource_id, rule.check_type),
                                 dimension=SecurityDimension.ENCRYPTION,
                                 finding=(
                                     f"RDS instance '{resource.resource_id}' "
@@ -733,8 +701,7 @@ class RuleEngine:
                                 ),
                                 required_state=(
                                     rule.required_state
-                                    or "All RDS instances have "
-                                    "StorageEncrypted=true"
+                                    or "All RDS instances have StorageEncrypted=true"
                                 ),
                                 remediation=(
                                     "Create an encrypted snapshot of the RDS "
@@ -823,9 +790,7 @@ class RuleEngine:
                 for perm in ip_permissions:
                     # Check if any IpRange has 0.0.0.0/0 (unrestricted).
                     ip_ranges = perm.get("IpRanges", [])
-                    has_open_cidr = any(
-                        r.get("CidrIp") == "0.0.0.0/0" for r in ip_ranges
-                    )
+                    has_open_cidr = any(r.get("CidrIp") == "0.0.0.0/0" for r in ip_ranges)
 
                     if not has_open_cidr:
                         continue
@@ -862,8 +827,7 @@ class RuleEngine:
                                 ),
                                 required_state=(
                                     rule.required_state
-                                    or "No unrestricted ingress on sensitive "
-                                    "ports"
+                                    or "No unrestricted ingress on sensitive ports"
                                 ),
                                 remediation=(
                                     "Restrict the ingress rule to specific "
@@ -907,8 +871,7 @@ class RuleEngine:
                                 ),
                                 required_state=(
                                     rule.required_state
-                                    or "No unrestricted ingress from 0.0.0.0/0 "
-                                    "on any port"
+                                    or "No unrestricted ingress from 0.0.0.0/0 on any port"
                                 ),
                                 remediation=(
                                     "Restrict the ingress rule to specific "
@@ -986,9 +949,7 @@ class RuleEngine:
         return False
 
     @staticmethod
-    def _describe_port_range(
-        from_port: int | None, to_port: int | None
-    ) -> str:
+    def _describe_port_range(from_port: int | None, to_port: int | None) -> str:
         """Produce a human-readable description of a port range.
 
         Args:
@@ -1045,8 +1006,7 @@ class RuleEngine:
             try:
                 rule = rules_by_type["guardduty_enabled"]
                 has_guardduty = any(
-                    r.resource_type == "AWS::GuardDuty::Detector"
-                    for r in inventory.resources
+                    r.resource_type == "AWS::GuardDuty::Detector" for r in inventory.resources
                 )
                 if not has_guardduty:
                     gaps.append(
@@ -1057,17 +1017,11 @@ class RuleEngine:
                                 rule.check_type,
                             ),
                             dimension=SecurityDimension.INCIDENT_RESPONSE,
-                            finding=(
-                                "Amazon GuardDuty is not enabled in the "
-                                "acquired account."
-                            ),
+                            finding=("Amazon GuardDuty is not enabled in the acquired account."),
                             severity=rule.severity,
-                            current_state=(
-                                "No GuardDuty detector found in the account."
-                            ),
+                            current_state=("No GuardDuty detector found in the account."),
                             required_state=(
-                                rule.required_state
-                                or "GuardDuty enabled in all active regions"
+                                rule.required_state or "GuardDuty enabled in all active regions"
                             ),
                             remediation=(
                                 "Enable Amazon GuardDuty to provide continuous "
@@ -1085,8 +1039,7 @@ class RuleEngine:
             except Exception as exc:
                 skipped += 1
                 self._logger.warning(
-                    "IncidentResponse evaluation: skipped guardduty_enabled "
-                    "check due to %s: %s",
+                    "IncidentResponse evaluation: skipped guardduty_enabled check due to %s: %s",
                     type(exc).__name__,
                     exc,
                 )
@@ -1096,8 +1049,7 @@ class RuleEngine:
             try:
                 rule = rules_by_type["security_hub_enabled"]
                 has_security_hub = any(
-                    r.resource_type == "AWS::SecurityHub::Hub"
-                    for r in inventory.resources
+                    r.resource_type == "AWS::SecurityHub::Hub" for r in inventory.resources
                 )
                 if not has_security_hub:
                     gaps.append(
@@ -1108,17 +1060,11 @@ class RuleEngine:
                                 rule.check_type,
                             ),
                             dimension=SecurityDimension.INCIDENT_RESPONSE,
-                            finding=(
-                                "AWS Security Hub is not active in the "
-                                "acquired account."
-                            ),
+                            finding=("AWS Security Hub is not active in the acquired account."),
                             severity=rule.severity,
-                            current_state=(
-                                "No Security Hub instance found in the account."
-                            ),
+                            current_state=("No Security Hub instance found in the account."),
                             required_state=(
-                                rule.required_state
-                                or "Security Hub enabled with standards active"
+                                rule.required_state or "Security Hub enabled with standards active"
                             ),
                             remediation=(
                                 "Enable AWS Security Hub to centralize and "
@@ -1136,8 +1082,7 @@ class RuleEngine:
             except Exception as exc:
                 skipped += 1
                 self._logger.warning(
-                    "IncidentResponse evaluation: skipped security_hub_enabled "
-                    "check due to %s: %s",
+                    "IncidentResponse evaluation: skipped security_hub_enabled check due to %s: %s",
                     type(exc).__name__,
                     exc,
                 )
@@ -1208,13 +1153,11 @@ class RuleEngine:
                             ),
                             severity=rule.severity,
                             current_state=(
-                                "No AWS Config configuration recorder found "
-                                "in the account."
+                                "No AWS Config configuration recorder found in the account."
                             ),
                             required_state=(
                                 rule.required_state
-                                or "AWS Config recorder enabled and recording "
-                                "all resource types"
+                                or "AWS Config recorder enabled and recording all resource types"
                             ),
                             remediation=(
                                 "Enable AWS Config with a configuration "
@@ -1232,8 +1175,7 @@ class RuleEngine:
             except Exception as exc:
                 skipped += 1
                 self._logger.warning(
-                    "Compliance evaluation: skipped config_recording "
-                    "check due to %s: %s",
+                    "Compliance evaluation: skipped config_recording check due to %s: %s",
                     type(exc).__name__,
                     exc,
                 )
@@ -1243,8 +1185,7 @@ class RuleEngine:
             try:
                 rule = rules_by_type["trusted_advisor"]
                 has_trusted_advisor = any(
-                    r.resource_type == "AWS::TrustedAdvisor::Check"
-                    for r in inventory.resources
+                    r.resource_type == "AWS::TrustedAdvisor::Check" for r in inventory.resources
                 )
                 if not has_trusted_advisor:
                     gaps.append(
@@ -1261,13 +1202,11 @@ class RuleEngine:
                             ),
                             severity=rule.severity,
                             current_state=(
-                                "No Trusted Advisor check resources found "
-                                "in the account."
+                                "No Trusted Advisor check resources found in the account."
                             ),
                             required_state=(
                                 rule.required_state
-                                or "Trusted Advisor accessible with Business "
-                                "or Enterprise support"
+                                or "Trusted Advisor accessible with Business or Enterprise support"
                             ),
                             remediation=(
                                 "Ensure the account has Business or Enterprise "
@@ -1285,8 +1224,7 @@ class RuleEngine:
             except Exception as exc:
                 skipped += 1
                 self._logger.warning(
-                    "Compliance evaluation: skipped trusted_advisor "
-                    "check due to %s: %s",
+                    "Compliance evaluation: skipped trusted_advisor check due to %s: %s",
                     type(exc).__name__,
                     exc,
                 )
@@ -1432,17 +1370,14 @@ class RuleEngine:
         if "cloudtrail_enabled" in rules_by_type:
             rule = rules_by_type["cloudtrail_enabled"]
             has_cloudtrail = any(
-                r.resource_type == "AWS::CloudTrail::Trail"
-                for r in inventory.resources
+                r.resource_type == "AWS::CloudTrail::Trail" for r in inventory.resources
             )
             if not has_cloudtrail:
                 # Account-level finding — use account_id as resource_id.
                 resource_id = inventory.account_id
                 gaps.append(
                     SecurityGap(
-                        gap_id=generate_gap_id(
-                            "Logging", resource_id, rule.check_type
-                        ),
+                        gap_id=generate_gap_id("Logging", resource_id, rule.check_type),
                         dimension=SecurityDimension.LOGGING,
                         finding=(
                             "No CloudTrail trail detected in the account. "
@@ -1450,12 +1385,10 @@ class RuleEngine:
                         ),
                         severity=rule.severity,
                         current_state=(
-                            "No AWS::CloudTrail::Trail resource found "
-                            "in the environment inventory."
+                            "No AWS::CloudTrail::Trail resource found in the environment inventory."
                         ),
                         required_state=(
-                            rule.required_state
-                            or "CloudTrail enabled with multi-region trail"
+                            rule.required_state or "CloudTrail enabled with multi-region trail"
                         ),
                         remediation=(
                             "Enable CloudTrail with a multi-region trail "
@@ -1492,13 +1425,10 @@ class RuleEngine:
                     if vpc.vpc_id not in flow_log_vpc_ids:
                         gaps.append(
                             SecurityGap(
-                                gap_id=generate_gap_id(
-                                    "Logging", vpc.vpc_id, rule.check_type
-                                ),
+                                gap_id=generate_gap_id("Logging", vpc.vpc_id, rule.check_type),
                                 dimension=SecurityDimension.LOGGING,
                                 finding=(
-                                    f"VPC '{vpc.vpc_id}' does not have "
-                                    "VPC Flow Logs enabled."
+                                    f"VPC '{vpc.vpc_id}' does not have VPC Flow Logs enabled."
                                 ),
                                 severity=rule.severity,
                                 current_state=(
@@ -1507,8 +1437,7 @@ class RuleEngine:
                                     "AWS::EC2::FlowLog resource."
                                 ),
                                 required_state=(
-                                    rule.required_state
-                                    or "All VPCs have Flow Logs enabled"
+                                    rule.required_state or "All VPCs have Flow Logs enabled"
                                 ),
                                 remediation=(
                                     "Enable VPC Flow Logs for this VPC. "
@@ -1534,9 +1463,7 @@ class RuleEngine:
                     )
 
         if skipped > 0:
-            self._logger.info(
-                "Logging dimension: %d VPC(s) skipped due to errors.", skipped
-            )
+            self._logger.info("Logging dimension: %d VPC(s) skipped due to errors.", skipped)
 
         return gaps
 
@@ -1587,18 +1514,13 @@ class RuleEngine:
         for resource in inventory.resources:
             try:
                 resource_tags = resource.tags or {}
-                missing = [
-                    tag for tag in required_tags
-                    if tag not in resource_tags
-                ]
+                missing = [tag for tag in required_tags if tag not in resource_tags]
 
                 if missing:
                     resource_id = resource.arn or resource.resource_id
                     gaps.append(
                         SecurityGap(
-                            gap_id=generate_gap_id(
-                                "Tagging", resource_id, rule.check_type
-                            ),
+                            gap_id=generate_gap_id("Tagging", resource_id, rule.check_type),
                             dimension=SecurityDimension.TAGGING,
                             finding=(
                                 f"Resource '{resource.resource_id}' "
@@ -1613,8 +1535,7 @@ class RuleEngine:
                             ),
                             required_state=(
                                 rule.required_state
-                                or f"All resources have required tags: "
-                                f"{', '.join(required_tags)}"
+                                or f"All resources have required tags: {', '.join(required_tags)}"
                             ),
                             remediation=(
                                 f"Add the missing tags ({', '.join(missing)}) "
@@ -1686,10 +1607,7 @@ class RuleEngine:
         }
 
         # Filter to S3 bucket resources.
-        s3_buckets = [
-            r for r in inventory.resources
-            if r.resource_type == "AWS::S3::Bucket"
-        ]
+        s3_buckets = [r for r in inventory.resources if r.resource_type == "AWS::S3::Bucket"]
 
         for bucket in s3_buckets:
             try:
@@ -1719,8 +1637,7 @@ class RuleEngine:
                                 ),
                                 required_state=(
                                     rule.required_state
-                                    or "S3 Block Public Access enabled on "
-                                    "all buckets"
+                                    or "S3 Block Public Access enabled on all buckets"
                                 ),
                                 remediation=(
                                     "Enable S3 Block Public Access on bucket "
@@ -1787,8 +1704,7 @@ class RuleEngine:
             except Exception as exc:
                 skipped += 1
                 self._logger.warning(
-                    "DataProtection evaluation: skipped bucket '%s' due to "
-                    "%s: %s",
+                    "DataProtection evaluation: skipped bucket '%s' due to %s: %s",
                     getattr(bucket, "resource_id", "<unknown>"),
                     type(exc).__name__,
                     exc,
@@ -2007,9 +1923,7 @@ class ClaudeAnalyzer:
             response_text = response_body.get("content", [{}])[0].get("text", "")
 
             if not response_text.strip():
-                self._logger.warning(
-                    "ClaudeAnalyzer received empty response from Bedrock"
-                )
+                self._logger.warning("ClaudeAnalyzer received empty response from Bedrock")
                 return [], [
                     ScorecardWarning(
                         dimension=SecurityDimension.IAM,
@@ -2020,16 +1934,13 @@ class ClaudeAnalyzer:
 
             # Parse the JSON response into SecurityGap entries (Req 4.3).
             gaps = self._parse_response(response_text)
-            self._logger.info(
-                "ClaudeAnalyzer produced %d findings from Bedrock", len(gaps)
-            )
+            self._logger.info("ClaudeAnalyzer produced %d findings from Bedrock", len(gaps))
             return gaps, []
 
         except Exception as exc:
             # Graceful degradation: log failure and return warning (Req 4.4).
             self._logger.warning(
-                "ClaudeAnalyzer Bedrock invocation failed: %s — "
-                "complex analysis degraded",
+                "ClaudeAnalyzer Bedrock invocation failed: %s — complex analysis degraded",
                 str(exc),
             )
             return [], [
@@ -2076,20 +1987,14 @@ class ClaudeAnalyzer:
             "\n\n## Cross-Account References\n\n",
             _json.dumps(relevant_data.get("cross_account_refs", []), indent=2),
             "\n\n## Security-Relevant Resource Configurations\n\n",
-            _json.dumps(
-                relevant_data.get("security_relevant_resources", []), indent=2
-            ),
+            _json.dumps(relevant_data.get("security_relevant_resources", []), indent=2),
             "\n\n## Baseline Expected State\n\n",
-            _json.dumps(
-                relevant_data.get("baseline_context", {}), indent=2
-            ),
+            _json.dumps(relevant_data.get("baseline_context", {}), indent=2),
         ]
 
         return self._SYSTEM_PROMPT, "".join(user_prompt_parts)
 
-    def _extract_relevant_subset(
-        self, inventory: EnvironmentInventory
-    ) -> dict[str, Any]:
+    def _extract_relevant_subset(self, inventory: EnvironmentInventory) -> dict[str, Any]:
         """Extract only security-relevant data to minimize token consumption.
 
         Selects (Req 4.2):
@@ -2173,9 +2078,7 @@ class ClaudeAnalyzer:
                     }
                 )
 
-        result["security_relevant_resources"] = result[
-            "security_relevant_resources"
-        ][:10]
+        result["security_relevant_resources"] = result["security_relevant_resources"][:10]
 
         return result
 
@@ -2212,9 +2115,7 @@ class ClaudeAnalyzer:
         try:
             findings = _json.loads(text)
         except _json.JSONDecodeError as exc:
-            self._logger.warning(
-                "ClaudeAnalyzer failed to parse JSON response: %s", str(exc)
-            )
+            self._logger.warning("ClaudeAnalyzer failed to parse JSON response: %s", str(exc))
             return []
 
         if not isinstance(findings, list):
@@ -2230,9 +2131,7 @@ class ClaudeAnalyzer:
 
         for i, finding in enumerate(findings):
             if not isinstance(finding, dict):
-                self._logger.warning(
-                    "ClaudeAnalyzer: finding %d is not a dict, skipping", i
-                )
+                self._logger.warning("ClaudeAnalyzer: finding %d is not a dict, skipping", i)
                 continue
 
             try:
@@ -2240,8 +2139,7 @@ class ClaudeAnalyzer:
                 dimension_str = str(finding.get("dimension", ""))
                 if dimension_str not in valid_dimensions:
                     self._logger.warning(
-                        "ClaudeAnalyzer: finding %d has invalid dimension %r, "
-                        "skipping",
+                        "ClaudeAnalyzer: finding %d has invalid dimension %r, skipping",
                         i,
                         dimension_str,
                     )
@@ -2250,8 +2148,7 @@ class ClaudeAnalyzer:
                 severity_str = str(finding.get("severity", ""))
                 if severity_str not in valid_severities:
                     self._logger.warning(
-                        "ClaudeAnalyzer: finding %d has invalid severity %r, "
-                        "skipping",
+                        "ClaudeAnalyzer: finding %d has invalid severity %r, skipping",
                         i,
                         severity_str,
                     )
@@ -2261,18 +2158,13 @@ class ClaudeAnalyzer:
                 current_state = str(finding.get("current_state", "")).strip()
                 required_state = str(finding.get("required_state", "")).strip()
                 remediation = str(finding.get("remediation", "")).strip()
-                resource_id = str(
-                    finding.get("resource_id", "unknown")
-                ).strip()
-                check_type = str(
-                    finding.get("check_type", "claude_analysis")
-                ).strip()
+                resource_id = str(finding.get("resource_id", "unknown")).strip()
+                check_type = str(finding.get("check_type", "claude_analysis")).strip()
 
                 # Validate non-empty required fields.
                 if not finding_text:
                     self._logger.warning(
-                        "ClaudeAnalyzer: finding %d has empty 'finding', "
-                        "skipping",
+                        "ClaudeAnalyzer: finding %d has empty 'finding', skipping",
                         i,
                     )
                     continue
@@ -2285,18 +2177,14 @@ class ClaudeAnalyzer:
 
                 # Parse estimated_effort_hours with fallback.
                 try:
-                    effort_hours = float(
-                        finding.get("estimated_effort_hours", 2.0)
-                    )
+                    effort_hours = float(finding.get("estimated_effort_hours", 2.0))
                     if effort_hours <= 0:
                         effort_hours = 2.0
                 except (TypeError, ValueError):
                     effort_hours = 2.0
 
                 # Generate deterministic gap_id.
-                gap_id = generate_gap_id(
-                    dimension_str, resource_id, check_type
-                )
+                gap_id = generate_gap_id(dimension_str, resource_id, check_type)
 
                 gap = SecurityGap(
                     gap_id=gap_id,
@@ -2485,15 +2373,11 @@ class LiveFindingsCollector:
             hub_gaps = self._collect_security_hub()
             gaps.extend(hub_gaps)
         except Exception as exc:
-            self._log.warning(
-                "Security Hub collection failed: %s", exc, exc_info=True
-            )
+            self._log.warning("Security Hub collection failed: %s", exc, exc_info=True)
             warnings.append(
                 ScorecardWarning(
                     dimension=SecurityDimension.INCIDENT_RESPONSE,
-                    message=(
-                        f"Security Hub is unavailable or returned an error: {exc}"
-                    ),
+                    message=(f"Security Hub is unavailable or returned an error: {exc}"),
                     resources_skipped=0,
                 )
             )
@@ -2507,9 +2391,7 @@ class LiveFindingsCollector:
                     dimension=SecurityDimension.INCIDENT_RESPONSE,
                     finding="Security Hub is not enabled or not accessible",
                     severity=Severity.HIGH,
-                    current_state=(
-                        f"Security Hub API call failed: {exc}"
-                    ),
+                    current_state=(f"Security Hub API call failed: {exc}"),
                     required_state=(
                         "Security Hub should be enabled and accessible for "
                         "continuous security monitoring"
@@ -2528,15 +2410,11 @@ class LiveFindingsCollector:
             gd_gaps = self._collect_guardduty()
             gaps.extend(gd_gaps)
         except Exception as exc:
-            self._log.warning(
-                "GuardDuty collection failed: %s", exc, exc_info=True
-            )
+            self._log.warning("GuardDuty collection failed: %s", exc, exc_info=True)
             warnings.append(
                 ScorecardWarning(
                     dimension=SecurityDimension.INCIDENT_RESPONSE,
-                    message=(
-                        f"GuardDuty is unavailable or returned an error: {exc}"
-                    ),
+                    message=(f"GuardDuty is unavailable or returned an error: {exc}"),
                     resources_skipped=0,
                 )
             )
@@ -2544,18 +2422,13 @@ class LiveFindingsCollector:
             # (Req 5.6).
             gaps.append(
                 SecurityGap(
-                    gap_id=generate_gap_id(
-                        "IncidentResponse", "guardduty", "service_unavailable"
-                    ),
+                    gap_id=generate_gap_id("IncidentResponse", "guardduty", "service_unavailable"),
                     dimension=SecurityDimension.INCIDENT_RESPONSE,
                     finding="GuardDuty is not enabled or not accessible",
                     severity=Severity.HIGH,
-                    current_state=(
-                        f"GuardDuty API call failed: {exc}"
-                    ),
+                    current_state=(f"GuardDuty API call failed: {exc}"),
                     required_state=(
-                        "GuardDuty should be enabled and accessible for "
-                        "threat detection"
+                        "GuardDuty should be enabled and accessible for threat detection"
                     ),
                     remediation=(
                         "Enable GuardDuty in the acquired account and grant "
@@ -2626,10 +2499,10 @@ class LiveFindingsCollector:
             # Extract key fields from the finding.
             title = finding.get("Title", "Unknown finding")
             description = finding.get("Description", "No description available")
-            severity_label = (
-                finding.get("Severity", {}).get("Label", "INFORMATIONAL")
+            severity_label = finding.get("Severity", {}).get("Label", "INFORMATIONAL")
+            finding_type = (
+                finding.get("Types", ["Unknown"])[0] if finding.get("Types") else "Unknown"
             )
-            finding_type = finding.get("Types", ["Unknown"])[0] if finding.get("Types") else "Unknown"
             product_name = finding.get("ProductName", "SecurityHub")
 
             # Extract resource ARN from the first resource in the finding.
@@ -2641,9 +2514,7 @@ class LiveFindingsCollector:
             recommendation = remediation_data.get("Recommendation", {})
             remediation_text = recommendation.get("Text", "")
             remediation_url = recommendation.get("Url", "")
-            remediation_str = remediation_text or remediation_url or (
-                f"Review finding: {title}"
-            )
+            remediation_str = remediation_text or remediation_url or (f"Review finding: {title}")
 
             # Map severity and dimension.
             severity = self._map_hub_severity(severity_label)
@@ -2665,9 +2536,7 @@ class LiveFindingsCollector:
                 metadata={"source": "SecurityHub", "finding_type": finding_type},
             )
         except Exception as exc:
-            self._log.warning(
-                "Failed to map Security Hub finding: %s", exc, exc_info=True
-            )
+            self._log.warning("Failed to map Security Hub finding: %s", exc, exc_info=True)
             return None
 
     def _collect_guardduty(self) -> list[SecurityGap]:
@@ -2761,12 +2630,8 @@ class LiveFindingsCollector:
             resource_type = resource_data.get("ResourceType", "Other")
             # GuardDuty resource identifiers vary by type; try common patterns.
             resource_arn = (
-                resource_data.get("InstanceDetails", {}).get(
-                    "InstanceId", ""
-                )
-                or resource_data.get("AccessKeyDetails", {}).get(
-                    "UserName", ""
-                )
+                resource_data.get("InstanceDetails", {}).get("InstanceId", "")
+                or resource_data.get("AccessKeyDetails", {}).get("UserName", "")
                 or finding.get("Arn", "unknown")
             )
 
@@ -2780,9 +2645,7 @@ class LiveFindingsCollector:
                 severity=severity,
                 current_state=description,
                 required_state="No active GuardDuty threats expected",
-                remediation=(
-                    f"Investigate and remediate GuardDuty finding: {finding_type}"
-                ),
+                remediation=(f"Investigate and remediate GuardDuty finding: {finding_type}"),
                 estimated_effort_hours=1.0,
                 resource_id=resource_arn,
                 metadata={
@@ -2792,9 +2655,7 @@ class LiveFindingsCollector:
                 },
             )
         except Exception as exc:
-            self._log.warning(
-                "Failed to map GuardDuty finding: %s", exc, exc_info=True
-            )
+            self._log.warning("Failed to map GuardDuty finding: %s", exc, exc_info=True)
             return None
 
     @staticmethod
@@ -2867,15 +2728,13 @@ class LiveFindingsCollector:
 
         # IAM-related findings.
         if any(
-            kw in type_lower
-            for kw in ("iam", "access", "permission", "privilege", "credential")
+            kw in type_lower for kw in ("iam", "access", "permission", "privilege", "credential")
         ):
             return SecurityDimension.IAM
 
         # Encryption-related findings.
         if any(
-            kw in type_lower
-            for kw in ("encrypt", "kms", "crypto", "tls", "ssl", "certificate")
+            kw in type_lower for kw in ("encrypt", "kms", "crypto", "tls", "ssl", "certificate")
         ):
             return SecurityDimension.ENCRYPTION
 
@@ -2883,24 +2742,24 @@ class LiveFindingsCollector:
         if any(
             kw in type_lower
             for kw in (
-                "network", "vpc", "security group", "firewall", "ingress",
-                "egress", "port", "reachability",
+                "network",
+                "vpc",
+                "security group",
+                "firewall",
+                "ingress",
+                "egress",
+                "port",
+                "reachability",
             )
         ):
             return SecurityDimension.NETWORK
 
         # Logging/monitoring-related findings.
-        if any(
-            kw in type_lower
-            for kw in ("log", "trail", "monitor", "cloudwatch", "flow")
-        ):
+        if any(kw in type_lower for kw in ("log", "trail", "monitor", "cloudwatch", "flow")):
             return SecurityDimension.LOGGING
 
         # Data protection findings.
-        if any(
-            kw in type_lower
-            for kw in ("s3", "bucket", "data", "public", "exposure", "leak")
-        ):
+        if any(kw in type_lower for kw in ("s3", "bucket", "data", "public", "exposure", "leak")):
             return SecurityDimension.DATA_PROTECTION
 
         # Incident response findings.
@@ -2949,10 +2808,7 @@ class LiveFindingsCollector:
             return SecurityDimension.COMPLIANCE
 
         # IAM-related threats.
-        if any(
-            kw in type_lower
-            for kw in ("iam", "credential", "policy", "unauthorized")
-        ):
+        if any(kw in type_lower for kw in ("iam", "credential", "policy", "unauthorized")):
             return SecurityDimension.IAM
 
         # Data exfiltration / S3 threats (check before network to catch S3
@@ -2964,8 +2820,14 @@ class LiveFindingsCollector:
         if any(
             kw in type_lower
             for kw in (
-                "ec2", "network", "port", "dns", "trojan", "backdoor",
-                "bruteforce", "portscan",
+                "ec2",
+                "network",
+                "port",
+                "dns",
+                "trojan",
+                "backdoor",
+                "bruteforce",
+                "portscan",
             )
         ):
             return SecurityDimension.NETWORK
@@ -3017,9 +2879,7 @@ class ScorecardRenderer:
         """
         if template_dir is None:
             # Resolve: src/agent/tools/security.py → src/outputs/templates/
-            template_dir = (
-                Path(__file__).parent.parent.parent / "outputs" / "templates"
-            )
+            template_dir = Path(__file__).parent.parent.parent / "outputs" / "templates"
         self._template_dir = template_dir
 
     def write_json(self, scorecard: SecurityScorecard, output_dir: Path) -> Path:
@@ -3061,9 +2921,7 @@ class ScorecardRenderer:
             ) from exc
         return output_path
 
-    def write_markdown(
-        self, scorecard: SecurityScorecard, output_dir: Path
-    ) -> Path:
+    def write_markdown(self, scorecard: SecurityScorecard, output_dir: Path) -> Path:
         """Render scorecard Markdown via Jinja2 and write to ``output_dir/scorecard.md``.
 
         Loads ``scorecard_template.md`` from ``self._template_dir`` using a
@@ -3202,9 +3060,7 @@ class SecurityAssessor:
         baseline = self._load_baseline(baseline_path)
 
         # --- Step 3: Create/use RuleEngine ---
-        rule_engine = self._rule_engine or RuleEngine(
-            baseline=baseline, logger=self._logger
-        )
+        rule_engine = self._rule_engine or RuleEngine(baseline=baseline, logger=self._logger)
 
         # --- Steps 4–6: Run all analysis components ---
         all_gaps: list[SecurityGap] = []
@@ -3223,24 +3079,17 @@ class SecurityAssessor:
             )
         except Exception as exc:
             # Catastrophic RuleEngine failure — record warning and continue
-            self._logger.error(
-                "RuleEngine raised unexpected error: %s", exc, exc_info=True
-            )
+            self._logger.error("RuleEngine raised unexpected error: %s", exc, exc_info=True)
             all_warnings.append(
                 ScorecardWarning(
                     dimension=SecurityDimension.IAM,
-                    message=(
-                        f"RuleEngine failed entirely: {type(exc).__name__}: "
-                        f"{str(exc)[:200]}"
-                    ),
+                    message=(f"RuleEngine failed entirely: {type(exc).__name__}: {str(exc)[:200]}"),
                     resources_skipped=0,
                 )
             )
 
         # Step 5: ClaudeAnalyzer (graceful degradation — Req 4.4)
-        claude_analyzer = self._claude_analyzer or ClaudeAnalyzer(
-            logger_instance=self._logger
-        )
+        claude_analyzer = self._claude_analyzer or ClaudeAnalyzer(logger_instance=self._logger)
         try:
             ca_gaps, ca_warnings = claude_analyzer.analyze(inventory, baseline)
             all_gaps.extend(ca_gaps)
@@ -3252,9 +3101,7 @@ class SecurityAssessor:
             )
         except Exception as exc:
             # Unexpected failure beyond ClaudeAnalyzer's internal handling
-            self._logger.warning(
-                "ClaudeAnalyzer raised unexpected error: %s", exc, exc_info=True
-            )
+            self._logger.warning("ClaudeAnalyzer raised unexpected error: %s", exc, exc_info=True)
             all_warnings.append(
                 ScorecardWarning(
                     dimension=SecurityDimension.IAM,
@@ -3382,9 +3229,7 @@ class SecurityAssessor:
         try:
             raw = inventory_path.read_text(encoding="utf-8")
         except (OSError, FileNotFoundError) as exc:
-            self._logger.error(
-                "Failed to read inventory file '%s': %s", inventory_path, exc
-            )
+            self._logger.error("Failed to read inventory file '%s': %s", inventory_path, exc)
             sys.exit(2)
 
         try:
@@ -3400,9 +3245,7 @@ class SecurityAssessor:
         try:
             return EnvironmentInventory.model_validate(data)
         except Exception as exc:
-            self._logger.error(
-                "Inventory validation failed for '%s': %s", inventory_path, exc
-            )
+            self._logger.error("Inventory validation failed for '%s': %s", inventory_path, exc)
             sys.exit(2)
 
     def _load_baseline(self, baseline_path: Path) -> SecurityBaseline:
@@ -3420,9 +3263,7 @@ class SecurityAssessor:
         try:
             raw = baseline_path.read_text(encoding="utf-8")
         except (OSError, FileNotFoundError) as exc:
-            self._logger.error(
-                "Failed to read baseline file '%s': %s", baseline_path, exc
-            )
+            self._logger.error("Failed to read baseline file '%s': %s", baseline_path, exc)
             sys.exit(2)
 
         try:
@@ -3438,9 +3279,7 @@ class SecurityAssessor:
         try:
             return SecurityBaseline.model_validate(data)
         except Exception as exc:
-            self._logger.error(
-                "Baseline validation failed for '%s': %s", baseline_path, exc
-            )
+            self._logger.error("Baseline validation failed for '%s': %s", baseline_path, exc)
             sys.exit(2)
 
     @staticmethod

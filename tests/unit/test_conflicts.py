@@ -68,7 +68,9 @@ class TestConflictDetectorRegression:
         return _load_expected()
 
     @pytest.fixture
-    def report(self, acquired: EnvironmentInventory, parent: EnvironmentInventory) -> ConflictReport:
+    def report(
+        self, acquired: EnvironmentInventory, parent: EnvironmentInventory
+    ) -> ConflictReport:
         """Run the conflict detector and return the report."""
         detector = ConflictDetector()
         return detector.detect(acquired, parent)
@@ -126,9 +128,7 @@ class TestConflictDetectorRegression:
 
     # -- Conflict IDs match exactly (stable content-hash IDs) ---------------
 
-    def test_conflict_ids_match_expected(
-        self, report: ConflictReport, expected: dict
-    ) -> None:
+    def test_conflict_ids_match_expected(self, report: ConflictReport, expected: dict) -> None:
         """Every conflict_id in the report matches the expected fixture.
 
         Validates Requirement 10.6 (deterministic output): the same pair of
@@ -140,9 +140,7 @@ class TestConflictDetectorRegression:
 
     # -- Stable ordering (deterministic sort) --------------------------------
 
-    def test_conflicts_are_sorted_deterministically(
-        self, report: ConflictReport
-    ) -> None:
+    def test_conflicts_are_sorted_deterministically(self, report: ConflictReport) -> None:
         """Conflicts are sorted by (conflict_type, severity_rank, conflict_id).
 
         Validates Requirement 10.6: the output ordering is deterministic so
@@ -160,18 +158,16 @@ class TestConflictDetectorRegression:
 
     # -- Specific high-value conflicts present (intentional CIDR overlap) ----
 
-    def test_intentional_cidr_overlap_present(
-        self, report: ConflictReport
-    ) -> None:
+    def test_intentional_cidr_overlap_present(self, report: ConflictReport) -> None:
         """The intentional VPC-level CIDR overlap (10.0.0.0/16) is detected.
 
         Validates Requirement 2.1, 2.3: VPC-level overlap is flagged as CRITICAL
         with the overlap range recorded in metadata.
         """
         cidr_conflicts = [
-            c for c in report.conflicts
-            if c.conflict_type.value == "CIDR_OVERLAP"
-            and c.severity.value == "CRITICAL"
+            c
+            for c in report.conflicts
+            if c.conflict_type.value == "CIDR_OVERLAP" and c.severity.value == "CRITICAL"
         ]
         assert len(cidr_conflicts) >= 1
 
@@ -189,40 +185,32 @@ class TestConflictDetectorRegression:
     def test_iam_external_trust_detected(self, report: ConflictReport) -> None:
         """External-account trust on AcmePartnerAuditRole is detected (Req 4.1)."""
         iam_conflicts = [
-            c for c in report.conflicts
-            if c.conflict_type.value == "IAM_CONTRADICTION"
+            c for c in report.conflicts if c.conflict_type.value == "IAM_CONTRADICTION"
         ]
         external_trust = [
-            c for c in iam_conflicts
-            if c.metadata.get("contradiction") == "external_account_trust"
+            c for c in iam_conflicts if c.metadata.get("contradiction") == "external_account_trust"
         ]
         assert len(external_trust) >= 1
-        assert any(
-            c.metadata.get("external_account_id") == "999988887777"
-            for c in external_trust
-        )
+        assert any(c.metadata.get("external_account_id") == "999988887777" for c in external_trust)
 
     def test_s3_naming_collision_detected(self, report: ConflictReport) -> None:
         """S3 bucket naming collision is detected as CRITICAL (Req 3.2, 3.5)."""
         naming_conflicts = [
-            c for c in report.conflicts
-            if c.conflict_type.value == "NAMING_COLLISION"
-            and c.severity.value == "CRITICAL"
+            c
+            for c in report.conflicts
+            if c.conflict_type.value == "NAMING_COLLISION" and c.severity.value == "CRITICAL"
         ]
         assert len(naming_conflicts) >= 1
         assert any(
-            c.metadata.get("colliding_name") == "acme-app-logs-east-1"
-            for c in naming_conflicts
+            c.metadata.get("colliding_name") == "acme-app-logs-east-1" for c in naming_conflicts
         )
 
-    def test_security_group_ssh_open_world_detected(
-        self, report: ConflictReport
-    ) -> None:
+    def test_security_group_ssh_open_world_detected(self, report: ConflictReport) -> None:
         """Open SSH (port 22) from 0.0.0.0/0 is CRITICAL (Req 5.3)."""
         sg_conflicts = [
-            c for c in report.conflicts
-            if c.conflict_type.value == "SECURITY_GROUP_OVERLAP"
-            and c.severity.value == "CRITICAL"
+            c
+            for c in report.conflicts
+            if c.conflict_type.value == "SECURITY_GROUP_OVERLAP" and c.severity.value == "CRITICAL"
         ]
         assert len(sg_conflicts) >= 1
         assert any(
@@ -232,10 +220,7 @@ class TestConflictDetectorRegression:
 
     def test_quota_eip_conflict_detected(self, report: ConflictReport) -> None:
         """EIP quota conflict is detected when combined > 5 (Req 6.2)."""
-        quota_conflicts = [
-            c for c in report.conflicts
-            if c.conflict_type.value == "RESOURCE_QUOTA"
-        ]
+        quota_conflicts = [c for c in report.conflicts if c.conflict_type.value == "RESOURCE_QUOTA"]
         assert len(quota_conflicts) >= 1
         eip_conflict = next(
             (c for c in quota_conflicts if c.metadata.get("resource_type") == "AWS::EC2::EIP"),
@@ -499,9 +484,7 @@ def _make_inventory_with_resources(
                         }
                     ],
                 },
-                attached_managed_policies=[
-                    "arn:aws:iam::aws:policy/ReadOnlyAccess"
-                ],
+                attached_managed_policies=["arn:aws:iam::aws:policy/ReadOnlyAccess"],
             )
         )
 
@@ -571,8 +554,7 @@ class TestConflictDetectorPerformance:
         # No overlaps expected (disjoint CIDR spaces)
         assert len(conflicts) == 0
         assert elapsed < 30, (
-            f"CIDR analysis took {elapsed:.2f}s, exceeding the 30s limit "
-            f"(Requirement 11.1)"
+            f"CIDR analysis took {elapsed:.2f}s, exceeding the 30s limit (Requirement 11.1)"
         )
 
     @pytest.mark.timeout(90)
@@ -607,8 +589,7 @@ class TestConflictDetectorPerformance:
         # Report should be valid (ConflictReport model_validator would fail otherwise)
         assert report.summary.total_conflicts >= 0
         assert elapsed < 60, (
-            f"Full detect took {elapsed:.2f}s, exceeding the 60s limit "
-            f"(Requirement 11.2)"
+            f"Full detect took {elapsed:.2f}s, exceeding the 60s limit (Requirement 11.2)"
         )
 
 
@@ -638,18 +619,30 @@ def _st_12_digit_account_id() -> st.SearchStrategy[str]:
     return st.from_regex(r"[0-9]{12}", fullmatch=True)
 
 
-def _st_conflict_entry(conflict_id_suffix: st.SearchStrategy[str]) -> st.SearchStrategy[ConflictEntry]:
+def _st_conflict_entry(
+    conflict_id_suffix: st.SearchStrategy[str],
+) -> st.SearchStrategy[ConflictEntry]:
     """Generate a valid ConflictEntry with a unique conflict_id suffix."""
     return st.builds(
         ConflictEntry,
         conflict_id=conflict_id_suffix,
         conflict_type=st.sampled_from(list(ConflictType)),
         severity=st.sampled_from(list(Severity)),
-        title=st.text(min_size=1, max_size=80, alphabet=st.characters(categories=("L", "N", "P", "Z"))),
-        description=st.text(min_size=1, max_size=200, alphabet=st.characters(categories=("L", "N", "P", "Z"))),
-        acquired_resource_id=st.text(min_size=0, max_size=60, alphabet=st.characters(categories=("L", "N", "P"))),
-        parent_resource_id=st.text(min_size=0, max_size=60, alphabet=st.characters(categories=("L", "N", "P"))),
-        recommended_resolution=st.text(min_size=1, max_size=120, alphabet=st.characters(categories=("L", "N", "P", "Z"))),
+        title=st.text(
+            min_size=1, max_size=80, alphabet=st.characters(categories=("L", "N", "P", "Z"))
+        ),
+        description=st.text(
+            min_size=1, max_size=200, alphabet=st.characters(categories=("L", "N", "P", "Z"))
+        ),
+        acquired_resource_id=st.text(
+            min_size=0, max_size=60, alphabet=st.characters(categories=("L", "N", "P"))
+        ),
+        parent_resource_id=st.text(
+            min_size=0, max_size=60, alphabet=st.characters(categories=("L", "N", "P"))
+        ),
+        recommended_resolution=st.text(
+            min_size=1, max_size=120, alphabet=st.characters(categories=("L", "N", "P", "Z"))
+        ),
         metadata=st.fixed_dictionaries({}),
     )
 
@@ -659,7 +652,9 @@ def _st_analysis_warning() -> st.SearchStrategy[AnalysisWarning]:
     return st.builds(
         AnalysisWarning,
         analyzer=st.text(min_size=1, max_size=30, alphabet=st.characters(categories=("L", "N"))),
-        message=st.text(min_size=1, max_size=100, alphabet=st.characters(categories=("L", "N", "P", "Z"))),
+        message=st.text(
+            min_size=1, max_size=100, alphabet=st.characters(categories=("L", "N", "P", "Z"))
+        ),
         skipped_resource=st.one_of(
             st.none(),
             st.text(min_size=1, max_size=40, alphabet=st.characters(categories=("L", "N", "P"))),
@@ -682,11 +677,15 @@ def st_conflict_report(draw: st.DrawFn) -> ConflictReport:
 
     for i in range(num_conflicts):
         # Build a unique conflict_id using index + random suffix
-        suffix = draw(st.text(min_size=3, max_size=12, alphabet=st.characters(categories=("L", "N"))))
+        suffix = draw(
+            st.text(min_size=3, max_size=12, alphabet=st.characters(categories=("L", "N")))
+        )
         conflict_id = f"conflict-{i}-{suffix}"
         # Ensure uniqueness (very unlikely to collide but be safe)
         while conflict_id in used_ids:
-            suffix = draw(st.text(min_size=3, max_size=12, alphabet=st.characters(categories=("L", "N"))))
+            suffix = draw(
+                st.text(min_size=3, max_size=12, alphabet=st.characters(categories=("L", "N")))
+            )
             conflict_id = f"conflict-{i}-{suffix}"
         used_ids.add(conflict_id)
 
@@ -696,11 +695,25 @@ def st_conflict_report(draw: st.DrawFn) -> ConflictReport:
                 conflict_id=st.just(conflict_id),
                 conflict_type=st.sampled_from(list(ConflictType)),
                 severity=st.sampled_from(list(Severity)),
-                title=st.text(min_size=1, max_size=80, alphabet=st.characters(categories=("L", "N", "P", "Z"))),
-                description=st.text(min_size=1, max_size=200, alphabet=st.characters(categories=("L", "N", "P", "Z"))),
-                acquired_resource_id=st.text(min_size=0, max_size=60, alphabet=st.characters(categories=("L", "N", "P"))),
-                parent_resource_id=st.text(min_size=0, max_size=60, alphabet=st.characters(categories=("L", "N", "P"))),
-                recommended_resolution=st.text(min_size=1, max_size=120, alphabet=st.characters(categories=("L", "N", "P", "Z"))),
+                title=st.text(
+                    min_size=1, max_size=80, alphabet=st.characters(categories=("L", "N", "P", "Z"))
+                ),
+                description=st.text(
+                    min_size=1,
+                    max_size=200,
+                    alphabet=st.characters(categories=("L", "N", "P", "Z")),
+                ),
+                acquired_resource_id=st.text(
+                    min_size=0, max_size=60, alphabet=st.characters(categories=("L", "N", "P"))
+                ),
+                parent_resource_id=st.text(
+                    min_size=0, max_size=60, alphabet=st.characters(categories=("L", "N", "P"))
+                ),
+                recommended_resolution=st.text(
+                    min_size=1,
+                    max_size=120,
+                    alphabet=st.characters(categories=("L", "N", "P", "Z")),
+                ),
                 metadata=st.fixed_dictionaries({}),
             )
         )
@@ -1237,12 +1250,8 @@ class TestMakeConflictId:
         This guarantees analyze(a, b) and analyze(b, a) produce identical
         conflict_id values (Requirement 2.10).
         """
-        id_forward = _make_conflict_id(
-            ConflictType.CIDR_OVERLAP, "10.0.0.0/16", "172.16.0.0/16"
-        )
-        id_reversed = _make_conflict_id(
-            ConflictType.CIDR_OVERLAP, "172.16.0.0/16", "10.0.0.0/16"
-        )
+        id_forward = _make_conflict_id(ConflictType.CIDR_OVERLAP, "10.0.0.0/16", "172.16.0.0/16")
+        id_reversed = _make_conflict_id(ConflictType.CIDR_OVERLAP, "172.16.0.0/16", "10.0.0.0/16")
         assert id_forward == id_reversed
 
     def test_different_inputs_produce_different_ids(self) -> None:
@@ -1269,7 +1278,7 @@ class TestMakeConflictId:
         # e.g. "CIDR_OVERLAP-a1b2c3d4e5f6"
         prefix = ConflictType.CIDR_OVERLAP.value + "-"
         assert cid.startswith(prefix)
-        hex_part = cid[len(prefix):]
+        hex_part = cid[len(prefix) :]
         assert len(hex_part) == 12
         assert all(c in "0123456789abcdef" for c in hex_part)
 
@@ -1419,9 +1428,7 @@ def _st_vpc_summary() -> st.SearchStrategy[VpcSummary]:
                 SubnetSummary,
                 subnet_id=st.from_regex(r"subnet-[a-f0-9]{8}", fullmatch=True),
                 cidr_block=_st_ipv4_cidr(),
-                availability_zone=st.sampled_from(
-                    ["us-east-1a", "us-east-1b", "us-west-2a"]
-                ),
+                availability_zone=st.sampled_from(["us-east-1a", "us-east-1b", "us-west-2a"]),
                 is_public=st.booleans(),
             ),
             min_size=0,
@@ -1529,7 +1536,9 @@ def st_overlapping_cidr_pair(draw: st.DrawFn) -> tuple[str, str]:
     base_prefix = draw(st.integers(min_value=8, max_value=24))
     host_bits = 32 - base_prefix
     network_int = draw(st.integers(min_value=1, max_value=(2**32 - 1) >> host_bits)) << host_bits
-    base_net = _ipaddress.IPv4Network(f"{_ipaddress.IPv4Address(network_int)}/{base_prefix}", strict=True)
+    base_net = _ipaddress.IPv4Network(
+        f"{_ipaddress.IPv4Address(network_int)}/{base_prefix}", strict=True
+    )
 
     # The overlapping partner is a subnet of the base (longer prefix)
     sub_prefix = draw(st.integers(min_value=base_prefix, max_value=min(base_prefix + 4, 28)))
@@ -1567,7 +1576,9 @@ def st_non_overlapping_cidr_pair(draw: st.DrawFn) -> tuple[str, str]:
 @st.composite
 def st_cidr_inventory_pair(
     draw: st.DrawFn,
-) -> tuple[EnvironmentInventory, EnvironmentInventory, list[tuple[str, str]], list[tuple[str, str]]]:
+) -> tuple[
+    EnvironmentInventory, EnvironmentInventory, list[tuple[str, str]], list[tuple[str, str]]
+]:
     """Generate a pair of EnvironmentInventory instances with controlled CIDR overlaps.
 
     Returns:
@@ -1809,10 +1820,13 @@ class TestCIDROverlapDetectionCorrectnessAndSeverity:
                     _ipaddress.ip_network(c.metadata["parent_cidr"], strict=False)
                 )
                 and (
-                    frozenset([
-                        str(_ipaddress.ip_network(c.metadata["acquired_cidr"], strict=False)),
-                        str(_ipaddress.ip_network(c.metadata["parent_cidr"], strict=False)),
-                    ]) == pair_key
+                    frozenset(
+                        [
+                            str(_ipaddress.ip_network(c.metadata["acquired_cidr"], strict=False)),
+                            str(_ipaddress.ip_network(c.metadata["parent_cidr"], strict=False)),
+                        ]
+                    )
+                    == pair_key
                     or _ipaddress.ip_network(acq_cidr, strict=False).overlaps(
                         _ipaddress.ip_network(c.metadata["parent_cidr"], strict=False)
                     )
@@ -1827,7 +1841,8 @@ class TestCIDROverlapDetectionCorrectnessAndSeverity:
 
             # Check there's at least one conflict that covers this pair
             matching_conflicts = [
-                c for c in conflicts
+                c
+                for c in conflicts
                 if _ipaddress.ip_network(c.metadata["acquired_cidr"], strict=False).overlaps(
                     _ipaddress.ip_network(par_cidr, strict=False)
                 )
@@ -1846,10 +1861,13 @@ class TestCIDROverlapDetectionCorrectnessAndSeverity:
             norm_par = str(_ipaddress.ip_network(par_cidr, strict=False))
             # Verify no conflict has BOTH these exact CIDRs
             conflicting = [
-                c for c in conflicts
+                c
+                for c in conflicts
                 if (
-                    str(_ipaddress.ip_network(c.metadata["acquired_cidr"], strict=False)) == norm_acq
-                    and str(_ipaddress.ip_network(c.metadata["parent_cidr"], strict=False)) == norm_par
+                    str(_ipaddress.ip_network(c.metadata["acquired_cidr"], strict=False))
+                    == norm_acq
+                    and str(_ipaddress.ip_network(c.metadata["parent_cidr"], strict=False))
+                    == norm_par
                 )
             ]
             assert len(conflicting) == 0, (
@@ -1921,9 +1939,7 @@ class TestCIDRAnalyzerEdgeCases:
         """When acquired inventory has empty vpcs list, zero CIDR conflicts
         are produced (Requirement 1.4).
         """
-        acquired = self._make_minimal_inventory(
-            account_id="111111111111", vpcs=[]
-        )
+        acquired = self._make_minimal_inventory(account_id="111111111111", vpcs=[])
         parent = self._make_minimal_inventory(
             account_id="222222222222",
             vpcs=[
@@ -1971,9 +1987,7 @@ class TestCIDRAnalyzerEdgeCases:
                 )
             ],
         )
-        parent = self._make_minimal_inventory(
-            account_id="222222222222", vpcs=[]
-        )
+        parent = self._make_minimal_inventory(account_id="222222222222", vpcs=[])
         analyzer = CIDRAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
         assert len(conflicts) == 0
@@ -1983,12 +1997,8 @@ class TestCIDRAnalyzerEdgeCases:
         """When both inventories have empty vpcs lists, zero CIDR conflicts
         are produced (Requirements 1.4, 1.5).
         """
-        acquired = self._make_minimal_inventory(
-            account_id="111111111111", vpcs=[]
-        )
-        parent = self._make_minimal_inventory(
-            account_id="222222222222", vpcs=[]
-        )
+        acquired = self._make_minimal_inventory(account_id="111111111111", vpcs=[])
+        parent = self._make_minimal_inventory(account_id="222222222222", vpcs=[])
         analyzer = CIDRAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
         assert len(conflicts) == 0
@@ -2132,9 +2142,7 @@ class TestCIDRAnalyzerEdgeCases:
         # CIDR overlap conflict, and the valid subnet pair should too
         assert len(conflicts) >= 1
         # At minimum: VPC-level overlap between 10.0.0.0/16 on both sides
-        vpc_conflicts = [
-            c for c in conflicts if c.metadata.get("level") == "vpc/vpc"
-        ]
+        vpc_conflicts = [c for c in conflicts if c.metadata.get("level") == "vpc/vpc"]
         assert len(vpc_conflicts) >= 1
 
     def test_malformed_additional_cidr_skipped_with_warning(self) -> None:
@@ -2170,9 +2178,7 @@ class TestCIDRAnalyzerEdgeCases:
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         # The malformed additional CIDR should be warned about
-        malformed_warnings = [
-            w for w in warnings if "not-a-cidr-at-all" in w.message
-        ]
+        malformed_warnings = [w for w in warnings if "not-a-cidr-at-all" in w.message]
         assert len(malformed_warnings) == 1
         assert malformed_warnings[0].analyzer == "CIDRAnalyzer"
         assert malformed_warnings[0].skipped_resource == "vpc-acq-multi"
@@ -2263,15 +2269,14 @@ class TestCIDRAnalyzerEdgeCases:
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         # Should detect the subnet-level overlap
-        subnet_conflicts = [
-            c for c in conflicts
-            if "subnet" in c.metadata.get("level", "")
-        ]
+        subnet_conflicts = [c for c in conflicts if "subnet" in c.metadata.get("level", "")]
         assert len(subnet_conflicts) >= 1
         # Requirement 2.7: resolution mentions subnet-level re-addressing or VPC segmentation
         resolution = subnet_conflicts[0].recommended_resolution
-        assert "subnet-level re-addressing or VPC segmentation" in resolution.lower() or \
-               "Subnet-level re-addressing or VPC segmentation" in resolution
+        assert (
+            "subnet-level re-addressing or VPC segmentation" in resolution.lower()
+            or "Subnet-level re-addressing or VPC segmentation" in resolution
+        )
 
     def test_vpc_overlap_severity_is_critical(self) -> None:
         """VPC-level overlaps get CRITICAL severity (Req 2.4)."""
@@ -2351,12 +2356,10 @@ class TestCIDRAnalyzerEdgeCases:
         conflicts, _ = analyzer.analyze(acquired, parent)
 
         # Filter to subnet-level conflicts only
-        subnet_conflicts = [
-            c for c in conflicts
-            if "subnet" in c.metadata.get("level", "")
-        ]
+        subnet_conflicts = [c for c in conflicts if "subnet" in c.metadata.get("level", "")]
         assert len(subnet_conflicts) >= 1
         assert subnet_conflicts[0].severity.value == "HIGH"
+
 
 # ---------------------------------------------------------------------------
 # Property-based tests (hypothesis)
@@ -2369,9 +2372,7 @@ from src.agent.tools.conflicts import NamingAnalyzer
 @st.composite
 def st_resource_name(draw: st.DrawFn) -> str:
     """Generate a plausible AWS resource name (3-30 alphanumeric + hyphens)."""
-    return draw(
-        st.from_regex(r"[a-z][a-z0-9\-]{2,29}", fullmatch=True)
-    )
+    return draw(st.from_regex(r"[a-z][a-z0-9\-]{2,29}", fullmatch=True))
 
 
 @st.composite
@@ -2389,7 +2390,7 @@ def st_mixed_case_name(draw: st.DrawFn) -> tuple[str, str]:
         varied = base[0].upper() + base[1:]
     else:
         idx = draw(st.sampled_from(alpha_indices))
-        varied = base[:idx] + base[idx].upper() + base[idx + 1:]
+        varied = base[:idx] + base[idx].upper() + base[idx + 1 :]
     # Ensure they actually differ in case
     if varied == base:
         varied = base.upper()
@@ -2414,7 +2415,7 @@ def _make_naming_inventory(
     roles: list[IamRoleSummary] = []
     resources: list[ResourceEntry] = []
 
-    for role_name in (iam_roles or []):
+    for role_name in iam_roles or []:
         roles.append(
             IamRoleSummary(
                 role_name=role_name,
@@ -2423,7 +2424,7 @@ def _make_naming_inventory(
             )
         )
 
-    for bucket_name in (s3_buckets or []):
+    for bucket_name in s3_buckets or []:
         resources.append(
             ResourceEntry(
                 resource_type="AWS::S3::Bucket",
@@ -2432,7 +2433,7 @@ def _make_naming_inventory(
             )
         )
 
-    for func_name, region in (lambdas or []):
+    for func_name, region in lambdas or []:
         resources.append(
             ResourceEntry(
                 resource_type="AWS::Lambda::Function",
@@ -2484,17 +2485,14 @@ class TestNamingCollisionDetectionCaseRules:
 
         **Validates: Requirements 3.1, 3.4, 10.2**
         """
-        acquired = _make_naming_inventory(
-            account_id="111111111111", iam_roles=[name]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", iam_roles=[name]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", iam_roles=[name])
+        parent = _make_naming_inventory(account_id="222222222222", iam_roles=[name])
         analyzer = NamingAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         iam_conflicts = [
-            c for c in conflicts
+            c
+            for c in conflicts
             if c.conflict_type.value == "NAMING_COLLISION"
             and c.metadata.get("resource_class") == "IAM role"
         ]
@@ -2510,17 +2508,14 @@ class TestNamingCollisionDetectionCaseRules:
 
         **Validates: Requirements 3.2, 3.5, 10.2**
         """
-        acquired = _make_naming_inventory(
-            account_id="111111111111", s3_buckets=[name]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", s3_buckets=[name]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", s3_buckets=[name])
+        parent = _make_naming_inventory(account_id="222222222222", s3_buckets=[name])
         analyzer = NamingAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         s3_conflicts = [
-            c for c in conflicts
+            c
+            for c in conflicts
             if c.conflict_type.value == "NAMING_COLLISION"
             and c.metadata.get("resource_class") == "S3 bucket"
         ]
@@ -2536,17 +2531,14 @@ class TestNamingCollisionDetectionCaseRules:
 
         **Validates: Requirements 3.3, 3.6, 10.3**
         """
-        acquired = _make_naming_inventory(
-            account_id="111111111111", lambdas=[(name, "us-east-1")]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", lambdas=[(name, "us-east-1")]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", lambdas=[(name, "us-east-1")])
+        parent = _make_naming_inventory(account_id="222222222222", lambdas=[(name, "us-east-1")])
         analyzer = NamingAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         lambda_conflicts = [
-            c for c in conflicts
+            c
+            for c in conflicts
             if c.conflict_type.value == "NAMING_COLLISION"
             and c.metadata.get("resource_class") == "Lambda function"
         ]
@@ -2565,17 +2557,14 @@ class TestNamingCollisionDetectionCaseRules:
         **Validates: Requirements 3.2, 3.9**
         """
         lower_name, upper_name = data
-        acquired = _make_naming_inventory(
-            account_id="111111111111", s3_buckets=[lower_name]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", s3_buckets=[upper_name]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", s3_buckets=[lower_name])
+        parent = _make_naming_inventory(account_id="222222222222", s3_buckets=[upper_name])
         analyzer = NamingAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         s3_conflicts = [
-            c for c in conflicts
+            c
+            for c in conflicts
             if c.conflict_type.value == "NAMING_COLLISION"
             and c.metadata.get("resource_class") == "S3 bucket"
         ]
@@ -2598,17 +2587,14 @@ class TestNamingCollisionDetectionCaseRules:
         # Confirm they differ (otherwise it's an exact match)
         assert name_a != name_b, "Strategy failed to produce case-different names"
 
-        acquired = _make_naming_inventory(
-            account_id="111111111111", iam_roles=[name_a]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", iam_roles=[name_b]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", iam_roles=[name_a])
+        parent = _make_naming_inventory(account_id="222222222222", iam_roles=[name_b])
         analyzer = NamingAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         iam_conflicts = [
-            c for c in conflicts
+            c
+            for c in conflicts
             if c.conflict_type.value == "NAMING_COLLISION"
             and c.metadata.get("resource_class") == "IAM role"
         ]
@@ -2632,14 +2618,13 @@ class TestNamingCollisionDetectionCaseRules:
         acquired = _make_naming_inventory(
             account_id="111111111111", lambdas=[(name_a, "us-east-1")]
         )
-        parent = _make_naming_inventory(
-            account_id="222222222222", lambdas=[(name_b, "us-east-1")]
-        )
+        parent = _make_naming_inventory(account_id="222222222222", lambdas=[(name_b, "us-east-1")])
         analyzer = NamingAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         lambda_conflicts = [
-            c for c in conflicts
+            c
+            for c in conflicts
             if c.conflict_type.value == "NAMING_COLLISION"
             and c.metadata.get("resource_class") == "Lambda function"
         ]
@@ -2657,17 +2642,14 @@ class TestNamingCollisionDetectionCaseRules:
 
         **Validates: Requirements 3.3, 3.6**
         """
-        acquired = _make_naming_inventory(
-            account_id="111111111111", lambdas=[(name, "us-east-1")]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", lambdas=[(name, "eu-west-1")]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", lambdas=[(name, "us-east-1")])
+        parent = _make_naming_inventory(account_id="222222222222", lambdas=[(name, "eu-west-1")])
         analyzer = NamingAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         lambda_conflicts = [
-            c for c in conflicts
+            c
+            for c in conflicts
             if c.conflict_type.value == "NAMING_COLLISION"
             and c.metadata.get("resource_class") == "Lambda function"
         ]
@@ -2683,12 +2665,8 @@ class TestNamingCollisionDetectionCaseRules:
 
         **Validates: Requirements 3.7**
         """
-        acquired = _make_naming_inventory(
-            account_id="111111111111", iam_roles=[name]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", iam_roles=[name]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", iam_roles=[name])
+        parent = _make_naming_inventory(account_id="222222222222", iam_roles=[name])
         analyzer = NamingAnalyzer()
         conflicts, _ = analyzer.analyze(acquired, parent)
 
@@ -2718,37 +2696,33 @@ class TestNamingResolutionStringsAndArnFallback:
 
     def test_iam_role_resolution_suggests_prefix(self) -> None:
         """IAM role naming collision resolution recommends 'acquired-' prefix."""
-        acquired = _make_naming_inventory(
-            account_id="111111111111", iam_roles=["SharedRole"]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", iam_roles=["SharedRole"]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", iam_roles=["SharedRole"])
+        parent = _make_naming_inventory(account_id="222222222222", iam_roles=["SharedRole"])
         analyzer = NamingAnalyzer()
         conflicts, _ = analyzer.analyze(acquired, parent)
 
         assert len(conflicts) == 1
         entry = conflicts[0]
         assert "acquired-SharedRole" in entry.recommended_resolution
-        assert "prefix" in entry.recommended_resolution.lower() or \
-               "namespace" in entry.recommended_resolution.lower()
+        assert (
+            "prefix" in entry.recommended_resolution.lower()
+            or "namespace" in entry.recommended_resolution.lower()
+        )
 
     def test_s3_bucket_resolution_suggests_prefix(self) -> None:
         """S3 bucket naming collision resolution recommends 'acquired-' prefix."""
-        acquired = _make_naming_inventory(
-            account_id="111111111111", s3_buckets=["my-data-bucket"]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", s3_buckets=["my-data-bucket"]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", s3_buckets=["my-data-bucket"])
+        parent = _make_naming_inventory(account_id="222222222222", s3_buckets=["my-data-bucket"])
         analyzer = NamingAnalyzer()
         conflicts, _ = analyzer.analyze(acquired, parent)
 
         assert len(conflicts) == 1
         entry = conflicts[0]
         assert "acquired-my-data-bucket" in entry.recommended_resolution
-        assert "prefix" in entry.recommended_resolution.lower() or \
-               "namespace" in entry.recommended_resolution.lower()
+        assert (
+            "prefix" in entry.recommended_resolution.lower()
+            or "namespace" in entry.recommended_resolution.lower()
+        )
 
     def test_lambda_function_resolution_suggests_prefix(self) -> None:
         """Lambda function naming collision resolution recommends 'acquired-' prefix."""
@@ -2764,20 +2738,18 @@ class TestNamingResolutionStringsAndArnFallback:
         assert len(conflicts) == 1
         entry = conflicts[0]
         assert "acquired-processor" in entry.recommended_resolution
-        assert "prefix" in entry.recommended_resolution.lower() or \
-               "namespace" in entry.recommended_resolution.lower()
+        assert (
+            "prefix" in entry.recommended_resolution.lower()
+            or "namespace" in entry.recommended_resolution.lower()
+        )
 
     # -- Test 2: IAM role ARN is always present, but resource_id is also
     #    carried in metadata (Req 3.7 — ARN used when available) ----
 
     def test_iam_role_collision_uses_arn_when_available(self) -> None:
         """IAM role collision uses ARN for resource references (Req 3.7)."""
-        acquired = _make_naming_inventory(
-            account_id="111111111111", iam_roles=["MyRole"]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", iam_roles=["MyRole"]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", iam_roles=["MyRole"])
+        parent = _make_naming_inventory(account_id="222222222222", iam_roles=["MyRole"])
         analyzer = NamingAnalyzer()
         conflicts, _ = analyzer.analyze(acquired, parent)
 
@@ -2796,12 +2768,8 @@ class TestNamingResolutionStringsAndArnFallback:
         without an ARN field. The NamingAnalyzer._ref method should return
         the resource_id (bucket name) as the reference.
         """
-        acquired = _make_naming_inventory(
-            account_id="111111111111", s3_buckets=["shared-logs"]
-        )
-        parent = _make_naming_inventory(
-            account_id="222222222222", s3_buckets=["shared-logs"]
-        )
+        acquired = _make_naming_inventory(account_id="111111111111", s3_buckets=["shared-logs"])
+        parent = _make_naming_inventory(account_id="222222222222", s3_buckets=["shared-logs"])
         analyzer = NamingAnalyzer()
         conflicts, _ = analyzer.analyze(acquired, parent)
 
@@ -2930,9 +2898,7 @@ from src.agent.tools.conflicts import SecurityGroupAnalyzer
 # --- Hypothesis strategies for security group property test ----------------
 
 # Sensitive ports per Req 5.3
-_SG_SENSITIVE_PORTS: frozenset[int] = frozenset(
-    {22, 3389, 3306, 5432, 1433, 27017, 6379}
-)
+_SG_SENSITIVE_PORTS: frozenset[int] = frozenset({22, 3389, 3306, 5432, 1433, 27017, 6379})
 
 
 def _make_sg_inventory(
@@ -2989,9 +2955,9 @@ def st_sensitive_port(draw: st.DrawFn) -> int:
 @st.composite
 def st_non_sensitive_port(draw: st.DrawFn) -> int:
     """Draw a port that is NOT in the sensitive-port set (1-65535)."""
-    port = draw(st.integers(min_value=1, max_value=65535).filter(
-        lambda p: p not in _SG_SENSITIVE_PORTS
-    ))
+    port = draw(
+        st.integers(min_value=1, max_value=65535).filter(lambda p: p not in _SG_SENSITIVE_PORTS)
+    )
     return port
 
 
@@ -3011,22 +2977,26 @@ def st_restricted_cidr(draw: st.DrawFn) -> str:
 @st.composite
 def st_sg_id(draw: st.DrawFn) -> str:
     """Draw a valid security group ID."""
-    suffix = draw(st.text(
-        alphabet="0123456789abcdef",
-        min_size=8,
-        max_size=8,
-    ))
+    suffix = draw(
+        st.text(
+            alphabet="0123456789abcdef",
+            min_size=8,
+            max_size=8,
+        )
+    )
     return f"sg-{suffix}"
 
 
 @st.composite
 def st_vpc_id(draw: st.DrawFn) -> str:
     """Draw a valid VPC ID."""
-    suffix = draw(st.text(
-        alphabet="0123456789abcdef",
-        min_size=8,
-        max_size=8,
-    ))
+    suffix = draw(
+        st.text(
+            alphabet="0123456789abcdef",
+            min_size=8,
+            max_size=8,
+        )
+    )
     return f"vpc-{suffix}"
 
 
@@ -3080,8 +3050,7 @@ class TestSecurityGroupSeverityClassification:
         conflicts, _ = analyzer.analyze(acquired, parent)
 
         sg_conflicts = [
-            c for c in conflicts
-            if c.conflict_type == ConflictType.SECURITY_GROUP_OVERLAP
+            c for c in conflicts if c.conflict_type == ConflictType.SECURITY_GROUP_OVERLAP
         ]
         assert len(sg_conflicts) >= 1, (
             f"Expected at least one SECURITY_GROUP_OVERLAP conflict for "
@@ -3089,9 +3058,9 @@ class TestSecurityGroupSeverityClassification:
         )
         # All open-world conflicts for this sensitive port must be CRITICAL
         critical_conflicts = [
-            c for c in sg_conflicts
-            if c.severity == Severity.CRITICAL
-            and c.metadata.get("source_cidr") == "0.0.0.0/0"
+            c
+            for c in sg_conflicts
+            if c.severity == Severity.CRITICAL and c.metadata.get("source_cidr") == "0.0.0.0/0"
         ]
         assert len(critical_conflicts) >= 1, (
             f"Expected CRITICAL severity for 0.0.0.0/0 on sensitive port "
@@ -3131,7 +3100,8 @@ class TestSecurityGroupSeverityClassification:
         conflicts, _ = analyzer.analyze(acquired, parent)
 
         sg_conflicts = [
-            c for c in conflicts
+            c
+            for c in conflicts
             if c.conflict_type == ConflictType.SECURITY_GROUP_OVERLAP
             and c.metadata.get("source_cidr") == "0.0.0.0/0"
         ]
@@ -3184,10 +3154,7 @@ class TestSecurityGroupSeverityClassification:
         conflicts, _ = analyzer.analyze(acquired, parent)
 
         # Filter to open-world conflicts (metadata rule == "open_to_world")
-        open_world_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("rule") == "open_to_world"
-        ]
+        open_world_conflicts = [c for c in conflicts if c.metadata.get("rule") == "open_to_world"]
         assert len(open_world_conflicts) == 0, (
             f"Restricted CIDR {cidr} should NOT produce open-to-world conflicts, "
             f"got {len(open_world_conflicts)}"
@@ -3199,9 +3166,7 @@ class TestSecurityGroupSeverityClassification:
         vpc_id=st_vpc_id(),
         port=st.integers(min_value=1, max_value=65535),
     )
-    def test_non_sg_resources_are_ignored(
-        self, sg_id: str, vpc_id: str, port: int
-    ) -> None:
+    def test_non_sg_resources_are_ignored(self, sg_id: str, vpc_id: str, port: int) -> None:
         """Resources with resource_type != AWS::EC2::SecurityGroup are ignored.
 
         The SecurityGroupAnalyzer must only extract and analyze resources
@@ -3244,9 +3209,7 @@ class TestSecurityGroupSeverityClassification:
         vpc_id=st_vpc_id(),
         port=st_sensitive_port(),
     )
-    def test_metadata_includes_required_fields(
-        self, sg_id: str, vpc_id: str, port: int
-    ) -> None:
+    def test_metadata_includes_required_fields(self, sg_id: str, vpc_id: str, port: int) -> None:
         """Conflict entries include SG IDs, protocol, port range, source CIDR, VPC IDs.
 
         **Validates: Requirements 5.4**
@@ -3322,9 +3285,7 @@ def st_iam_role_name(draw: st.DrawFn) -> str:
 
 
 @st.composite
-def st_wildcard_principal_role(
-    draw: st.DrawFn, account_id: str
-) -> IamRoleSummary:
+def st_wildcard_principal_role(draw: st.DrawFn, account_id: str) -> IamRoleSummary:
     """Generate a role with a wildcard principal trust policy (Req 4.5)."""
     role_name = draw(st_iam_role_name())
     # Choose between bare "*" and {"AWS": "*"} forms
@@ -3362,9 +3323,7 @@ def st_external_trust_role(
     """
     role_name = draw(st_iam_role_name())
     # Generate an external account that is NOT in allowed_accounts
-    external_account = draw(
-        _st_12_digit_id().filter(lambda x: x not in allowed_accounts)
-    )
+    external_account = draw(_st_12_digit_id().filter(lambda x: x not in allowed_accounts))
     trust_policy = {
         "Version": "2012-10-17",
         "Statement": [
@@ -3385,15 +3344,11 @@ def st_external_trust_role(
 
 
 @st.composite
-def st_permissive_policy_role(
-    draw: st.DrawFn, account_id: str
-) -> IamRoleSummary:
+def st_permissive_policy_role(draw: st.DrawFn, account_id: str) -> IamRoleSummary:
     """Generate a role with overly permissive policies (Req 4.3, 4.4)."""
     role_name = draw(st_iam_role_name())
     # Choose which permissive pattern to use
-    pattern = draw(
-        st.sampled_from(["admin_access", "power_user", "allow_all_statement"])
-    )
+    pattern = draw(st.sampled_from(["admin_access", "power_user", "allow_all_statement"]))
 
     # Clean trust policy (trusts self-account only)
     trust_policy: dict = {
@@ -3512,8 +3467,7 @@ class TestIAMContradictionDetectionProperty:
         wildcard_conflicts = [
             c
             for c in conflicts
-            if c.conflict_type == ConflictType.IAM_CONTRADICTION
-            and c.severity == Severity.CRITICAL
+            if c.conflict_type == ConflictType.IAM_CONTRADICTION and c.severity == Severity.CRITICAL
         ]
         assert len(wildcard_conflicts) >= 1, (
             f"Expected CRITICAL IAM_CONTRADICTION for wildcard principal on "
@@ -3538,9 +3492,7 @@ class TestIAMContradictionDetectionProperty:
         **Validates: Requirements 4.1, 4.2, 10.2**
         """
         allowed = {acq_account, par_account}
-        role, external_account = data.draw(
-            st_external_trust_role(acq_account, allowed)
-        )
+        role, external_account = data.draw(st_external_trust_role(acq_account, allowed))
         acquired = _make_iam_inventory(account_id=acq_account, iam_roles=[role])
         parent = _make_iam_inventory(account_id=par_account, iam_roles=[])
 
@@ -3561,8 +3513,7 @@ class TestIAMContradictionDetectionProperty:
         )
         # Verify the external account is referenced
         assert any(
-            c.metadata.get("external_account_id") == external_account
-            for c in external_conflicts
+            c.metadata.get("external_account_id") == external_account for c in external_conflicts
         ), f"External account {external_account} not found in conflict metadata"
         # Each entry must include role name and ARN (Req 4.6)
         for entry in external_conflicts:
@@ -3630,11 +3581,7 @@ class TestIAMContradictionDetectionProperty:
         analyzer = IAMAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
-        iam_conflicts = [
-            c
-            for c in conflicts
-            if c.conflict_type == ConflictType.IAM_CONTRADICTION
-        ]
+        iam_conflicts = [c for c in conflicts if c.conflict_type == ConflictType.IAM_CONTRADICTION]
         assert len(iam_conflicts) == 0, (
             f"Expected zero IAM_CONTRADICTION for clean roles, got "
             f"{len(iam_conflicts)}: {[c.title for c in iam_conflicts]}"
@@ -3661,20 +3608,14 @@ class TestIAMContradictionDetectionProperty:
         analyzer = IAMAnalyzer()
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
-        iam_conflicts = [
-            c
-            for c in conflicts
-            if c.conflict_type == ConflictType.IAM_CONTRADICTION
-        ]
+        iam_conflicts = [c for c in conflicts if c.conflict_type == ConflictType.IAM_CONTRADICTION]
         assert len(iam_conflicts) >= 1
 
         for entry in iam_conflicts:
             assert "role_name" in entry.metadata, (
                 f"Missing 'role_name' in metadata: {entry.metadata}"
             )
-            assert "role_arn" in entry.metadata, (
-                f"Missing 'role_arn' in metadata: {entry.metadata}"
-            )
+            assert "role_arn" in entry.metadata, f"Missing 'role_arn' in metadata: {entry.metadata}"
             assert entry.metadata["role_name"] == role.role_name
             assert entry.metadata["role_arn"] == role.arn
 
@@ -3683,7 +3624,6 @@ class TestIAMContradictionDetectionProperty:
 # Unit tests for IAMAnalyzer unparseable trust policy handling (task 6.3)
 # Requirements: 4.7
 # ---------------------------------------------------------------------------
-
 
 
 class TestIAMAnalyzerUnparseableTrustPolicy:
@@ -3769,8 +3709,7 @@ class TestIAMAnalyzerUnparseableTrustPolicy:
         # To trigger the except clause (Req 4.7), we need a truly unparseable
         # trust_policy. Let's verify the valid role still produces a conflict.
         external_trust = [
-            c for c in conflicts
-            if c.metadata.get("contradiction") == "external_account_trust"
+            c for c in conflicts if c.metadata.get("contradiction") == "external_account_trust"
         ]
         assert len(external_trust) >= 1, (
             "Valid role with external trust should still produce a conflict"
@@ -3844,9 +3783,7 @@ class TestIAMAnalyzerUnparseableTrustPolicy:
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         # -- Verify warning was emitted for the malformed role --
-        assert len(warnings) >= 1, (
-            "Expected at least 1 AnalysisWarning for the unparseable role"
-        )
+        assert len(warnings) >= 1, "Expected at least 1 AnalysisWarning for the unparseable role"
         malformed_warning = next(
             (w for w in warnings if "UnparseableRole" in w.message),
             None,
@@ -3854,9 +3791,7 @@ class TestIAMAnalyzerUnparseableTrustPolicy:
         assert malformed_warning is not None, (
             "Expected a warning mentioning the role 'UnparseableRole'"
         )
-        assert malformed_warning.analyzer == "IAMAnalyzer", (
-            "Warning must reference the IAMAnalyzer"
-        )
+        assert malformed_warning.analyzer == "IAMAnalyzer", "Warning must reference the IAMAnalyzer"
         assert malformed_warning.skipped_resource is not None, (
             "Warning must include skipped_resource"
         )
@@ -3866,16 +3801,14 @@ class TestIAMAnalyzerUnparseableTrustPolicy:
 
         # -- Verify the second role still produced a conflict --
         external_trust = [
-            c for c in conflicts
-            if c.metadata.get("contradiction") == "external_account_trust"
+            c for c in conflicts if c.metadata.get("contradiction") == "external_account_trust"
         ]
         assert len(external_trust) >= 1, (
             "Valid role with external trust must still produce a conflict even "
             "though the first role was unparseable"
         )
         assert any(
-            c.metadata.get("external_account_id") == "888888888888"
-            for c in external_trust
+            c.metadata.get("external_account_id") == "888888888888" for c in external_trust
         ), "Expected external trust conflict for account 888888888888"
 
     def test_unparseable_warning_severity_does_not_block_high_conflicts(
@@ -3925,13 +3858,13 @@ class TestIAMAnalyzerUnparseableTrustPolicy:
 
         # Warning for the malformed role
         assert any(
-            w.analyzer == "IAMAnalyzer" and "BrokenPolicyRole" in w.message
-            for w in warnings
+            w.analyzer == "IAMAnalyzer" and "BrokenPolicyRole" in w.message for w in warnings
         ), "Expected AnalysisWarning for BrokenPolicyRole"
 
         # The valid role's external trust should produce a HIGH conflict
         external_trust = [
-            c for c in conflicts
+            c
+            for c in conflicts
             if c.metadata.get("contradiction") == "external_account_trust"
             and c.severity.value == "HIGH"
         ]
@@ -4131,10 +4064,7 @@ class TestResourceQuotaConflictDetection:
             if acq_vpcs.get(region, 0) + par_vpcs.get(region, 0) > 5
         }
 
-        vpc_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("resource_type") == "AWS::EC2::VPC"
-        ]
+        vpc_conflicts = [c for c in conflicts if c.metadata.get("resource_type") == "AWS::EC2::VPC"]
 
         if exceeding_regions:
             # Should have at least one VPC quota conflict
@@ -4185,10 +4115,7 @@ class TestResourceQuotaConflictDetection:
             if acq_eips.get(region, 0) + par_eips.get(region, 0) > 5
         }
 
-        eip_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("resource_type") == "AWS::EC2::EIP"
-        ]
+        eip_conflicts = [c for c in conflicts if c.metadata.get("resource_type") == "AWS::EC2::EIP"]
 
         if exceeding_regions:
             assert len(eip_conflicts) == len(exceeding_regions), (
@@ -4230,8 +4157,7 @@ class TestResourceQuotaConflictDetection:
         conflicts, _ = analyzer.analyze(acquired, parent)
 
         iam_role_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("resource_type") == "AWS::IAM::Role"
+            c for c in conflicts if c.metadata.get("resource_type") == "AWS::IAM::Role"
         ]
 
         combined = acq_roles + par_roles
@@ -4484,7 +4410,6 @@ class TestBaselineLoading:
             loader.load(bad_file)
 
 
-
 # ---------------------------------------------------------------------------
 # Property-based tests (hypothesis)
 # Feature: conflict-detection, Property 5
@@ -4534,8 +4459,7 @@ class TestDetectionDeterminism:
         ids_a = [c.conflict_id for c in report_a.conflicts]
         ids_b = [c.conflict_id for c in report_b.conflicts]
         assert ids_a == ids_b, (
-            f"Conflict IDs differ between two runs on the same input: "
-            f"run1={ids_a}, run2={ids_b}"
+            f"Conflict IDs differ between two runs on the same input: run1={ids_a}, run2={ids_b}"
         )
 
         # Conflict types must be identical in order
@@ -4550,8 +4474,7 @@ class TestDetectionDeterminism:
         sevs_a = [c.severity for c in report_a.conflicts]
         sevs_b = [c.severity for c in report_b.conflicts]
         assert sevs_a == sevs_b, (
-            f"Severities differ between two runs on the same input: "
-            f"run1={sevs_a}, run2={sevs_b}"
+            f"Severities differ between two runs on the same input: run1={sevs_a}, run2={sevs_b}"
         )
 
         # Total conflict count must match
@@ -4622,10 +4545,11 @@ class TestAWSPurity:
                 "must not call any AWS API (Requirement 9.4)"
             )
 
-        with patch("boto3.client", side_effect=_raise_on_boto3_client), \
-             patch("boto3.Session", side_effect=_raise_on_boto3_session), \
-             patch("botocore.session.Session", side_effect=_raise_on_botocore_session):
-
+        with (
+            patch("boto3.client", side_effect=_raise_on_boto3_client),
+            patch("boto3.Session", side_effect=_raise_on_boto3_session),
+            patch("botocore.session.Session", side_effect=_raise_on_botocore_session),
+        ):
             detector = ConflictDetector()
             report = detector.detect(acquired, parent)
 
@@ -4642,7 +4566,6 @@ class TestAWSPurity:
 # and resolution string (Task 7.3)
 # Requirements: 5.1, 5.5, 5.6
 # ---------------------------------------------------------------------------
-
 
 
 def _minimal_inventory(
@@ -4774,8 +4697,7 @@ class TestSecurityGroupAnalyzerRelationalRule:
         # Must detect at least one SECURITY_GROUP_OVERLAP conflict
         assert len(conflicts) >= 1
         cross_vpc_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
+            c for c in conflicts if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
         ]
         assert len(cross_vpc_conflicts) == 1
 
@@ -4811,8 +4733,7 @@ class TestSecurityGroupAnalyzerRelationalRule:
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         cross_vpc_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
+            c for c in conflicts if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
         ]
         assert len(cross_vpc_conflicts) == 0
 
@@ -4837,8 +4758,7 @@ class TestSecurityGroupAnalyzerRelationalRule:
         conflicts, warnings = analyzer.analyze(acquired, parent)
 
         cross_vpc_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
+            c for c in conflicts if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
         ]
         assert len(cross_vpc_conflicts) == 1
         assert cross_vpc_conflicts[0].metadata["source_cidr"] == "10.0.1.0/24"
@@ -4892,16 +4812,12 @@ class TestSecurityGroupAnalyzerRelationalRule:
         # The non-SG resource must NOT produce any conflicts — only the real SG
         # should be analyzed. If the instance were processed, we'd get an SSH
         # open-to-world CRITICAL from its 0.0.0.0/0 rule.
-        open_world_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("rule") == "open_to_world"
-        ]
+        open_world_conflicts = [c for c in conflicts if c.metadata.get("rule") == "open_to_world"]
         assert len(open_world_conflicts) == 0
 
         # The real SG resource SHOULD produce a cross-VPC conflict
         cross_vpc_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
+            c for c in conflicts if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
         ]
         assert len(cross_vpc_conflicts) == 1
         assert cross_vpc_conflicts[0].acquired_resource_id == "sg-real001"
@@ -4948,8 +4864,7 @@ class TestSecurityGroupAnalyzerRelationalRule:
         conflicts, _ = analyzer.analyze(acquired, parent)
 
         cross_vpc_conflicts = [
-            c for c in conflicts
-            if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
+            c for c in conflicts if c.metadata.get("rule") == "cross_vpc_overlap_no_allowance"
         ]
         assert len(cross_vpc_conflicts) == 1
 
@@ -4977,9 +4892,7 @@ class TestSecurityGroupAnalyzerRelationalRule:
         analyzer = SecurityGroupAnalyzer()
         conflicts, _ = analyzer.analyze(acquired, parent)
 
-        open_world = [
-            c for c in conflicts if c.metadata.get("rule") == "open_to_world"
-        ]
+        open_world = [c for c in conflicts if c.metadata.get("rule") == "open_to_world"]
         assert len(open_world) == 1
 
         resolution = open_world[0].recommended_resolution
@@ -4991,7 +4904,6 @@ class TestSecurityGroupAnalyzerRelationalRule:
 # Property-based tests (hypothesis)
 # Feature: conflict-detection, Property 6
 # ---------------------------------------------------------------------------
-
 
 
 class _RaisingAnalyzer:
@@ -5015,7 +4927,9 @@ class _RaisingAnalyzer:
 
 
 @st.composite
-def st_inventory_with_overlapping_cidrs(draw: st.DrawFn) -> tuple[EnvironmentInventory, EnvironmentInventory]:
+def st_inventory_with_overlapping_cidrs(
+    draw: st.DrawFn,
+) -> tuple[EnvironmentInventory, EnvironmentInventory]:
     """Generate a pair of inventories that share an overlapping VPC CIDR.
 
     This guarantees the CIDRAnalyzer will produce at least one conflict,
@@ -5144,12 +5058,10 @@ class TestDefensiveCompletionOnAnalyzerFailure:
         # 2. Conflicts from working analyzers are present. The overlapping
         #    CIDRs guarantee at least one CIDR_OVERLAP conflict.
         assert report.summary.total_conflicts >= 1, (
-            "Expected at least one conflict from the working CIDRAnalyzer, "
-            "but got zero."
+            "Expected at least one conflict from the working CIDRAnalyzer, but got zero."
         )
         cidr_conflicts = [
-            c for c in report.conflicts
-            if c.conflict_type == ConflictType.CIDR_OVERLAP
+            c for c in report.conflicts if c.conflict_type == ConflictType.CIDR_OVERLAP
         ]
         assert len(cidr_conflicts) >= 1, (
             "Expected at least one CIDR_OVERLAP conflict from the working "
@@ -5157,19 +5069,15 @@ class TestDefensiveCompletionOnAnalyzerFailure:
         )
 
         # 3. Exactly one AnalysisWarning referencing the raising stub analyzer.
-        stub_warnings = [
-            w for w in report.analysis_warnings
-            if w.analyzer == "RaisingStubAnalyzer"
-        ]
+        stub_warnings = [w for w in report.analysis_warnings if w.analyzer == "RaisingStubAnalyzer"]
         assert len(stub_warnings) == 1, (
             f"Expected exactly one AnalysisWarning for the raising stub, "
             f"got {len(stub_warnings)}: {stub_warnings}"
         )
         # The warning message should mention the exception
-        assert "RuntimeError" in stub_warnings[0].message or "Intentional" in stub_warnings[0].message, (
-            f"AnalysisWarning message should reference the exception: "
-            f"{stub_warnings[0].message}"
-        )
+        assert (
+            "RuntimeError" in stub_warnings[0].message or "Intentional" in stub_warnings[0].message
+        ), f"AnalysisWarning message should reference the exception: {stub_warnings[0].message}"
 
 
 # ---------------------------------------------------------------------------
@@ -5451,8 +5359,7 @@ class TestInputValidationAndDisjointInventories:
         report = detector.detect(acquired, parent)
 
         cidr_conflicts = [
-            c for c in report.conflicts
-            if c.conflict_type == ConflictType.CIDR_OVERLAP
+            c for c in report.conflicts if c.conflict_type == ConflictType.CIDR_OVERLAP
         ]
         assert len(cidr_conflicts) == 0
         assert report.summary.total_conflicts == 0
@@ -5470,6 +5377,7 @@ class TestInputValidationAndDisjointInventories:
         report = detector.detect(acquired, parent)
 
         assert len(report.analysis_warnings) == 0
+
 
 # ---------------------------------------------------------------------------
 # Snapshot/example tests for Markdown rendering (task 13.3)
@@ -5575,7 +5483,10 @@ class TestMarkdownRendering:
                 acquired_resource_id="arn:aws:iam::123456789012:role/PartnerRole",
                 parent_resource_id="",
                 recommended_resolution="Review and remove the external trust or add to allowlist",
-                metadata={"contradiction": "external_account_trust", "external_account_id": "999988887777"},
+                metadata={
+                    "contradiction": "external_account_trust",
+                    "external_account_id": "999988887777",
+                },
             ),
             ConflictEntry(
                 conflict_id="SECURITY_GROUP_OVERLAP-sg001",
@@ -5608,7 +5519,11 @@ class TestMarkdownRendering:
                 acquired_resource_id="",
                 parent_resource_id="",
                 recommended_resolution="Request a VPC service quota increase via AWS Service Quotas",
-                metadata={"resource_type": "AWS::EC2::VPC", "combined_count": 8, "default_limit": 5},
+                metadata={
+                    "resource_type": "AWS::EC2::VPC",
+                    "combined_count": 8,
+                    "default_limit": 5,
+                },
             ),
         ]
 
@@ -5661,7 +5576,10 @@ class TestMarkdownRendering:
     # -- Grouping by type (Req 8.3) ----------------------------------------
 
     def test_conflicts_grouped_by_type_sections(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Rendered Markdown contains per-type section headers (## or ###).
 
@@ -5686,7 +5604,10 @@ class TestMarkdownRendering:
         assert "Resource Quota Conflicts" in content
 
     def test_critical_before_high_within_cidr_group(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Within a type group, CRITICAL entries appear before HIGH entries.
 
@@ -5714,7 +5635,10 @@ class TestMarkdownRendering:
         )
 
     def test_critical_before_high_within_iam_group(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Within IAM_CONTRADICTION group, CRITICAL (wildcard) before HIGH (external trust).
 
@@ -5739,7 +5663,10 @@ class TestMarkdownRendering:
         )
 
     def test_critical_before_high_within_sg_group(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Within SECURITY_GROUP_OVERLAP group, CRITICAL before HIGH.
 
@@ -5766,7 +5693,10 @@ class TestMarkdownRendering:
     # -- Executive summary (Req 8.4) ----------------------------------------
 
     def test_executive_summary_present(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Rendered Markdown includes an executive summary section.
 
@@ -5780,7 +5710,10 @@ class TestMarkdownRendering:
         assert "Total conflicts" in content or "9" in content
 
     def test_executive_summary_severity_counts(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Executive summary shows the correct severity counts.
 
@@ -5801,7 +5734,10 @@ class TestMarkdownRendering:
         assert "1" in content  # MEDIUM count
 
     def test_executive_summary_type_counts(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Executive summary shows the correct type counts.
 
@@ -5822,7 +5758,10 @@ class TestMarkdownRendering:
     # -- Per-conflict resolution (Req 8.5) ----------------------------------
 
     def test_recommended_resolution_present_for_each_conflict(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Each conflict's recommended_resolution text appears in the output.
 
@@ -5842,7 +5781,10 @@ class TestMarkdownRendering:
             )
 
     def test_resolution_strings_content(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Specific resolution strings from the conflicts appear verbatim.
 
@@ -5926,7 +5868,10 @@ class TestMarkdownRendering:
     # -- Additional rendering validation ------------------------------------
 
     def test_analysis_warnings_section_rendered(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Analysis warnings section is rendered when warnings are present."""
         md_path = tmp_path / "conflicts.md"
@@ -5938,7 +5883,10 @@ class TestMarkdownRendering:
         assert "Could not determine EIP quota for eu-west-1" in content
 
     def test_report_title_includes_both_account_ids(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Report title includes both acquired and parent account IDs."""
         md_path = tmp_path / "conflicts.md"
@@ -5949,7 +5897,10 @@ class TestMarkdownRendering:
         assert "987654321098" in content
 
     def test_conflict_ids_appear_in_rendered_output(
-        self, renderer: ConflictReportRenderer, multi_conflict_report: ConflictReport, tmp_path: Path
+        self,
+        renderer: ConflictReportRenderer,
+        multi_conflict_report: ConflictReport,
+        tmp_path: Path,
     ) -> None:
         """Each conflict's conflict_id appears in the rendered Markdown."""
         md_path = tmp_path / "conflicts.md"

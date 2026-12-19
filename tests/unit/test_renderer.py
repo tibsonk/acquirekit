@@ -210,9 +210,7 @@ def _build_fixture_inventory() -> EnvironmentInventory:
 
     resources_by_type: dict[str, int] = {}
     for entry in resources:
-        resources_by_type[entry.resource_type] = (
-            resources_by_type.get(entry.resource_type, 0) + 1
-        )
+        resources_by_type[entry.resource_type] = resources_by_type.get(entry.resource_type, 0) + 1
 
     return EnvironmentInventory(
         account_id="123456789012",
@@ -402,9 +400,10 @@ def test_write_json_raises_output_write_error_on_oserror(
     """
     json_path = tmp_path / "inventory.json"
 
-    with mock.patch.object(
-        Path, "write_text", side_effect=OSError("simulated read-only fs")
-    ), pytest.raises(OutputWriteError) as exc_info:
+    with (
+        mock.patch.object(Path, "write_text", side_effect=OSError("simulated read-only fs")),
+        pytest.raises(OutputWriteError) as exc_info,
+    ):
         renderer.write_json(fixture_inventory, json_path)
 
     assert exc_info.value.inventory is fixture_inventory
@@ -427,9 +426,10 @@ def test_write_markdown_raises_output_write_error_on_oserror(
     """
     md_path = tmp_path / "inventory.md"
 
-    with mock.patch.object(
-        Path, "write_text", side_effect=OSError("simulated disk full")
-    ), pytest.raises(OutputWriteError) as exc_info:
+    with (
+        mock.patch.object(Path, "write_text", side_effect=OSError("simulated disk full")),
+        pytest.raises(OutputWriteError) as exc_info,
+    ):
         renderer.write_markdown(fixture_inventory, md_path)
 
     assert exc_info.value.inventory is fixture_inventory
@@ -469,9 +469,5 @@ def test_no_secret_leakage_in_rendered_outputs(
     md_text = md_path.read_text(encoding="utf-8")
 
     for token in FORBIDDEN_TOKENS:
-        assert token not in json_text, (
-            f"Forbidden token {token!r} leaked into JSON output."
-        )
-        assert token not in md_text, (
-            f"Forbidden token {token!r} leaked into Markdown output."
-        )
+        assert token not in json_text, f"Forbidden token {token!r} leaked into JSON output."
+        assert token not in md_text, f"Forbidden token {token!r} leaked into Markdown output."

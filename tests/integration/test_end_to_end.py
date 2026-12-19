@@ -99,9 +99,7 @@ def _mask_volatile_fields(dump: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def test_end_to_end_discovery_scan(
-    moto_acquired_account: dict[str, Any], tmp_path: Path
-) -> None:
+def test_end_to_end_discovery_scan(moto_acquired_account: dict[str, Any], tmp_path: Path) -> None:
     """Run a full discovery scan against the moto sandbox and assert every
     Property the task spec calls out (see module docstring for the
     Property → assertion mapping).
@@ -147,9 +145,7 @@ def test_end_to_end_discovery_scan(
     # production uses (Requirements 7.1, 8.1, 11.1-11.3).
     renderer = InventoryRenderer()
     json_path = renderer.write_json(result.inventory, Path(result.json_path))
-    markdown_path = renderer.write_markdown(
-        result.inventory, Path(result.markdown_path)
-    )
+    markdown_path = renderer.write_markdown(result.inventory, Path(result.markdown_path))
 
     # ------------------------------------------------------------------
     # (a) JSON exists and round-trips — Property 6 (schema round-trip)
@@ -311,12 +307,8 @@ def test_end_to_end_discovery_scan(
     assert masked_dump["scan_timestamp"] == expected["scan_timestamp"]
     assert masked_dump["scan_duration_seconds"] == expected["scan_duration_seconds"]
 
-    assert sorted(masked_dump["regions_scanned"]) == sorted(
-        expected["regions_scanned"]
-    )
-    assert sorted(masked_dump["regions_skipped"]) == sorted(
-        expected["regions_skipped"]
-    )
+    assert sorted(masked_dump["regions_scanned"]) == sorted(expected["regions_scanned"])
+    assert sorted(masked_dump["regions_skipped"]) == sorted(expected["regions_skipped"])
 
     # Resource counts are pinned exactly. ``resources_by_type`` is the
     # canonical view that Modules 2/3/4 consume (Requirement 7.4 /
@@ -333,12 +325,8 @@ def test_end_to_end_discovery_scan(
     # VPC CIDR blocks are pinned by the seed data; the VPC IDs are
     # AWS-generated and therefore masked in the expected fixture. Compare
     # the (region, cidr_block) tuple set.
-    actual_vpc_signatures = sorted(
-        (vpc.region, vpc.cidr_block) for vpc in result.inventory.vpcs
-    )
-    expected_vpc_signatures = sorted(
-        (vpc["region"], vpc["cidr_block"]) for vpc in expected["vpcs"]
-    )
+    actual_vpc_signatures = sorted((vpc.region, vpc.cidr_block) for vpc in result.inventory.vpcs)
+    expected_vpc_signatures = sorted((vpc["region"], vpc["cidr_block"]) for vpc in expected["vpcs"])
     assert actual_vpc_signatures == expected_vpc_signatures
 
     # Cross-account references — compare the deterministic tuple
@@ -438,9 +426,7 @@ from src.outputs.schemas.inventory_schema import PartialDataWarning
 # backend the scanner never touches and the freshly-assumed credentials
 # would re-materialize a default VPC for the assumed-into account.
 _EMPTY_ACCOUNT_ID: str = "123456789012"
-_EMPTY_ACCOUNT_ROLE_ARN: str = (
-    f"arn:aws:iam::{_EMPTY_ACCOUNT_ID}:role/AcquireKitReadOnlyRole"
-)
+_EMPTY_ACCOUNT_ROLE_ARN: str = f"arn:aws:iam::{_EMPTY_ACCOUNT_ID}:role/AcquireKitReadOnlyRole"
 _EMPTY_ACCOUNT_REGIONS: tuple[str, ...] = ("us-east-1",)
 
 # Every collector class the scanner exercises against AWS. The
@@ -478,24 +464,18 @@ def _purge_default_vpc_for_region(region: str) -> None:
     ``mock_aws()`` block (the fixture's helper is module-private).
     """
     ec2 = boto3.client("ec2", region_name=region)
-    default_vpcs = [
-        v for v in ec2.describe_vpcs()["Vpcs"] if v.get("IsDefault")
-    ]
+    default_vpcs = [v for v in ec2.describe_vpcs()["Vpcs"] if v.get("IsDefault")]
     for vpc in default_vpcs:
         vpc_id = vpc["VpcId"]
-        for subnet in ec2.describe_subnets(
-            Filters=[{"Name": "vpc-id", "Values": [vpc_id]}]
-        )["Subnets"]:
+        for subnet in ec2.describe_subnets(Filters=[{"Name": "vpc-id", "Values": [vpc_id]}])[
+            "Subnets"
+        ]:
             ec2.delete_subnet(SubnetId=subnet["SubnetId"])
         for igw in ec2.describe_internet_gateways(
             Filters=[{"Name": "attachment.vpc-id", "Values": [vpc_id]}]
         )["InternetGateways"]:
-            ec2.detach_internet_gateway(
-                InternetGatewayId=igw["InternetGatewayId"], VpcId=vpc_id
-            )
-            ec2.delete_internet_gateway(
-                InternetGatewayId=igw["InternetGatewayId"]
-            )
+            ec2.detach_internet_gateway(InternetGatewayId=igw["InternetGatewayId"], VpcId=vpc_id)
+            ec2.delete_internet_gateway(InternetGatewayId=igw["InternetGatewayId"])
         ec2.delete_vpc(VpcId=vpc_id)
 
 
@@ -590,9 +570,7 @@ def _make_all_deny_collect() -> _Callable[..., tuple[list, list[PartialDataWarni
     we return ``(None, [warning])`` so the type contract still holds.
     """
 
-    def fake_collect(
-        self: Any, *args: Any, **kwargs: Any
-    ) -> tuple[Any, list[PartialDataWarning]]:
+    def fake_collect(self: Any, *args: Any, **kwargs: Any) -> tuple[Any, list[PartialDataWarning]]:
         # Resolve a region label for the warning so downstream consumers
         # can still attribute the failure. Regional collectors call
         # ``collect(region)``; global collectors call ``collect()``.
@@ -664,9 +642,7 @@ def test_all_deny_does_not_raise(
     # time — exactly the same pattern used by task 8.3.
     with contextlib.ExitStack() as stack:
         for collector_cls in _AWS_COLLECTORS:
-            stack.enter_context(
-                mock.patch.object(collector_cls, "collect", fake_collect)
-            )
+            stack.enter_context(mock.patch.object(collector_cls, "collect", fake_collect))
 
         request = DiscoveryRequest(
             target_account_id=_ACCOUNT_ID,
@@ -707,9 +683,7 @@ def test_all_deny_does_not_raise(
     )
     # Every observed warning carries error_code="AccessDenied" — the
     # injection produced no spurious other-error warnings.
-    assert all(
-        w.error_code == "AccessDenied" for w in result.inventory.warnings
-    ), (
+    assert all(w.error_code == "AccessDenied" for w in result.inventory.warnings), (
         f"expected every warning to carry error_code='AccessDenied'; got "
         f"{[w.error_code for w in result.inventory.warnings]!r}"
     )

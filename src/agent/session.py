@@ -193,9 +193,7 @@ class SessionManager:
         # --- input validation (task 3.4 hoisted into 3.1 to unblock tests)
         if not _ROLE_ARN_RE.match(role_arn):
             # Do NOT include external_id in the message (Req 1.9).
-            raise ValueError(
-                f"role_arn does not match expected IAM role ARN pattern: {role_arn!r}"
-            )
+            raise ValueError(f"role_arn does not match expected IAM role ARN pattern: {role_arn!r}")
         if external_id.strip() == "":
             raise ValueError("external_id must be a non-empty, non-whitespace string")
 

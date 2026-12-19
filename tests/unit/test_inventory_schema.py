@@ -155,9 +155,7 @@ def _environment_inventory_strategy(
     accepts the value. The disjoint-region split keeps the partition
     invariant satisfied.
     """
-    resources = draw(
-        st.lists(_resource_entry_strategy(), min_size=0, max_size=20)
-    )
+    resources = draw(st.lists(_resource_entry_strategy(), min_size=0, max_size=20))
     scanned, skipped = draw(_disjoint_region_split())
 
     by_type: dict[str, int] = {}
@@ -209,12 +207,8 @@ def test_aggregate_consistency_resources_by_type(
     **Validates: Requirement 7.4**
     """
     for resource_type, count in inventory.resources_by_type.items():
-        actual = sum(
-            1 for r in inventory.resources if r.resource_type == resource_type
-        )
-        assert count == actual, (
-            f"resources_by_type[{resource_type!r}]={count}, actual={actual}"
-        )
+        actual = sum(1 for r in inventory.resources if r.resource_type == resource_type)
+        assert count == actual, f"resources_by_type[{resource_type!r}]={count}, actual={actual}"
 
     # And no resource_type in ``resources`` is missing from the map.
     seen_types = {r.resource_type for r in inventory.resources}
@@ -233,9 +227,7 @@ def test_region_partition_disjoint(
 
     **Validates: Requirement 2.6**
     """
-    assert set(inventory.regions_scanned).isdisjoint(
-        set(inventory.regions_skipped)
-    )
+    assert set(inventory.regions_scanned).isdisjoint(set(inventory.regions_skipped))
 
 
 @given(inventory=_environment_inventory_strategy())
@@ -377,9 +369,7 @@ def _build_api_name(verb: str, suffix: str) -> str:
     verb=st.sampled_from(sorted(MUTATING_VERBS)),
     suffix=_API_NAME_SUFFIX,
 )
-def test_is_read_only_verb_rejects_mutating_prefixes(
-    verb: str, suffix: str
-) -> None:
+def test_is_read_only_verb_rejects_mutating_prefixes(verb: str, suffix: str) -> None:
     """Any API name starting with a mutating verb is rejected.
 
     Validates: Requirements 6.2
@@ -397,9 +387,7 @@ def test_is_read_only_verb_rejects_mutating_prefixes(
     verb=st.sampled_from(sorted(READ_ONLY_VERBS)),
     suffix=_API_NAME_SUFFIX,
 )
-def test_is_read_only_verb_accepts_read_only_prefixes(
-    verb: str, suffix: str
-) -> None:
+def test_is_read_only_verb_accepts_read_only_prefixes(verb: str, suffix: str) -> None:
     """Any API name starting with a permitted read-only verb is accepted.
 
     Validates: Requirements 6.1
@@ -430,6 +418,5 @@ def test_read_only_and_mutating_verb_sets_are_disjoint() -> None:
     overlap = READ_ONLY_VERBS & MUTATING_VERBS
 
     assert overlap == set(), (
-        f"READ_ONLY_VERBS and MUTATING_VERBS must be disjoint; "
-        f"overlap={sorted(overlap)!r}"
+        f"READ_ONLY_VERBS and MUTATING_VERBS must be disjoint; overlap={sorted(overlap)!r}"
     )

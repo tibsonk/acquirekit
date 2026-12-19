@@ -85,8 +85,10 @@ def test_agent_role_limits_bedrock_to_sonnet() -> None:
         "bedrock:InvokeModel",
         "bedrock:InvokeModelWithResponseStream",
     ]
-    assert all("claude-sonnet" in json.dumps(r) or "ExpectedModelId" in json.dumps(r)
-               for r in bedrock["Resource"])
+    assert all(
+        "claude-sonnet" in json.dumps(r) or "ExpectedModelId" in json.dumps(r)
+        for r in bedrock["Resource"]
+    )
     assert "claude-sonnet" in template["Parameters"]["ExpectedModelId"]["Default"]
     assert statements["AssumeReadOnlyRoles"]["Action"] == "sts:AssumeRole"
 
