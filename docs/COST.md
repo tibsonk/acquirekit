@@ -8,7 +8,7 @@ Prices change and differ by region. Check the pages in [Sources](#sources) befor
 | Item | How much | Price used | Cost |
 |------|----------|-----------|------|
 | Bedrock input tokens (assess + plan) | about 15,000 for the sample inventory; grows with account size | $3.00 per 1M tokens | about $0.05 |
-| Bedrock output tokens (assess + plan) | up to 12,288 (limits set in the code: 4,096 + 8,192) | $15.00 per 1M tokens | up to about $0.18 |
+| Bedrock output tokens (assess + plan) | up to 24,576 (limits set in the code: 8,192 + 16,384) | $15.00 per 1M tokens | up to about $0.37 |
 | Cost Explorer API | 1 `GetCostAndUsage` call per scan (`--no-cost` skips it) | $0.01 per request | $0.01 |
 | STS, Organizations, EC2/S3/IAM/etc. describe and list calls | thousands of calls | no charge for these API calls | $0.00 |
 | Lambda, AgentCore Runtime and Gateway (only if you deploy the CDK stacks) | a few invocations | pay per use | cents |

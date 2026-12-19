@@ -47,8 +47,8 @@ _TAKES_ARGV = frozenset({"discover", "conflicts", "landing-zone"})
 
 
 # Bedrock call limits set inside the modules (merge_plan.py, security/).
-_PLAN_MAX_OUTPUT_TOKENS = 8192
-_ASSESS_MAX_OUTPUT_TOKENS = 4096
+_PLAN_MAX_OUTPUT_TOKENS = 16384
+_ASSESS_MAX_OUTPUT_TOKENS = 8192
 # shortcut: list prices for Claude Sonnet on Bedrock (USD per 1M tokens), hard-coded;
 # check docs/COST.md sources and update when prices change.
 _USD_PER_M_INPUT = 3.0

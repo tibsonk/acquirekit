@@ -406,7 +406,7 @@ class MergePlanGenerator:
     """
 
     MODEL_ID: str = DEFAULT_BASE_MODEL_ID
-    MAX_TOKENS: int = 8192
+    MAX_TOKENS: int = 16384
     MAX_ATTEMPTS: int = 3
 
     def __init__(
