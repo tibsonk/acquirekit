@@ -644,10 +644,10 @@ An AI agent that:
 ## 11. Development Workflow
 
 ### Phase 1 Build Order:
-1. **Week 1:** Set up project structure, IAM role CloudFormation, and a working STS AssumeRole flow. Build Module 1 Discovery (core API calls + output schema). Test against a sandbox account.
-2. **Week 2:** Complete Module 1 (all resource types). Build Module 3 Conflict Detection (CIDR overlap + naming collisions). Write unit tests with moto.
-3. **Week 3:** Deploy to AgentCore. Connect Module 1 + 3 as action groups. Test end-to-end agent invocation. Deploy IAM role to Example Parent Co's acquired account (or test environment).
-4. **Week 4:** Pilot with Example Parent Co. Validate output accuracy. Iterate on output formatting.
+1. Set up project structure, IAM role CloudFormation, and a working STS AssumeRole flow. Build Module 1 Discovery (core API calls + output schema). Test against a sandbox account.
+2. Complete Module 1 (all resource types). Build Module 3 Conflict Detection (CIDR overlap + naming collisions). Write unit tests with moto.
+3. Deploy to AgentCore. Connect Module 1 + 3 as action groups. Test end-to-end agent invocation. Deploy the IAM role to a test or acquired account.
+4. Deployment: run against a real acquired account. Validate output accuracy. Iterate on output formatting.
 
 ### How to Run Locally (without AgentCore):
 ```bash
@@ -789,7 +789,7 @@ class MergePlan(BaseModel):
 
 ---
 
-## 15. Customer Deployment Guide (for Pilot)
+## 15. Customer Deployment Guide
 
 ### What the customer does (< 30 minutes):
 1. Deploy a CloudFormation stack in their acquired account that creates the read-only IAM role
