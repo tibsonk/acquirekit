@@ -5,7 +5,7 @@ AcquireKit assesses an acquired company's AWS account and plans its merge into a
 Five modules: Discovery, Security posture, Conflict detection, Merge plan (Claude on Amazon Bedrock), Integration tracker.
 
 !!! note "Status"
-    All modules are built and tested with moto or mocks. None has been tested live against AWS. AcquireKit is not an official AWS product.
+    All modules are built and tested with moto or mocks. A live test on three AWS accounts passed for discovery, conflict detection, the landing-zone check and the deployed agent; some scenarios are open. AcquireKit is not an official AWS product.
 
 ## Start here
 

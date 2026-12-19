@@ -8,14 +8,15 @@ Rules for working in this repo are in `AGENTS.md` (repository root). Read its sa
 
 | Module | Built | Tested with moto or mocks | Tested live | Deployed |
 |--------|-------|---------------------------|-------------|----------|
-| 1. Discovery | Yes | Yes | No | No |
-| 2. Security posture | Yes | Yes (Bedrock mocked) | No | No |
-| 3. Conflict detection | Yes | Yes | No (pure computation) | No |
-| 4. Merge plan | Yes | Yes (Bedrock mocked) | No | No |
-| 5. Tracker | Yes | Yes | No | No |
-| CDK stacks and scripts | Yes | Unit tests only | No | No |
+| 1. Discovery | Yes | Yes | Yes | Yes (test account) |
+| 2. Security posture | Yes | Yes (Bedrock mocked) | Yes | Yes |
+| 3. Conflict detection | Yes | Yes | Partly (4 of 7 seeds) | Lambda deployed; Gateway call not tried |
+| 4. Merge plan | Yes | Yes (Bedrock mocked) | Yes (CLI) | Lambda deployed; Gateway call not tried |
+| 5. Tracker | Yes | Yes | No | Lambda deployed; Gateway call not tried |
+| Landing-zone check | Yes | Yes | Yes | Yes |
+| CDK stacks and scripts | Yes | Unit tests only | Yes (one deploy, first try) | Yes (test account) |
 
-Your first live run is the first one anyone has done. Go slowly, use a test acquired account, and report what you find.
+A first live run has been done. Still go slowly, use a test acquired account, and report what you find.
 
 ## 2. What you need
 
@@ -302,7 +303,7 @@ From `.env.example`:
 - A live test has run: CLI scenarios S1, S2, S4 and S7 passed, S5 and S6 are partial, S3 was not run. The deployed agent ran discovery and the landing-zone check. Calls inside the Lambdas and the agent are not counted in the cost figure.
 - Live Bedrock calls work with Claude Sonnet 4.6. Merge plan JSON often comes wrapped in a code fence (the parser accepts it), and the output token caps are now 16,384 (plan) and 8,192 (assess).
 - Discovery runs as one Lambda invocation of up to 900 seconds. Scan fewer regions per call if a scan times out.
-- Repository URLs contain `<OWNER>` placeholders. Replace them before publishing.
+- Repository URLs contain `<OWNER>` placeholders. Replace them before you publish a fork; `make publish-check` fails while one is left.
 - Proven live: the AgentCore stack deploys (first deploy about 10 minutes), the Runtime starts from the zip (zip runtime), the Runtime role's trust conditions work, and the Gateway invoked the three tools tried (discovery, security, landing-zone) over SigV4. The Runtime MCP client timeout is 900 s, because the security tool takes about a minute.
 - Not proven: the Gateway alarm dimension, the container runtime mode (`-c agentRuntimeMode=container`; Docker was not available), the JWT option, and the merge-plan, conflicts and tracker tools through the Gateway. See `docs/architecture/agentcore.md`.
 - The diagrams use the icon set bundled in the `diagrams` package. Refresh it against the current AWS Architecture Icons when you update the package.

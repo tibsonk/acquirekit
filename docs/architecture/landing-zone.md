@@ -101,4 +101,4 @@ control findings follow the OUs on the path from the root to that OU.
   cannot trigger a finding.
 - Control Tower controls are read for up to 50 OUs.
 - The management account is exempt from SCPs. The check does not model that.
-- Not tested against a live Organization or Control Tower.
+- Tested live against one Control Tower landing zone (CLI and the deployed agent). Not tested against an acquired account that has its own Organization (the two-hop scan).

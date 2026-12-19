@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed (found in a live test of the CLI and the deployed agent)
+## [0.1.0] - 2026-12-19
+
+First release. Built and tested with moto and fixtures, then tested live against three AWS accounts (CLI scenarios S1, S2, S4, S7 passed, S5 and S6 partly). The bugs the live test found are fixed below.
+
+### Fixed (found in the live test)
 
 - Discovery read `RoleLastUsed` from `iam.get_role_last_used`, an API that does not exist. It now reads it from `iam.get_role`, with no warning per role
 - The customer role (`acquired_role.json`, `acquired_role.yaml`, `stackset_role.yaml`) gets a policy `AcquireKitExtraRead` that allows `ce:GetCostAndUsage` and `resource-explorer-2:Search` (read-only). The Deny allow-list alone did not allow them, so both calls were denied
@@ -27,13 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - All seven architecture diagrams were redrawn in the AWS reference style: current AWS Architecture Icons, AWS Cloud, account and Region group boxes, straight and right-angle arrows only, numbered step circles and a legend. They show the AgentCore Runtime and Gateway, the six Lambda tools, the two-hop organization scan, the ExternalId in Secrets Manager, the KMS-encrypted output bucket, CloudWatch and X-Ray, and Claude Sonnet 4.6 with a Guardrail. `make diagrams` now needs Pillow only (no Graphviz) and downloads the official icon package once. `scripts/check_diagrams.py` also fails on curved or diagonal arrows.
 
-### Added
+### Added (agent, landing zone and tooling)
 
 - `acquirekit runbook`: a management-account mapping (`account_mapping.json`) and a deterministic migration runbook (`runbook.json`, `runbook.md` and the print-only `runbook.sh`) for each acquired account. The mapping gives the target OU with the reason, the SCPs on the path and which discovered resources each would deny or break, the Control Tower controls that will flag the account, the parent accounts that take over log archive, security tooling, network and Identity Center, the address ranges against the parent's with a proposed free range for every overlap, and the roles mapped to Identity Center permission sets and groups. Each row has a severity, an owner role and an action. The runbook has twelve phases from pre-flight to rollback. Each step names who runs it and where, gives the AWS CLI command with real values, a check, a rollback and its dependencies, and marks what is hard to undo. A schema validator rejects a step that uses a shell variable no earlier step sets. `acquirekit run` writes both when it has the organization snapshot and account state, and `report.html` has a section for each. Offline: no model and no AWS call. [Design](docs/architecture/runbook.md)
 
-- Landing-zone check as an AgentCore Gateway tool: target `landing-zone`, tool `check`, Lambda `acquirekit-landing-zone` (`acquirekit/agent/tools/landing_zone/handler.py`), with its own role `AcquireKitLandingZoneRole` (Organizations and Control Tower list/get only, `sts:AssumeRole` into `AcquireKitReadOnlyRole` of the listed accounts, the ExternalId secret prefix, and its own output prefix). It has the same log retention, X-Ray, DLQ and alarms as the other tools. The Gateway tool schema, the system prompt, the Gateway role, `setup_cross_account_role.sh` (`LANDING_ZONE_ROLE_ARN`) and `acquirekit role-link --landing-zone-role-arn` know it. The customer role must trust `AcquireKitLandingZoneRole`. Run it from the management account or a delegated administrator to see policy findings. Not tested live
+- Landing-zone check as an AgentCore Gateway tool: target `landing-zone`, tool `check`, Lambda `acquirekit-landing-zone` (`acquirekit/agent/tools/landing_zone/handler.py`), with its own role `AcquireKitLandingZoneRole` (Organizations and Control Tower list/get only, `sts:AssumeRole` into `AcquireKitReadOnlyRole` of the listed accounts, the ExternalId secret prefix, and its own output prefix). It has the same log retention, X-Ray, DLQ and alarms as the other tools. The Gateway tool schema, the system prompt, the Gateway role, `setup_cross_account_role.sh` (`LANDING_ZONE_ROLE_ARN`) and `acquirekit role-link --landing-zone-role-arn` know it. The customer role must trust `AcquireKitLandingZoneRole`. Run it from the management account or a delegated administrator to see policy findings. Tested live through the deployed agent
 - Architecture diagrams redrawn: the landing-zone check and the two-hop organization scan are in the overall diagram, the services map, the README overview, the IAM trust model and the data-flow diagram
-- Landing-zone readiness check (`acquirekit landing-zone collect-org | collect-account | check`, package `acquirekit/agent/tools/landing_zone/`, schemas in `acquirekit/outputs/schemas/landing_zone_schema.py`). It reads the parent Organization (OUs, SCPs, RCPs, declarative EC2 policies, trusted access, delegated administrators) and Control Tower (landing zone, drift, governed Regions, enabled controls and baselines) with Organizations and Control Tower list/get calls, reads the acquired account (organization membership, root user, CloudTrail, Config, GuardDuty, Security Hub), and reports findings with a severity and a resolution plus a suggested target OU. Module 4 puts the report into the plan prompt, `merge_plan.json` and `merge_plan.md`; `report.html` has a "Landing zone" section; `acquirekit run --org-snapshot --account-state` runs it in the pipeline; the demo includes sample data. `parent_role.json` gains `organizations` and `controltower` read actions. Docs: `docs/architecture/landing-zone.md`. CLI first; the Gateway tool is listed above. Not tested live
+- Landing-zone readiness check (`acquirekit landing-zone collect-org | collect-account | check`, package `acquirekit/agent/tools/landing_zone/`, schemas in `acquirekit/outputs/schemas/landing_zone_schema.py`). It reads the parent Organization (OUs, SCPs, RCPs, declarative EC2 policies, trusted access, delegated administrators) and Control Tower (landing zone, drift, governed Regions, enabled controls and baselines) with Organizations and Control Tower list/get calls, reads the acquired account (organization membership, root user, CloudTrail, Config, GuardDuty, Security Hub), and reports findings with a severity and a resolution plus a suggested target OU. Module 4 puts the report into the plan prompt, `merge_plan.json` and `merge_plan.md`; `report.html` has a "Landing zone" section; `acquirekit run --org-snapshot --account-state` runs it in the pipeline; the demo includes sample data. `parent_role.json` gains `organizations` and `controltower` read actions. Docs: `docs/architecture/landing-zone.md`. CLI first; the Gateway tool is listed above. Tested live in scenario S4 (CLI and agent)
 - Two-hop organization scan: `acquirekit discover-org --org-account <ID>` assumes `AcquireKitReadOnlyRole` in the acquired Organization's management (or delegated administrator) account only to list the members, then scans each member from your own credentials. One-hop mode still works
 - `ACQUIREKIT_EXTERNAL_ID` and `--external-id-file` (`discover`, `run`, `discover-org`, `landing-zone collect-account`, `--org-external-id-file`). A `--external-id` value shows in the process list, so the docs prefer the variable or the file
 - `scripts/check_placeholders.py` (`make check-placeholders`): the release workflow fails a `v*` tag while `<OWNER>` or `<REPOSITORY_URL>` remains in a file
@@ -61,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MkDocs Material docs site and a GitHub Pages workflow; SVG versions of the architecture diagrams
 - `.pre-commit-config.yaml`, `NOTICE`, `THIRD_PARTY_LICENSES.md`, `CITATION.cff`, `SUPPORT.md`, `CODEOWNERS`, issue template config, label definitions and release-note categories
 
-### Changed
+### Changed (earlier)
 
 - **Breaking:** the customer role templates (`acquired_role.yaml`, `stackset_role.yaml`) take one parameter `TrustedRoleArns` (a comma-separated list of parent role ARNs) instead of `DiscoveryRoleArn` and `TrackerRoleArn`. List your operator role and the deployed `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole`; each must exist. `setup_cross_account_role.sh` builds the list from `OPERATOR_ROLE_ARN`, `DISCOVERY_ROLE_ARN` and `TRACKER_ROLE_ARN`, or takes `TRUSTED_ROLE_ARNS`. `acquirekit role-link` gains `--operator-role-arn`. This fixes the deployed agent failing at AssumeRole when only the operator role was trusted. Existing stacks need an update
 - CIDR overlap detection uses sort-and-sweep instead of comparing every pair, and the 25,500 x 25,500 performance test now runs (about 0.3 s)
@@ -85,11 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - All GitHub Actions are pinned to full commit SHAs
 - Dependabot groups minor and patch updates and adds labels and commit prefixes
 
-## [0.1.0] - 2026-12-18
-
-First release. Everything is built and tested with moto and fixtures. Nothing has been tested against a live AWS account.
-
-### Added
+### Added (core)
 
 - Module 1, Discovery: read-only AWS environment inventory scanner
 - Module 2, Security Posture Assessment: baseline comparison with an 8-dimension rule engine and Claude-powered analysis
@@ -103,8 +103,12 @@ First release. Everything is built and tested with moto and fixtures. Nothing ha
 - Architecture diagrams rendered from code (`docs/architecture/sources/`, `docs/images/`) with a drift check (`make check-diagrams`)
 - Quickstart, setup, architecture, customer, operator and deployment-agent guides; contributor guide, security policy and code of conduct
 - JSON and Markdown output for every module
-- Test suite of 982 tests (981 pass, 1 skipped for network, with `cfn-guard` and `shellcheck` installed; without them 6 more skip) with unit, integration and property-based tests (hypothesis, moto), measured on Python 3.11 before the first tag
+- Test suite of 1,050 tests (1,048 pass and 2 skip with `cfn-guard` and `shellcheck` installed; without them more skip) with unit, integration and property-based tests (hypothesis, moto), measured on Python 3.11 and 3.15 before the first tag
 - CI on Python 3.11 to 3.15, dev container and Dependabot
+
+### Added (release check)
+
+- `scripts/publish_check.py` (`make publish-check`) is the release check: placeholders, tracked build or key files, 12-digit numbers that are not example IDs, e-mail addresses, local home paths, files over 1 MB, commit e-mails and `make check`. The release workflow runs it (without the tests) on every `v*` tag
 
 [Unreleased]: https://github.com/<OWNER>/acquirekit/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/<OWNER>/acquirekit/releases/tag/v0.1.0

@@ -4,7 +4,7 @@ Rules for any AI coding tool (or person) working in this repository. This file i
 
 ## What this is
 
-AcquireKit assesses an acquired company's AWS account and plans its merge into a parent company's AWS setup. Five modules: Discovery, Security posture, Conflict detection, Merge plan (Claude on Bedrock), Integration tracker. It only reads; it never changes an account. Status: all modules built and tested with moto or mocks; none tested live against AWS; nothing deployed.
+AcquireKit assesses an acquired company's AWS account and plans its merge into a parent company's AWS setup. Five modules: Discovery, Security posture, Conflict detection, Merge plan (Claude on Bedrock), Integration tracker. It only reads; it never changes an account. Status: all modules built and tested with moto or mocks. A live test on three AWS accounts passed for Discovery, Conflicts, the landing-zone check and the deployed agent; some scenarios are open.
 
 Read next: [docs/project/product.md](docs/project/product.md) (goals and principles), [docs/project/structure.md](docs/project/structure.md) (layout and module boundaries), [docs/project/tech.md](docs/project/tech.md) (stack and conventions), [docs/specs/](docs/specs/) (per-module requirements, design, tasks).
 
@@ -33,6 +33,7 @@ Read next: [docs/project/product.md](docs/project/product.md) (goals and princip
 - Python 3.11 or newer (CI covers 3.11 to 3.15), type hints on every function, Pydantic v2, boto3, `logging` (no `print` in library code).
 - Inclusive language: allowlist/denylist, primary/replica.
 - Tests: pytest, moto, hypothesis. Fixtures in `tests/fixtures/`.
+- Before a release: `make publish-check` is the release check (placeholders, stray files, account IDs, e-mails, home paths, size, `make check`).
 - Before you finish: `make check` must pass (ruff, mypy, diagram check, pytest). `make demo` must work offline.
 
 ## Commands

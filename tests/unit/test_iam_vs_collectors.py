@@ -48,7 +48,7 @@ _IAM_ACTION_OVERRIDE = {
     ("s3", "list_objects"): "s3:ListBucket",
     ("s3", "list_objects_v2"): "s3:ListBucket",
 }
-# Operations that fail today. Each entry is listed in the handover; remove it
+# Operations that fail today. Each entry is a known gap; remove it
 # when acquirekit/iam/acquired_role.yaml is fixed.
 _KNOWN_GAPS: dict[str, str] = {}
 

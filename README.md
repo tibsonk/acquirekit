@@ -62,14 +62,15 @@ Any tool works, or none. All rules are in [AGENTS.md](AGENTS.md). Pointer files 
 
 | Module | Built | Tested with moto / mocks | Tested live against AWS |
 |--------|-------|--------------------------|-------------------------|
-| 1. Discovery | Yes | Yes | No |
-| 2. Security | Yes | Yes | No |
-| 3. Conflicts | Yes | Yes | No (pure computation on inventories) |
-| 4. Merge Plan | Yes | Yes (Bedrock calls mocked) | No |
+| 1. Discovery | Yes | Yes | Yes (two accounts, 17 Regions) |
+| 2. Security | Yes | Yes | Yes (assessment ran on live inventories) |
+| 3. Conflicts | Yes | Yes | Partly (4 of 7 seeded conflicts; the 3 IAM seeds were not created) |
+| 4. Merge Plan | Yes | Yes (Bedrock calls mocked) | Yes (Claude Sonnet 4.6); a person has not yet judged the plans |
 | 5. Tracker | Yes | Yes | No |
-| Landing-zone check | Yes | Yes (Organizations with moto, Control Tower with a fake client) | No |
+| Landing-zone check | Yes | Yes (Organizations with moto, Control Tower with a fake client) | Yes (Control Tower landing zone, CLI and agent) |
+| Mapping and runbook | Yes | Yes (golden files) | No (offline, uses the outputs above) |
 
-The CDK stacks and deploy scripts have unit tests only and have not been deployed. Deploying needs no Docker: the agent ships as an AgentCore direct code deployment zip built with pip, and [AWS CloudShell](docs/DEPLOYMENT_AGENT_GUIDE.md) works as the deploy host (`deploy/scripts/deploy_cloudshell.sh`). Treat all modules as pre-release and review the IAM templates before use.
+The CDK stacks were deployed once in a test account and the agent ran discovery and the landing-zone check. Deploying needs no Docker: the agent ships as an AgentCore direct code deployment zip built with pip, and [AWS CloudShell](docs/DEPLOYMENT_AGENT_GUIDE.md) works as the deploy host (`deploy/scripts/deploy_cloudshell.sh`). Treat all modules as pre-release and review the IAM templates before use.
 
 ## Architecture
 
