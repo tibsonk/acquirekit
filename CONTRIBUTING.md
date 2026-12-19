@@ -38,16 +38,18 @@ Thank you for your interest in contributing to AcquireKit! This guide covers eve
 2. **Install the package with dev dependencies:**
 
    ```bash
-   pip install -e ".[dev]"
+   pip install -e ".[dev]"    # use ".[dev,deploy]" to also run the CDK stack tests
    ```
+
+   A devcontainer with Python 3.11 is available in `.devcontainer/`.
 
    This installs AcquireKit in editable mode along with all testing and linting tools (pytest, hypothesis, moto, ruff, mypy).
 
 3. **Verify your setup:**
 
    ```bash
-   make lint    # Should complete without errors
-   make test    # Should pass all tests
+   make check   # Lint, type-check and test; should pass
+   make demo    # Offline demo; writes ./demo-output/
    ```
 
 ## Coding Standards
@@ -104,6 +106,44 @@ We run `mypy --strict` against all source code. This means:
 - **No secrets in code**: External IDs and credentials come from environment variables or session context.
 - **Inclusive language**: Use allowlist/denylist, primary/replica, and other inclusive terms per Amazon standards.
 
+## Adding a Collector (Module 1)
+
+A collector reads one AWS service and returns `ResourceEntry` objects. It is read-only:
+only `Describe*`, `Get*`, `List*`, `Search*` and `Lookup*` calls.
+
+1. In `src/agent/tools/discovery.py`, copy a small collector such as `SecurityGroupCollector`.
+   Set `service_name`, take a `SessionManager` in `__init__`, and implement `collect(region)`
+   (or `collect()` for global services). It must return `(resources, warnings)` and never raise.
+   Turn a failed call into a `PartialDataWarning` and keep scanning.
+2. Use `_collect_paginated` for paginated list calls. Tag entries with
+   `entry.properties["_source"]` (`"core"` or `"extended"`), as the existing collectors do.
+3. Register it: add the class to the collector tuples (search for `CORE_REGIONAL_COLLECTORS`)
+   and instantiate it in `DiscoveryScanner`. Extended collectors only run with
+   `--scan-profile full`.
+4. Add the read-only IAM actions it needs to `src/iam/acquired_role.json` and
+   `src/iam/acquired_role.yaml`. Keep both in sync. Never add an action that writes.
+5. Add a moto test in `tests/unit/` (see `tests/unit/test_extended_collectors.py`).
+6. If other modules need the data, add fields to `src/outputs/schemas/inventory_schema.py`.
+   Modules share data only through these schemas and never import each other.
+
+## Adding a Baseline Rule (Module 2)
+
+Rules live in `src/baselines/security_baseline.json`, grouped by dimension (IAM, Encryption,
+Network and so on). Each rule has a `check_type`, a `severity` (`CRITICAL`, `HIGH`, `MEDIUM`,
+`LOW` or `INFO`), a `description` and a `required_state`.
+
+1. Add the rule to the right dimension in `security_baseline.json`.
+2. The JSON entry switches the rule on. The check itself is code in the matching
+   `_evaluate_<dimension>` method of `RuleEngine` in `src/agent/tools/security.py`. Add a branch
+   that looks up your `check_type` in `rules_by_type` and appends a `SecurityGap`.
+   Every gap needs a severity and a recommended fix.
+3. Add tests in `tests/unit/test_security.py`: one inventory that triggers the rule and one
+   that does not.
+4. Run `make check`.
+
+Conflict rules (Module 3) follow the same pattern in `src/agent/tools/conflicts.py`: a detector,
+a test in `tests/unit/test_conflicts.py`, and a recommended resolution on every conflict.
+
 ## Running Tests and Linting
 
 The `Makefile` wraps all common development workflows:
@@ -113,6 +153,8 @@ The `Makefile` wraps all common development workflows:
 | `make test` | Run the full test suite (unit + integration) |
 | `make test-unit` | Run unit tests only (`tests/unit/`) |
 | `make lint` | Run ruff linting + mypy type checking |
+| `make check` | Lint, type-check and test. This is what CI runs |
+| `make demo` | Offline demo on sample data; writes `./demo-output/` |
 | `make format` | Auto-format code with ruff and apply safe fixes |
 | `make clean` | Remove caches and build artifacts |
 
@@ -120,8 +162,7 @@ Run these before pushing to ensure CI will pass:
 
 ```bash
 make format   # Auto-fix formatting
-make lint     # Verify no lint or type errors
-make test     # Verify all tests pass
+make check    # Lint, type-check and test (the same as CI)
 ```
 
 ## Commit Messages
@@ -181,7 +222,7 @@ fix(conflicts): Correct CIDR overlap detection for /32 subnets
 2. **Verify locally** before pushing:
 
    ```bash
-   make format && make lint && make test
+   make format && make check
    ```
 
 3. **Push your branch** and open a pull request:
