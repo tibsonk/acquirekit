@@ -2539,6 +2539,14 @@ def _mask_volatile_fields(data: dict[str, Any]) -> dict[str, Any]:
     return masked
 
 
+@pytest.fixture(autouse=True)
+def _stub_external_id_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Lambda reads the ExternalId from Secrets Manager (B-06); stub it here."""
+    monkeypatch.setattr(
+        "src.agent.tools.discovery.resolve_external_id", lambda alias: _FIXTURE_EXTERNAL_ID
+    )
+
+
 def _build_agentcore_event(
     *,
     output_dir: Path,
@@ -2558,7 +2566,7 @@ def _build_agentcore_event(
         "parameters": [
             {"name": "target_account_id", "value": _FIXTURE_ACCOUNT_ID},
             {"name": "role_arn", "value": _FIXTURE_ROLE_ARN},
-            {"name": "external_id", "value": _FIXTURE_EXTERNAL_ID},
+            {"name": "account_alias", "value": "acquired-co"},
             {"name": "regions", "value": ",".join(regions)},
             {"name": "output_dir", "value": str(output_dir)},
             {"name": "include_cost_data", "value": "false"},

@@ -964,9 +964,11 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     """AgentCore action group entry point for ``IntegrationTracker.track``.
 
     Parameters: ``plan_path`` (required); ``output_dir`` (default
-    ``/tmp/outputs``), ``live``, ``role_arn``, ``external_id``, ``region``,
+    ``/tmp/outputs``), ``live``, ``role_arn``, ``account_alias`` (live mode: the ExternalId is read
+    from Secrets Manager, never passed in), ``region``,
     ``mapping_table_path``.
     """
+    from src.agent.external_id import resolve_external_id
     from src.agent.lambda_utils import (
         DEFAULT_OUTPUT_DIR,
         build_response,
@@ -982,7 +984,11 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         output_dir=Path(params.get("output_dir") or DEFAULT_OUTPUT_DIR),
         live=coerce_bool(params.get("live", False)),
         role_arn=params.get("role_arn"),
-        external_id=params.get("external_id"),
+        external_id=(
+            resolve_external_id(params.get("account_alias"))
+            if coerce_bool(params.get("live", False))
+            else None
+        ),
         region=params.get("region") or "us-east-1",
         mapping_table_path=(
             Path(params["mapping_table_path"]) if params.get("mapping_table_path") else None

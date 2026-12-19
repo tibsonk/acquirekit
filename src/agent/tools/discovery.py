@@ -77,6 +77,7 @@ from botocore.exceptions import (
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.agent.errors import RegionEnumerationError
+from src.agent.external_id import resolve_external_id
 from src.agent.session import SessionManager
 from src.outputs.renderer import InventoryRenderer
 from src.outputs.schemas.inventory_schema import (
@@ -6839,7 +6840,9 @@ def _build_request_from_event(event: dict[str, Any]) -> DiscoveryRequest:
     kwargs: dict[str, Any] = {
         "target_account_id": params["target_account_id"],
         "role_arn": params["role_arn"],
-        "external_id": params["external_id"],
+        # B-06: the model never sees the ExternalId. It passes an account
+        # alias and the Lambda reads the secret from Secrets Manager.
+        "external_id": resolve_external_id(params.get("account_alias")),
     }
 
     if "regions" in params:
@@ -6907,7 +6910,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
               "parameters": [
                 {"name": "target_account_id", "value": "987654321098"},
                 {"name": "role_arn",          "value": "arn:aws:iam::987654321098:role/AcquireKitReadOnlyRole"},
-                {"name": "external_id",       "value": "<shared-secret>"},
+                {"name": "account_alias",     "value": "acquired-co"},
                 # optional:
                 {"name": "regions",            "value": "us-east-1,us-west-2"},
                 {"name": "output_dir",         "value": "/tmp/outputs"},
