@@ -255,6 +255,7 @@ class AgentStack(Stack):
                 "ACQUIREKIT_REGION": self.region,
                 "ACQUIREKIT_OUTPUT_BUCKET": output_bucket.bucket_name,
                 "ACQUIREKIT_OUTPUT_PREFIX": S3_ACCESS[module][1] + "/",
+                "ACQUIREKIT_OUTPUT_KMS_KEY_ARN": output_key.key_arn,
             }
             if module in ASSUME_ROLE_MODULES:
                 environment["ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX"] = EXTERNAL_ID_SECRET_PREFIX

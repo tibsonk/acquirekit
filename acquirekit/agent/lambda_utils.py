@@ -36,6 +36,7 @@ _INPUT_DIR = Path("/tmp/inputs")  # noqa: S108  # nosec B108
 _TOOL_NAME_DELIMITER = "___"
 _BUCKET_ENV = "ACQUIREKIT_OUTPUT_BUCKET"
 _PREFIX_ENV = "ACQUIREKIT_OUTPUT_PREFIX"
+_KMS_KEY_ENV = "ACQUIREKIT_OUTPUT_KMS_KEY_ARN"
 
 
 def tool_name(context: Any) -> str | None:
@@ -128,7 +129,13 @@ def build_response(params: dict[str, Any], payload: dict[str, Any]) -> dict[str,
     client = _s3_client()
     for path in sorted(p for p in Path(output_dir).rglob("*") if p.is_file()):
         key = prefix + path.relative_to(output_dir).as_posix()
-        client.put_object(Bucket=bucket, Key=key, Body=path.read_bytes())
+        # Live bug: the bucket policy denies a PutObject without SSE-KMS and this key, so the
+        # upload failed with AccessDenied.
+        encryption: dict[str, str] = {}
+        key_arn = os.environ.get(_KMS_KEY_ENV, "").strip()
+        if key_arn:
+            encryption = {"ServerSideEncryption": "aws:kms", "SSEKMSKeyId": key_arn}
+        client.put_object(Bucket=bucket, Key=key, Body=path.read_bytes(), **encryption)
     result = _rewrite(payload, str(output_dir), f"s3://{bucket}/{prefix.rstrip('/')}")
     result["output_location"] = f"s3://{bucket}/{prefix}"
     return result  # type: ignore[no-any-return]

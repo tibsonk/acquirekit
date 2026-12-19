@@ -104,3 +104,17 @@ def test_deployed_mode_stages_inputs_and_publishes_outputs(deployed: Any) -> Non
 def test_deployed_mode_rejects_other_locations(deployed: Any, value: str) -> None:
     with pytest.raises(ValueError, match="path arguments must be"):
         parse_parameters({"plan_path": value}, None)
+
+
+def test_uploads_use_the_bucket_kms_key(deployed: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Live bug: the bucket policy denies a PutObject without SSE-KMS and the project key."""
+    key_arn = "arn:aws:kms:us-east-1:123456789012:key/11111111-2222-3333-4444-555555555555"
+    monkeypatch.setenv("ACQUIREKIT_OUTPUT_KMS_KEY_ARN", key_arn)
+    params = parse_parameters({"output_dir": "/etc"}, None)
+    out = Path(params["output_dir"])
+    out.mkdir(parents=True)
+    (out / "x.json").write_text("{}")
+    build_response(params, {"json_path": str(out / "x.json")})
+    head = deployed.head_object(Bucket=BUCKET, Key=f"security/{out.name}/x.json")
+    assert head["ServerSideEncryption"] == "aws:kms"
+    assert head["SSEKMSKeyId"] == key_arn
