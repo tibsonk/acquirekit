@@ -1,4 +1,4 @@
-.PHONY: check-placeholders check-docs help install test test-unit lint check check-iac report check-diagrams diagrams docs docs-serve bandit audit demo format clean discovery security conflicts merge-plan tracker deploy
+.PHONY: publish-check check-placeholders check-docs help install test test-unit lint check check-iac report check-diagrams diagrams docs docs-serve bandit audit demo format clean discovery security conflicts merge-plan tracker deploy
 
 PYTHON ?= python3
 
@@ -12,6 +12,7 @@ help:
 	@echo "  diagrams    Render docs/architecture/sources/*.py to docs/images/ (needs Pillow: pip install -e .[docs])"
 	@echo "  demo        Offline demo on sample data; reports go to ./demo-output/"
 	@echo "  check-placeholders  Fail if <OWNER> or <REPOSITORY_URL> is still in a file (the release job runs it)"
+	@echo "  publish-check  Release check: placeholders, stray files, IDs, e-mails, paths, size, make check"
 	@echo "  check-docs  Check the paths named in the docs, then build the site (strict)"
 	@echo "  docs        Build the docs site into ./site (mkdocs, strict)"
 	@echo "  docs-serve  Serve the docs site on http://127.0.0.1:8000"
@@ -53,6 +54,9 @@ diagrams:
 
 check-placeholders:
 	$(PYTHON) scripts/check_placeholders.py
+
+publish-check:
+	$(PYTHON) scripts/publish_check.py
 
 check-docs:
 	$(PYTHON) scripts/check_doc_paths.py

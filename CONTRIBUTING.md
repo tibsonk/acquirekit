@@ -263,6 +263,14 @@ fix(conflicts): Correct CIDR overlap detection for /32 subnets
 
 7. **Merge** — once approved and CI is green, the maintainer will merge using a squash merge to keep history clean.
 
+## Releasing
+
+Maintainers only:
+
+1. Run `make publish-check`. It must pass (placeholders, stray files, account IDs, e-mails, home paths, file size, `make check`).
+2. Set the date of the version in `CHANGELOG.md`.
+3. Create a version tag (`vX.Y.Z`) and push that tag to the remote. The `Release` workflow runs the same check, builds the package and creates the GitHub release.
+
 ## Code of Conduct
 
 This project follows the [Amazon Open Source Code of Conduct](https://aws.github.io/code-of-conduct). By participating, you are expected to uphold this code. Please report unacceptable behavior to the project maintainers.

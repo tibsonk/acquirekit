@@ -8,15 +8,19 @@ permissions:
   contents: read
 
 jobs:
-  placeholders:
+  publish-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Fail if <OWNER> or <REPOSITORY_URL> is still in a file
-        run: python3 scripts/check_placeholders.py
+        with:
+          fetch-depth: 0
+      # Placeholders, stray files, account IDs, e-mails, home paths, file size, commit e-mails.
+      # The tests run in the CI workflow, so they are skipped here.
+      - name: Publish check
+        run: python3 scripts/publish_check.py --skip-tests
 
   build:
-    needs: placeholders
+    needs: publish-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -79,7 +83,7 @@ jobs:
   # Off by default. To enable: create the PyPI project, add a trusted publisher
   # for this repository and the "pypi" environment, then set the repository
   # variable PUBLISH_TO_PYPI to "true". No token is used.
-  # shortcut: rename the "acquirekit" package to "acquirekit" before the first PyPI release.
+  # Check that the project name "acquirekit" is free on PyPI before the first release.
   publish-pypi:
     if: vars.PUBLISH_TO_PYPI == 'true'
     needs: build

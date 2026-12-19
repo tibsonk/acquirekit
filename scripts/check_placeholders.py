@@ -21,6 +21,8 @@ EXEMPT = {
     "docs/DEPLOYMENT_AGENT_GUIDE.md",
     "docs/specs/documentation-and-packaging/design.md",
     "scripts/check_placeholders.py",
+    "scripts/publish_check.py",
+    "tests/unit/test_publish_check.py",
     "tests/unit/test_check_placeholders.py",
 }
 
