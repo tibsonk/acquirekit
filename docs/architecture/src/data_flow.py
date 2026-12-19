@@ -1,0 +1,38 @@
+"""Data flow: modules exchange only typed JSON documents."""
+
+from diagrams import Cluster, Diagram, Edge
+from diagrams.aws.compute import Lambda
+from diagrams.aws.general import User
+from diagrams.aws.management import Cloudtrail, Config
+from diagrams.aws.ml import Bedrock
+from diagrams.aws.storage import S3
+
+from _common import EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR, PARENT_CLUSTER
+
+with Diagram("AcquireKit: data flow", filename=str(OUT_DIR / "data-flow"),
+             outformat="png", show=False, direction="LR",
+             graph_attr=GRAPH_ATTR, node_attr=NODE_ATTR, edge_attr=EDGE_ATTR):
+    operator = User("Operator\n(reads JSON + Markdown)")
+    reports = S3("Report files\n(output dir)")
+    with Cluster("Acquired account (read-only)", graph_attr={"bgcolor": "#E8F3FA", "pencolor": "#147EBA"}):
+        cfg = Config("Config")
+        trail = Cloudtrail("CloudTrail")
+    with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
+        m1 = Lambda("1 Discovery")
+        m2 = Lambda("2 Security")
+        m3 = Lambda("3 Conflicts")
+        m4 = Lambda("4 Merge plan")
+        m5 = Lambda("5 Tracker")
+        model = Bedrock("Claude Sonnet")
+    m1 >> Edge(label="EnvironmentInventory") >> m2
+    m1 >> Edge(label="EnvironmentInventory") >> m3
+    m2 >> Edge(label="SecurityScorecard") >> m4
+    m3 >> Edge(label="ConflictReport") >> m4
+    m4 >> Edge(label="MergePlan") >> m5
+    m4 >> Edge(label="prompt / plan", style="dashed") >> model
+    m2 >> Edge(label="prompt / findings", style="dashed") >> model
+    cfg >> Edge(style="dashed") >> m1
+    cfg >> Edge(style="dashed", label="status") >> m5
+    trail >> Edge(style="dashed") >> m5
+    m5 >> Edge(label="TrackerStatus") >> reports
+    reports >> operator

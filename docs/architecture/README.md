@@ -1,30 +1,36 @@
 # Architecture Diagrams
 
-Drawio (diagrams.net) source files using the standard AWS Architecture Icon set (AWS4 shape library). Open with:
+**Rule: architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`.**
 
-- Web: https://app.diagrams.net (File → Open → choose .drawio)
-- Desktop: [drawio-desktop](https://github.com/jgraph/drawio-desktop/releases)
-- VS Code / Kiro: [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) extension renders .drawio files inline
+Icons are the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/), used under AWS's terms for architecture diagrams. The Python [`diagrams`](https://diagrams.mingrammer.com/) package bundles them as `diagrams.aws.*`. Do not use generic, third-party or hand-drawn icons for AWS services.
+
+## Render
+
+```bash
+pip install -e ".[docs]"
+# Graphviz must be installed: brew install graphviz  |  apt-get install graphviz
+make diagrams          # renders docs/architecture/src/*.py to docs/images/*.png
+make check-diagrams    # fails if a source uses non-AWS icons (also part of make check)
+```
+
+Commit the Python source and the rendered PNG together.
 
 ## Files
 
-| File | What it shows |
-|------|---------------|
-| `acquirekit-overall.drawio` | The full 5-module system: parent account hosting Bedrock AgentCore + 5 Lambda action groups, the `AcquireKitAgentExecutionRole`, and the cross-account read-only flow into the acquired account's services |
-| `module-1-discovery.drawio` | Module 1 detail: Bedrock AgentCore + Lambda + CLI as dual entry points into `DiscoveryScanner`, `SessionManager` ↔ STS ↔ `AcquireKitReadOnlyRole`, all per-region/global collectors fanning out to acquired services, and how the resulting JSON + Markdown flow into Modules 2/3/4 |
+| Source (`src/`) | Output (`../images/`) | Shows |
+|---|---|---|
+| `high_level_architecture.py` | `high-level-architecture.png` | Operator, parent account, acquired account, role assumption |
+| `readme_architecture.py` | `readme-architecture.png` | The five modules and the accounts they touch |
+| `data_flow.py` | `data-flow.png` | Typed documents passed between modules |
+| `iam_trust_model.py` | `iam-trust-model.png` | Role trust chain and the read-only role's allow and deny |
+| `aws_services_map.py` | `aws-services-map.png` | AWS services each module calls |
+| `acquirekit_overall.py` | `acquirekit-overall.png` | Agent, Lambda action groups, cross-account read path |
+| `module_1_discovery.py` | `module-1-discovery.png` | Discovery entry points, role assumption, collectors |
+
+`_common.py` holds shared colours and the output path. `render_all.py` renders every source.
 
 ## Conventions
 
-- Parent account container: pink (#CD2264)
-- Acquired account container: blue (#147EBA)
-- Cross-account `sts:AssumeRole` arrows: red, solid, bold
-- Read-only API call arrows: blue, dashed
-- Internal control flow: orange/teal solid
-- Downstream module data flow: gray, dashed
-
-## Exporting
-
-To produce PNG/SVG for slides or documents:
-1. Open the `.drawio` file
-2. File → Export As → PNG (or SVG)
-3. Recommended: 2x scale, transparent background, crop to diagram
+- Parent account cluster: pink. Acquired account cluster: blue.
+- `sts:AssumeRole` edges: red, bold. Read-only API calls: blue, dashed.
+- The `diagrams` package has no AgentCore icon, so AgentCore uses the Bedrock icon with a label.

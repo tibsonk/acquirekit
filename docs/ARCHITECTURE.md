@@ -4,9 +4,9 @@
 
 AcquireKit is an AI-powered M&A cloud integration assessment tool built on AWS. It performs read-only scans of acquired AWS environments and produces integration planning deliverables.
 
-High-level architecture diagram sources: [PlantUML](images/high-level-architecture.puml), [draw.io](images/high-level-architecture.drawio).
+![High-level architecture](images/high-level-architecture.png)
 
-> [Edit this diagram](images/high-level-architecture.drawio) — open in [draw.io](https://app.diagrams.net)
+> Source: [`architecture/src/high_level_architecture.py`](architecture/src/high_level_architecture.py)
 
 ## Cross-Account Access Pattern
 
@@ -17,7 +17,7 @@ High-level architecture diagram sources: [PlantUML](images/high-level-architectu
 
 ![IAM Trust Model](images/iam-trust-model.png)
 
-> [Edit this diagram](images/iam-trust-model.drawio) — open in [draw.io](https://app.diagrams.net)
+> Source: [`architecture/src/iam_trust_model.py`](architecture/src/iam_trust_model.py)
 
 ### Trust Chain
 
@@ -33,7 +33,7 @@ Data moves through the pipeline in a strict sequence. Each module consumes typed
 
 ![Data Flow](images/data-flow.png)
 
-> [Edit this diagram](images/data-flow.drawio) — open in [draw.io](https://app.diagrams.net)
+> Source: [`architecture/src/data_flow.py`](architecture/src/data_flow.py)
 
 ### Pipeline Sequence
 
@@ -57,7 +57,7 @@ Data moves through the pipeline in a strict sequence. Each module consumes typed
 
 ![AWS Services Map](images/aws-services-map.png)
 
-> [Edit this diagram](images/aws-services-map.drawio) — open in [draw.io](https://app.diagrams.net)
+> Source: [`architecture/src/aws_services_map.py`](architecture/src/aws_services_map.py)
 
 ## Design Principles
 
@@ -69,15 +69,12 @@ Data moves through the pipeline in a strict sequence. Each module consumes typed
 
 ## Editing Diagrams
 
-The architecture diagrams are maintained as `.drawio` files in `docs/images/`. To edit:
-
-1. Open the `.drawio` file at [app.diagrams.net](https://app.diagrams.net) or in the draw.io desktop app
-2. The AWS Architecture Icons library is pre-loaded (search "AWS" in the shapes panel)
-3. After editing, export as PNG (File → Export as → PNG, 2x scale) and save alongside the `.drawio` file
-4. Commit both the `.drawio` source and the `.png` export
+Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`. Sources are Python files in `docs/architecture/src/`; PNGs are written to `docs/images/`. See [architecture/README.md](architecture/README.md).
 
 ## Detailed Diagram Files
 
 - [Data Flow](architecture/data-flow.md) — detailed pipeline with all module connections
 - [IAM Trust Model](architecture/iam-trust-model.md) — cross-account trust chain and policy details
 - [Module Interactions](architecture/module-interactions.md) — inputs/outputs per module with schema types
+
+- [Overall system](images/acquirekit-overall.png) and [Module 1 discovery](images/module-1-discovery.png) — larger diagrams

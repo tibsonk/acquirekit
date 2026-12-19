@@ -1,0 +1,29 @@
+"""IAM trust model: who trusts whom, and what the read-only role may do."""
+
+from diagrams import Cluster, Diagram, Edge
+from diagrams.aws.management import Cloudformation
+from diagrams.aws.ml import Bedrock
+from diagrams.aws.security import (IAMRole, IdentityAndAccessManagementIamAWSSts,
+                                   IdentityAndAccessManagementIamPermissions)
+
+from _common import (ACQUIRED_CLUSTER, EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR,
+                     PARENT_CLUSTER)
+
+with Diagram("AcquireKit: IAM trust model", filename=str(OUT_DIR / "iam-trust-model"),
+             outformat="png", show=False, direction="LR",
+             graph_attr=GRAPH_ATTR, node_attr=NODE_ATTR, edge_attr=EDGE_ATTR):
+    with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
+        bedrock = Bedrock("bedrock.amazonaws.com")
+        exec_role = IAMRole("AcquireKitAgent\nExecutionRole")
+        sts = IdentityAndAccessManagementIamAWSSts("AWS STS\n(session <= 1 h)")
+    with Cluster("Acquired account", graph_attr=ACQUIRED_CLUSTER):
+        stack = Cloudformation("Customer-deployed\nstack")
+        ro_role = IAMRole("AcquireKitReadOnlyRole\n(ExternalId required)")
+        allow = IdentityAndAccessManagementIamPermissions("SecurityAudit +\nViewOnlyAccess")
+        deny = IdentityAndAccessManagementIamPermissions("Inline Deny:\nwrites and secret reads")
+    bedrock >> Edge(label="trusted by") >> exec_role
+    exec_role >> Edge(label="AssumeRole") >> sts
+    sts >> Edge(label="+ ExternalId", color="#D13212", penwidth="2") >> ro_role
+    stack >> Edge(label="creates") >> ro_role
+    ro_role >> Edge(label="allows") >> allow
+    ro_role >> Edge(label="denies", color="#D13212") >> deny

@@ -1,4 +1,4 @@
-.PHONY: help install test test-unit lint check demo format clean discovery security conflicts merge-plan tracker deploy
+.PHONY: help install test test-unit lint check check-diagrams diagrams demo format clean discovery security conflicts merge-plan tracker deploy
 
 PYTHON ?= python3
 
@@ -9,6 +9,7 @@ help:
 	@echo "  test-unit   Run unit tests only"
 	@echo "  lint        Run ruff and mypy"
 	@echo "  check       Lint, type-check and test (what CI runs)"
+	@echo "  diagrams    Render docs/architecture/src/*.py to docs/images/ (needs Graphviz; pip install -e .[docs])"
 	@echo "  demo        Offline demo on sample data; reports go to ./demo-output/"
 	@echo "  format      Auto-format with ruff"
 	@echo "  clean       Remove caches and build artifacts"
@@ -33,7 +34,13 @@ lint:
 	ruff check src tests
 	mypy src
 
-check: lint test
+check: lint check-diagrams test
+
+check-diagrams:
+	$(PYTHON) scripts/check_diagrams.py
+
+diagrams:
+	$(PYTHON) docs/architecture/src/render_all.py
 
 demo:
 	$(PYTHON) -m src.cli demo --output-dir ./demo-output
