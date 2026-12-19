@@ -17,6 +17,35 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
+def _overlapping_pairs(
+    acq: list[tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, _LabeledCidr]],
+    par: list[tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, _LabeledCidr]],
+) -> list[tuple[int, int]]:
+    """Return ``(acq_index, par_index)`` for every overlapping pair, sorted.
+
+    Sort-and-sweep: O((n + m) log (n + m) + overlaps) instead of n * m checks.
+    CIDR blocks are either nested or disjoint, so each active set is a short chain.
+    """
+    pairs: list[tuple[int, int]] = []
+    for version in (4, 6):
+        events = [
+            (int(net.network_address), int(net.broadcast_address), side, idx)
+            for side, items in ((0, acq), (1, par))
+            for idx, (net, _) in enumerate(items)
+            if net.version == version
+        ]
+        events.sort()
+        active: tuple[list[tuple[int, int]], list[tuple[int, int]]] = ([], [])  # (end, idx)
+        for start, end, side, idx in events:
+            other = active[1 - side]
+            other[:] = [e for e in other if e[0] >= start]
+            for _, other_idx in other:
+                pairs.append((idx, other_idx) if side == 0 else (other_idx, idx))
+            active[side].append((end, idx))
+    pairs.sort()
+    return pairs
+
+
 class _LabeledCidr:
     """A single CIDR string labeled with its owning resource and level.
 
@@ -155,75 +184,73 @@ class CIDRAnalyzer:
         #    (Req 2.10). De-duplicate by conflict_id as we go: identical CIDRs
         #    across multiple resources collapse to a single entry (Req 7.11).
         seen_ids: set[str] = set()
-        for net_a, item_a in acq_parsed:
-            for net_b, item_b in par_parsed:
-                if not net_a.overlaps(net_b):
-                    continue
+        for i, j in _overlapping_pairs(acq_parsed, par_parsed):
+            net_a, item_a = acq_parsed[i]
+            net_b, item_b = par_parsed[j]
+            is_vpc_level = item_a.level == "vpc" and item_b.level == "vpc"
+            severity = Severity.CRITICAL if is_vpc_level else Severity.HIGH
 
-                is_vpc_level = item_a.level == "vpc" and item_b.level == "vpc"
-                severity = Severity.CRITICAL if is_vpc_level else Severity.HIGH
+            # The shared addresses are exactly the more-specific (longer
+            # prefix) of the two overlapping networks.
+            overlap_net = net_a if net_a.prefixlen >= net_b.prefixlen else net_b
+            overlap_range = str(overlap_net)
 
-                # The shared addresses are exactly the more-specific (longer
-                # prefix) of the two overlapping networks.
-                overlap_net = net_a if net_a.prefixlen >= net_b.prefixlen else net_b
-                overlap_range = str(overlap_net)
+            # Order-independent ID from the sorted CIDR pair (Req 2.10).
+            conflict_id = _make_conflict_id(ConflictType.CIDR_OVERLAP, item_a.cidr, item_b.cidr)
+            if conflict_id in seen_ids:
+                continue
+            seen_ids.add(conflict_id)
 
-                # Order-independent ID from the sorted CIDR pair (Req 2.10).
-                conflict_id = _make_conflict_id(ConflictType.CIDR_OVERLAP, item_a.cidr, item_b.cidr)
-                if conflict_id in seen_ids:
-                    continue
-                seen_ids.add(conflict_id)
-
-                if is_vpc_level:
-                    resolution = (
-                        "Acquired VPC requires full CIDR re-addressing before "
-                        "peering: the acquired and parent VPC address ranges "
-                        "overlap, so a VPC peering connection cannot be "
-                        "established until one side is renumbered onto a "
-                        "non-overlapping CIDR block."
-                    )
-                else:
-                    resolution = (
-                        "Subnet-level re-addressing or VPC segmentation is "
-                        "required before peering: re-number the overlapping "
-                        "subnet(s) onto a non-overlapping range, or segment the "
-                        "affected workloads into a separate VPC, so routing "
-                        "between the connected networks stays unambiguous."
-                    )
-
-                level_label = f"{item_a.level}/{item_b.level}"
-                title = (
-                    f"CIDR overlap ({level_label}): "
-                    f"{item_a.cidr} (acquired) overlaps {item_b.cidr} (parent)"
+            if is_vpc_level:
+                resolution = (
+                    "Acquired VPC requires full CIDR re-addressing before "
+                    "peering: the acquired and parent VPC address ranges "
+                    "overlap, so a VPC peering connection cannot be "
+                    "established until one side is renumbered onto a "
+                    "non-overlapping CIDR block."
                 )
-                description = (
-                    f"Acquired {item_a.level} {item_a.owner_id} uses CIDR "
-                    f"{item_a.cidr} which overlaps parent {item_b.level} "
-                    f"{item_b.owner_id} CIDR {item_b.cidr}. The shared address "
-                    f"range is {overlap_range}. Overlapping network ranges "
-                    f"prevent the two environments from being connected via VPC "
-                    f"peering or a transit gateway without re-addressing."
+            else:
+                resolution = (
+                    "Subnet-level re-addressing or VPC segmentation is "
+                    "required before peering: re-number the overlapping "
+                    "subnet(s) onto a non-overlapping range, or segment the "
+                    "affected workloads into a separate VPC, so routing "
+                    "between the connected networks stays unambiguous."
                 )
 
-                conflicts.append(
-                    ConflictEntry(
-                        conflict_id=conflict_id,
-                        conflict_type=ConflictType.CIDR_OVERLAP,
-                        severity=severity,
-                        title=title,
-                        description=description,
-                        acquired_resource_id=item_a.owner_id,
-                        parent_resource_id=item_b.owner_id,
-                        recommended_resolution=resolution,
-                        metadata={
-                            "acquired_cidr": item_a.cidr,
-                            "parent_cidr": item_b.cidr,
-                            "overlap_range": overlap_range,
-                            "level": level_label,
-                            "acquired_region": item_a.region,
-                            "parent_region": item_b.region,
-                        },
-                    )
+            level_label = f"{item_a.level}/{item_b.level}"
+            title = (
+                f"CIDR overlap ({level_label}): "
+                f"{item_a.cidr} (acquired) overlaps {item_b.cidr} (parent)"
+            )
+            description = (
+                f"Acquired {item_a.level} {item_a.owner_id} uses CIDR "
+                f"{item_a.cidr} which overlaps parent {item_b.level} "
+                f"{item_b.owner_id} CIDR {item_b.cidr}. The shared address "
+                f"range is {overlap_range}. Overlapping network ranges "
+                f"prevent the two environments from being connected via VPC "
+                f"peering or a transit gateway without re-addressing."
+            )
+
+            conflicts.append(
+                ConflictEntry(
+                    conflict_id=conflict_id,
+                    conflict_type=ConflictType.CIDR_OVERLAP,
+                    severity=severity,
+                    title=title,
+                    description=description,
+                    acquired_resource_id=item_a.owner_id,
+                    parent_resource_id=item_b.owner_id,
+                    recommended_resolution=resolution,
+                    metadata={
+                        "acquired_cidr": item_a.cidr,
+                        "parent_cidr": item_b.cidr,
+                        "overlap_range": overlap_range,
+                        "level": level_label,
+                        "acquired_region": item_a.region,
+                        "parent_region": item_b.region,
+                    },
                 )
+            )
 
         return conflicts, warnings

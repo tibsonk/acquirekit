@@ -515,14 +515,6 @@ class TestConflictDetectorPerformance:
     for large-scale inputs representative of enterprise environments.
     """
 
-    @pytest.mark.skip(
-        reason=(
-            "CIDRAnalyzer uses O(n*m) pairwise comparison; 25,500×25,500 = 650M "
-            "pairs exceeds 30s on CPython and hangs the test suite. "
-            "Requires interval-tree optimization to meet Requirement 11.1 target. "
-            "Re-enable after optimization is implemented."
-        ),
-    )
     def test_cidr_analysis_under_30s(self) -> None:
         """500 VPCs × 50 subnets per side → CIDR analysis < 30s.
 
@@ -5911,3 +5903,34 @@ class TestMarkdownRendering:
             assert conflict.conflict_id in content, (
                 f"conflict_id not found in output: {conflict.conflict_id}"
             )
+
+
+def test_cidr_sweep_matches_brute_force() -> None:
+    """The sort-and-sweep finds exactly the pairs that ``overlaps`` finds."""
+    import ipaddress
+    import random
+
+    from acquirekit.agent.tools.conflicts.analyzers.cidr import _LabeledCidr, _overlapping_pairs
+
+    rng = random.Random(7)
+
+    def side(n: int) -> list[tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, _LabeledCidr]]:
+        out: list[tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, _LabeledCidr]] = []
+        for k in range(n):
+            if rng.random() < 0.2:
+                text = f"fd00:{rng.randrange(4)}::/{rng.choice([32, 48, 64])}"
+            else:
+                text = f"10.{rng.randrange(8)}.{rng.randrange(8)}.0/{rng.choice([16, 20, 24, 28])}"
+            out.append(
+                (ipaddress.ip_network(text, strict=False), _LabeledCidr(text, "vpc", str(k), "r"))
+            )
+        return out
+
+    acq, par = side(60), side(60)
+    expected = sorted(
+        (i, j)
+        for i, (a, _) in enumerate(acq)
+        for j, (b, _) in enumerate(par)
+        if a.version == b.version and a.overlaps(b)
+    )
+    assert _overlapping_pairs(acq, par) == expected
