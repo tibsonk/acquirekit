@@ -346,6 +346,16 @@ class MergePlan(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+def _extract_json_object(text: str) -> str:
+    """Return the outermost ``{...}`` of ``text``.
+
+    Claude often wraps the JSON in a ```json fence or adds a sentence around it, which made
+    ``json.loads`` fail and burned a retry (and its cost) in the live test.
+    """
+    start, end = text.find("{"), text.rfind("}")
+    return text[start : end + 1] if 0 <= start < end else text
+
+
 def validate_response(raw_json: str) -> MergePlan | list[str]:
     """Validate a raw JSON string as a MergePlan.
 
@@ -357,7 +367,7 @@ def validate_response(raw_json: str) -> MergePlan | list[str]:
     - A list of error strings suitable for retry prompt injection on failure
     """
     try:
-        data = json.loads(raw_json)
+        data = json.loads(_extract_json_object(raw_json))
     except json.JSONDecodeError as exc:
         return [f"JSON parse error: {str(exc)}"]
 
