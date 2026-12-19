@@ -33,6 +33,7 @@ acquirekit discover \
 | `acquirekit discover` | Module 1 on one account |
 | `acquirekit discover-org` | Scan every account in an AWS Organization. `--org-account` lists the members through a role in the acquired management account (two-hop), so a parent operator can scan an acquired Organization |
 | `acquirekit landing-zone` | Check whether an account can join your Organization or Control Tower landing zone: OUs, SCPs, RCPs, controls, root user, Config, GuardDuty. Suggests a target OU. Read-only. The deployed agent has it too, as the `landing-zone` Gateway tool |
+| `acquirekit runbook` | Map the account to the management account (target OU, SCPs, Control Tower controls, shared jobs, address ranges, Identity Center) and write an ordered migration runbook with commands, checks and rollbacks. Offline, deterministic, never runs a command. [Design](docs/architecture/runbook.md) |
 | `acquirekit run` | Run the pipeline. `--dry-run` shows the plan and cost, `--token-budget` caps Bedrock tokens |
 | `acquirekit report` | Build one combined `report.html` from the module outputs. [Sample](examples/sample-output/report.html) |
 | `acquirekit role-link` | Print a Launch Stack link for the customer role |
@@ -54,6 +55,7 @@ Any tool works, or none. All rules are in [AGENTS.md](AGENTS.md). Pointer files 
 | 3. Conflicts | `acquirekit-conflicts` | Detect CIDR overlaps, naming collisions, IAM contradictions | `ConflictReport` (JSON + MD) |
 | 4. Merge Plan | `acquirekit-plan` | AI-generated phased integration roadmap | `MergePlan` (JSON + MD + Mermaid) |
 | 5. Tracker | `acquirekit-track` | Monitor remediation progress via AWS Config | `TrackerStatus` (JSON + MD) |
+| Mapping and runbook | `acquirekit runbook` | Per-account mapping to the management account and an ordered migration runbook | `AccountMapping`, `Runbook` (JSON + MD + print-only script) |
 | Landing-zone check (feeds 4) | `acquirekit landing-zone` | Readiness of the account for an Organization or Control Tower landing zone | `LandingZoneReport` (JSON + MD) |
 
 ## Module Status

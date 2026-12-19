@@ -1,0 +1,315 @@
+{
+  "schema_version": "1.0",
+  "account_id": "222222222222",
+  "scan_timestamp": "2026-01-01T00:00:00Z",
+  "regions_scanned": [
+    "sa-east-1",
+    "us-east-1"
+  ],
+  "regions_skipped": [],
+  "total_resources": 6,
+  "resources_by_type": {
+    "AWS::S3::Bucket": 1,
+    "AWS::Lambda::Function": 1,
+    "AWS::Redshift::Cluster": 1,
+    "AWS::EC2::Instance": 1,
+    "AWS::EC2::VPC": 1,
+    "AWS::IAM::Role": 1
+  },
+  "resources": [
+    {
+      "resource_type": "AWS::S3::Bucket",
+      "resource_id": "example-assets-bucket",
+      "arn": null,
+      "region": "global",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::Lambda::Function",
+      "resource_id": "example-api-handler",
+      "arn": null,
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::Redshift::Cluster",
+      "resource_id": "example-warehouse",
+      "arn": null,
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::EC2::Instance",
+      "resource_id": "i-0example0000001",
+      "arn": null,
+      "region": "sa-east-1",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::EC2::VPC",
+      "resource_id": "vpc-0aaa0000000000001",
+      "arn": null,
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::IAM::Role",
+      "resource_id": "Admin",
+      "arn": null,
+      "region": "global",
+      "tags": {},
+      "properties": {}
+    }
+  ],
+  "vpcs": [
+    {
+      "vpc_id": "vpc-0def0000000000001",
+      "region": "us-east-1",
+      "cidr_block": "172.31.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": true,
+      "subnets": [
+        {
+          "subnet_id": "subnet-0def000000000001a",
+          "cidr_block": "172.31.0.0/20",
+          "availability_zone": "us-east-1a",
+          "is_public": false
+        }
+      ],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {}
+    },
+    {
+      "vpc_id": "vpc-0def0000000000002",
+      "region": "eu-west-1",
+      "cidr_block": "172.31.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": true,
+      "subnets": [],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {}
+    },
+    {
+      "vpc_id": "vpc-0aaa0000000000001",
+      "region": "us-east-1",
+      "cidr_block": "10.0.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [
+        {
+          "subnet_id": "subnet-0aaa000000000001a",
+          "cidr_block": "10.0.0.0/24",
+          "availability_zone": "us-east-1a",
+          "is_public": false
+        },
+        {
+          "subnet_id": "subnet-0aaa000000000001b",
+          "cidr_block": "10.0.1.0/24",
+          "availability_zone": "us-east-1b",
+          "is_public": false
+        }
+      ],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {}
+    },
+    {
+      "vpc_id": "vpc-0aaa0000000000002",
+      "region": "us-east-1",
+      "cidr_block": "10.0.5.0/24",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {}
+    },
+    {
+      "vpc_id": "vpc-0aaa0000000000003",
+      "region": "eu-west-1",
+      "cidr_block": "10.50.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [
+        {
+          "subnet_id": "subnet-0aaa000000000003a",
+          "cidr_block": "10.50.0.0/24",
+          "availability_zone": "eu-west-1a",
+          "is_public": false
+        }
+      ],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {}
+    }
+  ],
+  "iam_roles": [
+    {
+      "role_name": "Admin",
+      "arn": "arn:aws:iam::222222222222:role/Admin",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "AWS": "arn:aws:iam::222222222222:root"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [
+        "arn:aws:iam::aws:policy/AdministratorAccess"
+      ],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "ReadOnlyDev",
+      "arn": "arn:aws:iam::222222222222:role/ReadOnlyDev",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "AWS": "arn:aws:iam::222222222222:root"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [
+        "arn:aws:iam::aws:policy/ReadOnlyAccess"
+      ],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "PartnerAccess",
+      "arn": "arn:aws:iam::222222222222:role/PartnerAccess",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "AWS": "arn:aws:iam::444444444444:root"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "CorpSamlOps",
+      "arn": "arn:aws:iam::222222222222:role/CorpSamlOps",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::222222222222:saml-provider/ExampleIdP"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "CiDeploy",
+      "arn": "arn:aws:iam::222222222222:role/CiDeploy",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::222222222222:oidc-provider/token.example.invalid"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "api-handler-exec",
+      "arn": "arn:aws:iam::222222222222:role/api-handler-exec",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "lambda.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "AcquireKitReadOnlyRole",
+      "arn": "arn:aws:iam::222222222222:role/AcquireKitReadOnlyRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "AWS": "arn:aws:iam::111111111111:root"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [
+        "arn:aws:iam::aws:policy/SecurityAudit"
+      ],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    }
+  ],
+  "cost_summary": null,
+  "cross_account_references": [],
+  "warnings": [],
+  "scan_duration_seconds": 1.0,
+  "scan_profile": "core"
+}

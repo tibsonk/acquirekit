@@ -19,10 +19,12 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pydantic import BaseModel
 
+from acquirekit.outputs.schemas.account_mapping_schema import AccountMapping
 from acquirekit.outputs.schemas.conflict_schema import ConflictReport
 from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
 from acquirekit.outputs.schemas.landing_zone_schema import LandingZoneReport
 from acquirekit.outputs.schemas.merge_plan_schema import MergePlan
+from acquirekit.outputs.schemas.runbook_schema import Runbook
 from acquirekit.outputs.schemas.scorecard_schema import SecurityScorecard
 from acquirekit.outputs.schemas.tracker_schema import TrackerStatus
 
@@ -37,6 +39,8 @@ _INPUTS: dict[str, tuple[str, type[BaseModel]]] = {
     "scorecard": ("scorecard.json", SecurityScorecard),
     "conflicts": ("conflict_report.json", ConflictReport),
     "landing_zone": ("landing_zone_report.json", LandingZoneReport),
+    "mapping": ("account_mapping.json", AccountMapping),
+    "runbook": ("runbook.json", Runbook),
     "plan": ("merge_plan.json", MergePlan),
     "tracker": ("tracker_status.json", TrackerStatus),
 }
@@ -81,6 +85,14 @@ def build_report(input_dir: Path, output_path: Path | None = None) -> Path:
     if data["conflicts"]:
         data["conflicts"]["conflicts"] = sorted(data["conflicts"]["conflicts"], key=_sev_key)
 
+    mapping_counts: dict[str, int] = {}
+    if data["mapping"]:
+        m = data["mapping"]
+        rows = [m["target_ou"], *m["scp_impacts"], *m["control_impacts"], *m["shared_jobs"],
+                *m["cidr"], *m["identity"]]  # fmt: skip
+        for row in rows:
+            mapping_counts[row["severity"]] = mapping_counts.get(row["severity"], 0) + 1
+
     env = Environment(
         loader=FileSystemLoader(str(_TEMPLATES)),
         autoescape=select_autoescape(["html", "xml"], default=True),
@@ -90,6 +102,7 @@ def build_report(input_dir: Path, output_path: Path | None = None) -> Path:
     html = env.get_template("combined_report.html").render(
         generated_at=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
         missing=missing,
+        mapping_counts=mapping_counts,
         severities=list(_SEVERITY_ORDER),
         **data,
     )

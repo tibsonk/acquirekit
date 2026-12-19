@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-19T22:56:15.045434Z",
+  "acquired_account_id": "123456789012",
+  "parent_organization_id": "o-exampleorg1",
+  "control_tower_enabled": true,
+  "target_ou": {
+    "ou_id": null,
+    "path": "Root/Acquisitions",
+    "create": true,
+    "reason": "No onboarding OU found. Create 'Acquisitions' under the root with a restrictive SCP, enrol the account there, then move it to its workload OU."
+  },
+  "findings": [
+    {
+      "finding_id": "LZ-CT-001",
+      "category": "control_tower",
+      "severity": "HIGH",
+      "title": "Existing AWS Config recorder blocks Control Tower enrolment",
+      "description": "Config recorders exist in ['us-east-1']. The account to enrol must not have existing Config resources.",
+      "recommended_resolution": "Export the Config history you need, then stop and delete the recorder and delivery channel in each governed Region before you enrol.",
+      "evidence": {
+        "regions": [
+          "us-east-1"
+        ]
+      }
+    },
+    {
+      "finding_id": "LZ-CT-005",
+      "category": "control_tower",
+      "severity": "HIGH",
+      "title": "Account uses Regions Control Tower does not govern",
+      "description": "Governed Regions: ['us-east-1', 'eu-west-1']. The account has resources in ['us-west-2']. The Region deny control is on for the target OU.",
+      "recommended_resolution": "Add the Regions to the landing zone, or move the resources.",
+      "evidence": {
+        "regions": [
+          "us-west-2"
+        ]
+      }
+    },
+    {
+      "finding_id": "LZ-REGION-p-regions01",
+      "category": "region",
+      "severity": "HIGH",
+      "title": "SCP region restriction blocks Regions the account uses",
+      "description": "SCP 'DenyUnapprovedRegions' limits Regions to ['eu-west-1', 'us-east-1']. The account has resources in ['us-west-2'].",
+      "recommended_resolution": "Migrate the resources to an allowed Region, or place the account in an OU whose SCPs allow those Regions.",
+      "evidence": {
+        "policy": "DenyUnapprovedRegions",
+        "regions": [
+          "us-west-2"
+        ]
+      }
+    },
+    {
+      "finding_id": "LZ-ROOT-001",
+      "category": "root_user",
+      "severity": "HIGH",
+      "title": "Root user has access keys",
+      "description": "Landing-zone guardrails expect no root access keys.",
+      "recommended_resolution": "Delete the root access keys after confirming nothing uses them (check the access key last-used data).",
+      "evidence": {}
+    },
+    {
+      "finding_id": "LZ-SCP-lambda",
+      "category": "policy",
+      "severity": "HIGH",
+      "title": "SCP would deny a service the account uses: lambda",
+      "description": "The account has lambda resources. SCPs on 'Root/Acquisitions' deny lambda actions.",
+      "recommended_resolution": "Pick another target OU, ask the platform team to allow the service for this OU, or plan to retire the resources before the move.",
+      "evidence": {
+        "service": "lambda",
+        "policies": [
+          "DenyLambdaOutsideWorkloads"
+        ]
+      }
+    },
+    {
+      "finding_id": "LZ-RCP-001",
+      "category": "policy",
+      "severity": "MEDIUM",
+      "title": "Resource control policies apply to the target OU",
+      "description": "RCPs cap access to resources such as S3, STS, SQS, KMS and Secrets Manager, for example by requiring TLS or denying outside principals.",
+      "recommended_resolution": "Review acquired resource policies and cross-account access against these RCPs before the move. Test with the IAM policy simulator.",
+      "evidence": {
+        "policies": [
+          "RequireTLS"
+        ]
+      }
+    },
+    {
+      "finding_id": "LZ-SEC-GuardDuty",
+      "category": "security_services",
+      "severity": "MEDIUM",
+      "title": "GuardDuty is managed by another administrator account",
+      "description": "The account is a GuardDuty member of ['222222222222']. The parent's delegated administrator is 111111111111.",
+      "recommended_resolution": "Disassociate the account from the old GuardDuty administrator, then let the parent's delegated administrator enrol it.",
+      "evidence": {
+        "administrators": [
+          "222222222222"
+        ]
+      }
+    },
+    {
+      "finding_id": "LZ-CT-002",
+      "category": "control_tower",
+      "severity": "LOW",
+      "title": "Account-level CloudTrail trails duplicate the landing zone trail",
+      "description": "With the organization trail enabled, existing account trails add duplicate CloudTrail charges.",
+      "recommended_resolution": "Keep the trails until the central log archive is confirmed, then delete them.",
+      "evidence": {
+        "trails": [
+          "acquired-trail"
+        ]
+      }
+    },
+    {
+      "finding_id": "LZ-CT-006",
+      "category": "control_tower",
+      "severity": "INFO",
+      "title": "Control Tower controls apply to the target OU",
+      "description": "1 controls are enabled on the target OU path.",
+      "recommended_resolution": "Review them with the account owners before the move.",
+      "evidence": {
+        "controls": [
+          "arn:aws:controltower:us-east-1::control/AWS-GR_REGION_DENY"
+        ]
+      }
+    },
+    {
+      "finding_id": "LZ-ORG-003",
+      "category": "organization",
+      "severity": "INFO",
+      "title": "Acquired account is standalone",
+      "description": "The account is not in an organization, so it can accept an invitation directly.",
+      "recommended_resolution": "Invite the account from the parent management account, then place it in 'Root/Acquisitions'.",
+      "evidence": {}
+    }
+  ],
+  "warnings": []
+}

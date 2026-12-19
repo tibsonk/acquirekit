@@ -1,0 +1,439 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-01-01T00:00:00Z",
+  "acquired_account_id": "222222222222",
+  "management_account_id": "111111111111",
+  "parent_organization_id": "o-exampleorg1",
+  "control_tower_enabled": true,
+  "governed_regions": [
+    "us-east-1",
+    "us-east-2"
+  ],
+  "target_ou": {
+    "severity": "MEDIUM",
+    "owner": "management-account-admin",
+    "recommended_action": "Create 'Root/Acquisitions' under 'Root', register it in Control Tower, and attach a restrictive onboarding SCP before the account is moved in.",
+    "ou_id": null,
+    "path": "Root/Acquisitions",
+    "create": true,
+    "parent_ou_id": "r-ex01",
+    "missing_segments": [
+      "Acquisitions"
+    ],
+    "reason": "No onboarding OU found. Create 'Acquisitions' under the root with a restrictive SCP, enrol the account there, then move it to its workload OU."
+  },
+  "scps_on_path": [
+    {
+      "policy_id": "p-FullAWSAccess",
+      "name": "FullAWSAccess",
+      "attached_to": "Root",
+      "aws_managed": true
+    },
+    {
+      "policy_id": "p-regions01",
+      "name": "ApprovedRegionsOnly",
+      "attached_to": "Root",
+      "aws_managed": false
+    },
+    {
+      "policy_id": "p-nowarehouse",
+      "name": "DenyRedshiftAndIamUsers",
+      "attached_to": "Root",
+      "aws_managed": false
+    }
+  ],
+  "scp_impacts": [
+    {
+      "severity": "HIGH",
+      "owner": "platform-team",
+      "recommended_action": "Migrate the resources to an allowed Region (us-east-1, us-east-2), or choose an OU whose SCPs allow these Regions.",
+      "policy_id": "p-regions01",
+      "policy_name": "ApprovedRegionsOnly",
+      "attached_to": "Root",
+      "kind": "region_restricted",
+      "denied": [
+        "eu-west-1",
+        "sa-east-1"
+      ],
+      "effect": "API calls in these Regions are denied after the move.",
+      "affected": [
+        {
+          "resource_type": "AWS::EC2::Instance",
+          "count": 1,
+          "regions": [
+            "sa-east-1"
+          ],
+          "examples": [
+            "i-0example0000001"
+          ]
+        }
+      ]
+    },
+    {
+      "severity": "HIGH",
+      "owner": "platform-team",
+      "recommended_action": "Move the account to an OU that allows these services, ask for an SCP exception, or retire the resources.",
+      "policy_id": "p-nowarehouse",
+      "policy_name": "DenyRedshiftAndIamUsers",
+      "attached_to": "Root",
+      "kind": "service_denied",
+      "denied": [
+        "redshift"
+      ],
+      "effect": "All API calls to these services are denied. Running resources may keep running, but nobody can manage them.",
+      "affected": [
+        {
+          "resource_type": "AWS::Redshift::Cluster",
+          "count": 1,
+          "regions": [
+            "us-east-1"
+          ],
+          "examples": [
+            "example-warehouse"
+          ]
+        }
+      ]
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "platform-team",
+      "recommended_action": "Find automation that calls these actions (CloudTrail event history) and change it, or ask for an exception before the move.",
+      "policy_id": "p-nowarehouse",
+      "policy_name": "DenyRedshiftAndIamUsers",
+      "attached_to": "Root",
+      "kind": "actions_denied",
+      "denied": [
+        "iam:CreateUser"
+      ],
+      "effect": "These API actions fail after the move. Existing resources keep running, but pipelines and people that call these actions break.",
+      "affected": [
+        {
+          "resource_type": "AWS::IAM::Role",
+          "count": 1,
+          "regions": [
+            "global"
+          ],
+          "examples": [
+            "Admin"
+          ]
+        }
+      ]
+    }
+  ],
+  "control_impacts": [
+    {
+      "severity": "HIGH",
+      "owner": "acquired-account-admin",
+      "recommended_action": "Export Config history, then stop and delete the recorder and delivery channel in every governed Region before enrolment (runbook phase P01).",
+      "control_ids": [
+        "AWS-GR_CONFIG_CHANGE_PROHIBITED",
+        "AWS-GR_CONFIG_ENABLED"
+      ],
+      "title": "AWS Config is managed by Control Tower",
+      "applies_via": "inferred: enabled on every existing OU. The OU does not exist yet. Controls enabled on every existing OU are expected.",
+      "flags": "Existing Config recorders in ['us-east-1'].",
+      "matched": 1
+    },
+    {
+      "severity": "HIGH",
+      "owner": "platform-team",
+      "recommended_action": "Add the Regions to the landing zone, or move the resources.",
+      "control_ids": [
+        "AWS-GR_REGION_DENY"
+      ],
+      "title": "Region deny control",
+      "applies_via": "Root. The OU does not exist yet. Controls enabled on every existing OU are expected.",
+      "flags": "Resources in Regions that are not governed: ['eu-west-1', 'sa-east-1'].",
+      "matched": 2
+    },
+    {
+      "severity": "LOW",
+      "owner": "security-admin",
+      "recommended_action": "Keep the trails until the central log archive is confirmed, then delete them (P10).",
+      "control_ids": [
+        "AWS-GR_CLOUDTRAIL_ENABLED"
+      ],
+      "title": "CloudTrail is managed by Control Tower",
+      "applies_via": "inferred: enabled on every existing OU. The OU does not exist yet. Controls enabled on every existing OU are expected.",
+      "flags": "Account-level trails duplicate the organization trail: ['legacy-trail'].",
+      "matched": 1
+    },
+    {
+      "severity": "INFO",
+      "owner": "platform-team",
+      "recommended_action": "Nothing to do. Control Tower creates these resources during enrolment.",
+      "control_ids": [
+        "AWS-GR_IAM_ROLE_CHANGE_PROHIBITED"
+      ],
+      "title": "Change-prohibited control: IAM roles named aws-controltower-*",
+      "applies_via": "inferred: enabled on every existing OU. The OU does not exist yet. Controls enabled on every existing OU are expected.",
+      "flags": "0 matching resources exist in the account.",
+      "matched": 0
+    },
+    {
+      "severity": "INFO",
+      "owner": "platform-team",
+      "recommended_action": "Nothing to do. Control Tower creates these resources during enrolment.",
+      "control_ids": [
+        "AWS-GR_LAMBDA_CHANGE_PROHIBITED"
+      ],
+      "title": "Change-prohibited control: Lambda functions named aws-controltower-*",
+      "applies_via": "inferred: enabled on every existing OU. The OU does not exist yet. Controls enabled on every existing OU are expected.",
+      "flags": "0 matching resources exist in the account.",
+      "matched": 0
+    }
+  ],
+  "shared_jobs": [
+    {
+      "severity": "INFO",
+      "owner": "security-admin",
+      "recommended_action": "CloudTrail and Config delivery move to the central log archive.",
+      "job": "log_archive",
+      "parent_account_id": "555555555555",
+      "parent_account_name": "Log Archive",
+      "found_by": "account named 'Log Archive'",
+      "delegated_services": [
+        "cloudtrail.amazonaws.com"
+      ],
+      "in_acquired_account": "Trails: ['legacy-trail']; Config recorders in 1 Region(s)."
+    },
+    {
+      "severity": "INFO",
+      "owner": "security-admin",
+      "recommended_action": "The delegated administrator enrols the account in GuardDuty and Security Hub.",
+      "job": "audit_security",
+      "parent_account_id": "333333333333",
+      "parent_account_name": "Audit",
+      "found_by": "account named 'Audit'",
+      "delegated_services": [
+        "guardduty.amazonaws.com",
+        "securityhub.amazonaws.com"
+      ],
+      "in_acquired_account": "GuardDuty in 2 Region(s); Security Hub in 0 Region(s)."
+    },
+    {
+      "severity": "INFO",
+      "owner": "network-admin",
+      "recommended_action": "Attach the account's VPCs to the shared transit gateway and allocate CIDRs from IPAM.",
+      "job": "network",
+      "parent_account_id": "666666666666",
+      "parent_account_name": "Network Hub",
+      "found_by": "account named 'Network Hub'",
+      "delegated_services": [
+        "ipam.amazonaws.com",
+        "ram.amazonaws.com"
+      ],
+      "in_acquired_account": "Own VPCs and no shared network account."
+    },
+    {
+      "severity": "INFO",
+      "owner": "identity-admin",
+      "recommended_action": "Create permission sets and assign groups to the account.",
+      "job": "identity_center",
+      "parent_account_id": "111111111111",
+      "parent_account_name": "Management",
+      "found_by": "IAM Identity Center is enabled; it is administered from the management account",
+      "delegated_services": [],
+      "in_acquired_account": "IAM roles and users inside the account."
+    }
+  ],
+  "cidr": [
+    {
+      "severity": "CRITICAL",
+      "owner": "network-admin",
+      "recommended_action": "Re-address before the network join: build a new VPC on 10.1.0.0/16, move the workloads, then retire vpc-0aaa0000000000001. Do not attach it to the transit gateway while it overlaps.",
+      "vpc_ids": [
+        "vpc-0aaa0000000000001"
+      ],
+      "regions": [
+        "us-east-1"
+      ],
+      "cidr": "10.0.0.0/16",
+      "is_default": false,
+      "overlaps": [
+        "10.0.0.0/16 (us-east-1)"
+      ],
+      "overlaps_in_account": [
+        "vpc-0aaa0000000000002 (10.0.5.0/24)"
+      ],
+      "proposed_cidr": "10.1.0.0/16"
+    },
+    {
+      "severity": "CRITICAL",
+      "owner": "network-admin",
+      "recommended_action": "Re-address before the network join: build a new VPC on 10.2.0.0/24, move the workloads, then retire vpc-0aaa0000000000002. Do not attach it to the transit gateway while it overlaps.",
+      "vpc_ids": [
+        "vpc-0aaa0000000000002"
+      ],
+      "regions": [
+        "us-east-1"
+      ],
+      "cidr": "10.0.5.0/24",
+      "is_default": false,
+      "overlaps": [
+        "10.0.0.0/16 (us-east-1)"
+      ],
+      "overlaps_in_account": [
+        "vpc-0aaa0000000000001 (10.0.0.0/16)"
+      ],
+      "proposed_cidr": "10.2.0.0/24"
+    },
+    {
+      "severity": "LOW",
+      "owner": "network-admin",
+      "recommended_action": "Default VPCs. Do not attach them to the transit gateway. Delete them after checking nothing runs in them (runbook phase P10).",
+      "vpc_ids": [
+        "vpc-0def0000000000002",
+        "vpc-0def0000000000001"
+      ],
+      "regions": [
+        "eu-west-1",
+        "us-east-1"
+      ],
+      "cidr": "172.31.0.0/16",
+      "is_default": true,
+      "overlaps": [
+        "172.31.0.0/16 (us-east-1)"
+      ],
+      "overlaps_in_account": [],
+      "proposed_cidr": null
+    },
+    {
+      "severity": "INFO",
+      "owner": "network-admin",
+      "recommended_action": "Keep this range and register it in IPAM before the transit gateway attachment.",
+      "vpc_ids": [
+        "vpc-0aaa0000000000003"
+      ],
+      "regions": [
+        "eu-west-1"
+      ],
+      "cidr": "10.50.0.0/16",
+      "is_default": false,
+      "overlaps": [],
+      "overlaps_in_account": [],
+      "proposed_cidr": null
+    }
+  ],
+  "identity": [
+    {
+      "severity": "HIGH",
+      "owner": "identity-admin",
+      "recommended_action": "Administrator access: give it to a small break-glass group with approval, not to everyone. Create permission set 'AdministratorAccess', assign group 'Acq-222222222222-AdministratorAccess' to the account, then stop using the role for people.",
+      "source_kind": "iam_role",
+      "source_names": [
+        "Admin"
+      ],
+      "treatment": "map_to_permission_set",
+      "permission_set": "AdministratorAccess",
+      "group_name": "Acq-222222222222-AdministratorAccess",
+      "managed_policies": [
+        "arn:aws:iam::aws:policy/AdministratorAccess"
+      ],
+      "detail": "Trusts the account itself."
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "identity-admin",
+      "recommended_action": "Connect the acquired company's identity provider to IAM Identity Center (or map its groups), then retire the SAML provider after the cutover.",
+      "source_kind": "saml_federation",
+      "source_names": [
+        "CorpSamlOps"
+      ],
+      "treatment": "map_to_permission_set",
+      "permission_set": "PowerUserAccess",
+      "group_name": "Acq-222222222222-PowerUserAccess",
+      "managed_policies": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "detail": "SAML provider: ExampleIdP."
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "security-admin",
+      "recommended_action": "Ask the owner of the trusted account whether the access is still needed. Remove it, or add an aws:PrincipalOrgID or ExternalId condition.",
+      "source_kind": "external_trust",
+      "source_names": [
+        "PartnerAccess"
+      ],
+      "treatment": "review",
+      "permission_set": null,
+      "group_name": null,
+      "managed_policies": [],
+      "detail": "Trusts 444444444444, which is outside the parent organization."
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "identity-admin",
+      "recommended_action": "Create permission set 'ReadOnlyAccess', assign group 'Acq-222222222222-ReadOnlyAccess' to the account, then stop using the role for people.",
+      "source_kind": "iam_role",
+      "source_names": [
+        "ReadOnlyDev"
+      ],
+      "treatment": "map_to_permission_set",
+      "permission_set": "ReadOnlyAccess",
+      "group_name": "Acq-222222222222-ReadOnlyAccess",
+      "managed_policies": [
+        "arn:aws:iam::aws:policy/ReadOnlyAccess"
+      ],
+      "detail": "Trusts the account itself."
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "identity-admin",
+      "recommended_action": "List the IAM users (runbook step P09-01), create matching Identity Center users or groups, and plan to delete the IAM users and access keys.",
+      "source_kind": "iam_users",
+      "source_names": [
+        "IAM users"
+      ],
+      "treatment": "inventory",
+      "permission_set": null,
+      "group_name": null,
+      "managed_policies": [],
+      "detail": "Discovery does not list IAM users or access keys."
+    },
+    {
+      "severity": "LOW",
+      "owner": "platform-team",
+      "recommended_action": "Workload identity. Keep it. Check the trust conditions (audience and subject) still match after the move.",
+      "source_kind": "oidc_federation",
+      "source_names": [
+        "CiDeploy"
+      ],
+      "treatment": "review",
+      "permission_set": null,
+      "group_name": null,
+      "managed_policies": [],
+      "detail": "Federated principal: token.example.invalid."
+    },
+    {
+      "severity": "LOW",
+      "owner": "acquired-account-admin",
+      "recommended_action": "Delete the AcquireKit role stack after the migration is verified (runbook phase P10).",
+      "source_kind": "acquirekit_role",
+      "source_names": [
+        "AcquireKitReadOnlyRole"
+      ],
+      "treatment": "retire",
+      "permission_set": null,
+      "group_name": null,
+      "managed_policies": [],
+      "detail": "Created for the AcquireKit assessment."
+    },
+    {
+      "severity": "INFO",
+      "owner": "application-owner",
+      "recommended_action": "Keep them. They belong to the account's workloads and do not map to Identity Center.",
+      "source_kind": "service_roles",
+      "source_names": [
+        "api-handler-exec"
+      ],
+      "treatment": "keep",
+      "permission_set": null,
+      "group_name": null,
+      "managed_policies": [],
+      "detail": "1 roles trusted only by AWS services."
+    }
+  ],
+  "warnings": []
+}

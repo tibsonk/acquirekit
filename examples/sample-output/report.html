@@ -31,6 +31,8 @@ th{background:var(--card)}
 .sev{font-weight:700;white-space:nowrap}
 .sev-CRITICAL,.pri-critical{color:var(--critical)}.sev-HIGH,.pri-high{color:var(--high)}
 .sev-MEDIUM,.pri-medium{color:var(--medium)}.sev-LOW,.pri-low{color:var(--low)}.sev-INFO{color:var(--info)}
+pre{background:var(--card);border:1px solid var(--line);padding:.5rem;overflow-x:auto;white-space:pre-wrap}
+details{margin:.75rem 0}summary{cursor:pointer}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;word-break:break-all}
 progress{width:100%;height:1rem}
 .note{border-left:4px solid var(--line);padding:.25rem .75rem;background:var(--card)}
@@ -48,10 +50,10 @@ main,header{max-width:none;padding:0}
 <header>
 <h1>AcquireKit assessment report</h1>
 <p class="muted">
-Acquired account <code>123456789012</code> &middot; parent account <code>987654321098</code> &middot; generated 2026-12-19 04:22 UTC</p>
+Acquired account <code>123456789012</code> &middot; parent account <code>987654321098</code> &middot; generated 2026-12-19 23:13 UTC</p>
 <nav aria-label="Report sections"><ul>
 <li><a href="#summary">Summary</a></li>
-<li><a href="#scorecard">Security scorecard</a></li><li><a href="#conflicts">Conflicts</a></li><li><a href="#plan">Merge plan</a></li><li><a href="#tracker">Tracker</a></li></ul></nav>
+<li><a href="#scorecard">Security scorecard</a></li><li><a href="#conflicts">Conflicts</a></li><li><a href="#landing-zone">Landing zone</a></li><li><a href="#mapping">Management-account mapping</a></li><li><a href="#runbook">Migration runbook</a></li><li><a href="#plan">Merge plan</a></li><li><a href="#tracker">Tracker</a></li></ul></nav>
 </header>
 <main id="main">
 
@@ -63,7 +65,7 @@ Acquired account <code>123456789012</code> &middot; parent account <code>9876543
 <caption>Findings by severity</caption>
 <thead><tr><th scope="col">Source</th><th scope="col">CRITICAL</th><th scope="col">HIGH</th><th scope="col">MEDIUM</th><th scope="col">LOW</th><th scope="col">INFO</th></tr></thead>
 <tbody>
-<tr><th scope="row">Security gaps</th><td>7</td><td>9</td><td>20</td><td>0</td><td>0</td></tr><tr><th scope="row">Conflicts</th><td>3</td><td>9</td><td>2</td><td>0</td><td>0</td></tr></tbody></table></div>
+<tr><th scope="row">Security gaps</th><td>7</td><td>9</td><td>20</td><td>0</td><td>0</td></tr><tr><th scope="row">Landing zone</th><td>0</td><td>5</td><td>2</td><td>1</td><td>2</td></tr><tr><th scope="row">Account mapping</th><td>1</td><td>4</td><td>6</td><td>0</td><td>4</td></tr><tr><th scope="row">Conflicts</th><td>3</td><td>9</td><td>2</td><td>0</td><td>0</td></tr></tbody></table></div>
 </section>
 
 <section aria-labelledby="scorecard">
@@ -147,6 +149,560 @@ Acquired account <code>123456789012</code> &middot; parent account <code>9876543
 <tr><td class="sev sev-MEDIUM">MEDIUM</td><td>RESOURCE_QUOTA</td><td>Resource quota: combined AWS::EC2::EIP count (6) for region us-east-1 exceeds the default limit of 5</td>
 <td><code>123456789012</code> (acquired)<br><code>987654321098</code> (parent)</td><td>Request a service quota increase for AWS::EC2::EIP via AWS Service Quotas before migration: the combined region us-east-1 count (6) exceeds the default limit of 5. Plan the increase ahead of consolidation so the migration is not blocked by the quota.</td></tr>
 </tbody></table></div>
+</section>
+
+<section aria-labelledby="landing-zone">
+<h2 id="landing-zone">Landing-zone readiness</h2>
+<p>Organization <code>o-exampleorg1</code>. Control Tower: enabled.</p>
+<p><strong>Suggested target OU:</strong> create <code>Root/Acquisitions</code>. No onboarding OU found. Create &#39;Acquisitions&#39; under the root with a restrictive SCP, enrol the account there, then move it to its workload OU.</p><table>
+<caption>Landing-zone findings (10)</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">ID</th><th scope="col">Finding</th><th scope="col">Resolution</th></tr></thead>
+<tbody>
+<tr><td class="sev sev-HIGH">HIGH</td><td><code>LZ-CT-001</code></td><td>Existing AWS Config recorder blocks Control Tower enrolment</td><td>Export the Config history you need, then stop and delete the recorder and delivery channel in each governed Region before you enrol.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td><code>LZ-CT-005</code></td><td>Account uses Regions Control Tower does not govern</td><td>Add the Regions to the landing zone, or move the resources.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td><code>LZ-REGION-p-regions01</code></td><td>SCP region restriction blocks Regions the account uses</td><td>Migrate the resources to an allowed Region, or place the account in an OU whose SCPs allow those Regions.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td><code>LZ-ROOT-001</code></td><td>Root user has access keys</td><td>Delete the root access keys after confirming nothing uses them (check the access key last-used data).</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td><code>LZ-SCP-lambda</code></td><td>SCP would deny a service the account uses: lambda</td><td>Pick another target OU, ask the platform team to allow the service for this OU, or plan to retire the resources before the move.</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td><code>LZ-RCP-001</code></td><td>Resource control policies apply to the target OU</td><td>Review acquired resource policies and cross-account access against these RCPs before the move. Test with the IAM policy simulator.</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td><code>LZ-SEC-GuardDuty</code></td><td>GuardDuty is managed by another administrator account</td><td>Disassociate the account from the old GuardDuty administrator, then let the parent&#39;s delegated administrator enrol it.</td></tr>
+<tr><td class="sev sev-LOW">LOW</td><td><code>LZ-CT-002</code></td><td>Account-level CloudTrail trails duplicate the landing zone trail</td><td>Keep the trails until the central log archive is confirmed, then delete them.</td></tr>
+<tr><td class="sev sev-INFO">INFO</td><td><code>LZ-CT-006</code></td><td>Control Tower controls apply to the target OU</td><td>Review them with the account owners before the move.</td></tr>
+<tr><td class="sev sev-INFO">INFO</td><td><code>LZ-ORG-003</code></td><td>Acquired account is standalone</td><td>Invite the account from the parent management account, then place it in &#39;Root/Acquisitions&#39;.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section aria-labelledby="mapping">
+<h2 id="mapping">Management-account mapping</h2>
+<p>Account <code>123456789012</code> into organization <code>o-exampleorg1</code> (management account <code>987654321098</code>).</p>
+<p><strong>Target OU:</strong> create <code>Root/Acquisitions</code> <span class="sev sev-MEDIUM">MEDIUM</span>. No onboarding OU found. Create &#39;Acquisitions&#39; under the root with a restrictive SCP, enrol the account there, then move it to its workload OU. Create &#39;Root/Acquisitions&#39; under &#39;Root&#39;, register it in Control Tower, and attach a restrictive onboarding SCP before the account is moved in.</p>
+<h3>SCPs on the path</h3>
+<p><code>FullAWSAccess</code> (on Root), <code>DenyUnapprovedRegions</code> (on Root), <code>DenyLambdaOutsideWorkloads</code> (on Root)</p><div class="table-wrap"><table>
+<caption>What the SCPs deny or break (2)</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">Policy</th><th scope="col">Denied</th><th scope="col">Affects</th><th scope="col">Action</th></tr></thead>
+<tbody>
+<tr><td class="sev sev-HIGH">HIGH</td><td>platform-team</td><td>DenyUnapprovedRegions</td><td>us-west-2</td><td>1 x <code>AWS::EC2::SecurityGroup</code><br>2 x <code>AWS::S3::Bucket</code></td><td>Migrate the resources to an allowed Region (eu-west-1, us-east-1), or choose an OU whose SCPs allow these Regions.</td></tr>
+<tr><td class="sev sev-HIGH">HIGH</td><td>platform-team</td><td>DenyLambdaOutsideWorkloads</td><td>lambda</td><td>1 x <code>AWS::Lambda::Function</code></td><td>Move the account to an OU that allows these services, ask for an SCP exception, or retire the resources.</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<caption>Control Tower controls that will flag the account</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">Controls</th><th scope="col">Flags</th><th scope="col">Action</th></tr></thead>
+<tbody>
+<tr><td class="sev sev-HIGH">HIGH</td><td>platform-team</td><td>Region deny control (1)</td><td>Resources in Regions that are not governed: [&#39;us-west-2&#39;].</td><td>Add the Regions to the landing zone, or move the resources.</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<caption>Shared jobs taken over by parent accounts</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">Job</th><th scope="col">Parent account</th><th scope="col">Found by</th><th scope="col">Action</th></tr></thead>
+<tbody>
+<tr><td class="sev sev-INFO">INFO</td><td>security-admin</td><td>log_archive</td><td>log-archive <code>111111111111</code></td><td>account named &#39;log-archive&#39;</td><td>CloudTrail and Config delivery move to the central log archive.</td></tr>
+<tr><td class="sev sev-INFO">INFO</td><td>security-admin</td><td>audit_security</td><td>log-archive <code>111111111111</code></td><td>delegated administrator for guardduty.amazonaws.com</td><td>The delegated administrator enrols the account in GuardDuty and Security Hub.</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>network-admin</td><td>network</td><td>parent-management <code>987654321098</code></td><td>no dedicated account found, so the management account is used</td><td>Attach the account&#39;s VPCs to the shared transit gateway and allocate CIDRs from IPAM. Decide which account owns this job; none was found.</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>identity-admin</td><td>identity_center</td><td>parent-management <code>987654321098</code></td><td>no dedicated account found, so the management account is used</td><td>Create permission sets and assign groups to the account. Decide which account owns this job; none was found.</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<caption>Network ranges against the parent</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">VPCs</th><th scope="col">Range</th><th scope="col">Overlaps</th><th scope="col">Proposed range</th><th scope="col">Action</th></tr></thead>
+<tbody>
+<tr><td class="sev sev-CRITICAL">CRITICAL</td><td>network-admin</td><td><code>vpc-acq-east1</code> (us-east-1)</td><td><code>10.0.0.0/16</code></td><td>10.0.0.0/16 (us-east-1)</td><td><code>10.2.0.0/16</code></td><td>Re-address before the network join: build a new VPC on 10.2.0.0/16, move the workloads, then retire vpc-acq-east1. Do not attach it to the transit gateway while it overlaps.</td></tr>
+<tr><td class="sev sev-INFO">INFO</td><td>network-admin</td><td><code>vpc-acq-west2</code> (us-west-2)</td><td><code>10.1.0.0/16</code></td><td>none</td><td>-</td><td>Keep this range and register it in IPAM before the transit gateway attachment.</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<caption>IAM and Identity Center mapping</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">Source</th><th scope="col">Treatment</th><th scope="col">Permission set</th><th scope="col">Group</th><th scope="col">Action</th></tr></thead>
+<tbody>
+<tr><td class="sev sev-HIGH">HIGH</td><td>identity-admin</td><td>iam_role: AcmeAnalyticsRole</td><td>map_to_permission_set</td><td>AdministratorAccess</td><td>Acq-123456789012-AdministratorAccess</td><td>Administrator access: give it to a small break-glass group with approval, not to everyone. Create permission set &#39;AdministratorAccess&#39;, assign group &#39;Acq-123456789012-AdministratorAccess&#39; to the account, then stop using the role for people.</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>identity-admin</td><td>iam_role: AcmeAppRole</td><td>map_to_permission_set</td><td>AcmeAppRole</td><td>Acq-123456789012-AcmeAppRole</td><td>Create permission set &#39;AcmeAppRole&#39;, assign group &#39;Acq-123456789012-AcmeAppRole&#39; to the account, then stop using the role for people.</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>security-admin</td><td>external_trust: AcmePartnerAuditRole</td><td>review</td><td>-</td><td>-</td><td>Ask the owner of the trusted account whether the access is still needed. Remove it, or add an aws:PrincipalOrgID or ExternalId condition.</td></tr>
+<tr><td class="sev sev-MEDIUM">MEDIUM</td><td>identity-admin</td><td>iam_users: IAM users</td><td>inventory</td><td>-</td><td>-</td><td>List the IAM users (runbook step P09-01), create matching Identity Center users or groups, and plan to delete the IAM users and access keys.</td></tr>
+<tr><td class="sev sev-INFO">INFO</td><td>application-owner</td><td>service_roles: AcmeEc2Role, AcmeLambdaRole</td><td>keep</td><td>-</td><td>-</td><td>Keep them. They belong to the account&#39;s workloads and do not map to Identity Center.</td></tr>
+</tbody></table></div>
+</section>
+
+<section aria-labelledby="runbook">
+<h2 id="runbook">Migration runbook</h2>
+<p class="note">AcquireKit wrote this runbook and never runs it. Run each step as the named role in the named account, then run its check. Steps marked HARD TO UNDO need a second person. The same runbook is in <code>runbook.md</code>, <code>runbook.json</code> and the print-only <code>runbook.sh</code>.</p>
+<p>Target OU <code>Root/Acquisitions</code>. 11 phases, 73 steps.</p>
+<details open>
+<summary><strong>P00 Pre-flight checks</strong> (5 steps)</summary>
+<p class="muted">Confirm who you are, what state both accounts are in, and keep evidence.</p>
+<h4 id="P00-01"><code>P00-01</code> Confirm you are signed in to the acquired account</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 2 min.</p>
+<p>Every later command assumes the right account. A wrong account is the most common mistake.</p>
+<pre><code>aws sts get-caller-identity
+aws organizations describe-organization --query &#39;Organization.[Id,MasterAccountId]&#39; --output text</code></pre><p><strong>Check:</strong> Prints OK-account. The second command prints an organization id and its management account if the account is already a member, or fails with AWSOrganizationsNotInUseException if it is standalone.</p>
+<pre><code>test &#34;$(aws sts get-caller-identity --query Account --output text)&#34; = &#34;123456789012&#34; &amp;&amp; echo OK-account</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P00-02"><code>P00-02</code> Confirm you are signed in to the management account</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 2 min.</p>
+<p>Invitations, OU changes and moves are made from the management account.</p>
+<pre><code>aws sts get-caller-identity
+aws organizations describe-organization --query &#39;Organization.[Id,FeatureSet,MasterAccountId]&#39; --output text</code></pre><p><strong>Check:</strong> Prints OK-management. The feature set must be ALL for SCPs and Control Tower.</p>
+<pre><code>test &#34;$(aws organizations describe-organization --query Organization.MasterAccountId --output text)&#34; = &#34;987654321098&#34; &amp;&amp; test &#34;$(aws organizations describe-organization --query Organization.FeatureSet --output text)&#34; = &#34;ALL&#34; &amp;&amp; echo OK-management</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P00-03"><code>P00-03</code> Save a copy of the acquired account&#39;s IAM setup</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 5 min. After P00-01.</p>
+<p>This is the restore point for roles, users and policies if identity work has to be undone.</p>
+<pre><code>aws iam get-account-authorization-details --output json &gt; acquired-123456789012-iam-backup.json
+aws organizations list-accounts --output json &gt; acquired-123456789012-old-org-accounts.json 2&gt;/dev/null || true</code></pre><p><strong>Check:</strong> Prints OK-backup. Keep the file with the change record.</p>
+<pre><code>test -s acquired-123456789012-iam-backup.json &amp;&amp; echo OK-backup</code></pre><p><strong>Rollback:</strong> Delete the local files. No AWS change was made.</p>
+<h4 id="P00-04"><code>P00-04</code> Check the Control Tower landing zone is healthy</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 3 min. After P00-02.</p>
+<p>Enrolment fails on a drifted landing zone. Version 3.3, latest available None.</p>
+<pre><code>aws controltower get-landing-zone --landing-zone-identifier arn:aws:controltower:us-east-1:987654321098:landingzone/EXAMPLE --region us-east-1 --query &#39;landingZone.[status,driftStatus.status,version]&#39; --output text</code></pre><p><strong>Check:</strong> Prints OK-in-sync.</p>
+<pre><code>test &#34;$(aws controltower get-landing-zone --landing-zone-identifier arn:aws:controltower:us-east-1:987654321098:landingzone/EXAMPLE --region us-east-1 --query &#39;landingZone.driftStatus.status&#39; --output text)&#34; = &#34;IN_SYNC&#34; &amp;&amp; echo OK-in-sync</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P00-05"><code>P00-05</code> Agree billing, support plan and credits with finance</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 30 min. After P00-01, P00-02, P00-03.</p>
+<p>After the move, charges go to the management account. The account&#39;s own payment method, credits, Savings Plans and reserved capacity change owner or sharing.</p>
+<p><strong>Console:</strong> Billing and Cost Management &gt; Payment preferences (acquired account), then Billing &gt; Billing preferences &gt; Sharing preferences (management account)</p><p><strong>Check:</strong> Console: finance has confirmed in the change ticket who pays and whether credits and commitments are shared.</p>
+<p><strong>Rollback:</strong> Decision only. Nothing to undo.</p>
+</details>
+<details open>
+<summary><strong>P01 Fix blockers in the acquired account</strong> (7 steps)</summary>
+<p class="muted">Remove what stops the account from joining or being enrolled.</p>
+<h4 id="P01-01"><code>P01-01</code> Deactivate the root access keys</h4>
+<p><span class="sev sev-HIGH">HIGH</span> Run as <strong>acquired-account-admin</strong> in acquired account (sign in as the root user) (<code>123456789012</code>). About 10 min. After P00-01, P00-02.</p>
+<p>Root access keys are a standing risk and landing-zone guardrails expect none. Deactivate first, so you can switch a key back on if something breaks. P10 deletes them.</p>
+<p><strong>Console:</strong> Sign in as the root user &gt; Security credentials &gt; Access keys &gt; Actions &gt; Deactivate</p><p><strong>Check:</strong> Console: every root access key shows the status Inactive.</p>
+<p><strong>Rollback:</strong> Console: Security credentials &gt; Access keys &gt; Actions &gt; Activate.</p>
+<h4 id="P01-02"><code>P01-02</code> Decide: SCP &#39;DenyUnapprovedRegions&#39; region restricted</h4>
+<p><span class="sev sev-HIGH">HIGH</span> Run as <strong>platform-team</strong> in management account (<code>987654321098</code>). About 30 min. After P00-01, P00-02.</p>
+<p>API calls in these Regions are denied after the move. Denied: us-west-2. Affects 1 x AWS::EC2::SecurityGroup, 2 x AWS::S3::Bucket. Options: choose another target OU, attach an exception SCP to the target OU (aws organizations create-policy, then attach-policy), or retire the resources.</p>
+<pre><code>aws organizations describe-policy --policy-id p-regions01 --query &#39;Policy.Content&#39; --output text
+aws organizations list-targets-for-policy --policy-id p-regions01 --query &#39;Targets[].[Name,Type]&#39; --output text</code></pre><p><strong>Check:</strong> Lists where the policy is attached. Record your decision in the ticket (another OU, an exception SCP that P03 attaches, or retiring the resources).</p>
+<pre><code>aws organizations list-targets-for-policy --policy-id p-regions01 --query &#39;Targets[].Name&#39; --output text</code></pre><p><strong>Rollback:</strong> Decision only. If you attached an exception SCP, detach it with aws organizations detach-policy.</p>
+<h4 id="P01-03"><code>P01-03</code> Decide: SCP &#39;DenyLambdaOutsideWorkloads&#39; service denied</h4>
+<p><span class="sev sev-HIGH">HIGH</span> Run as <strong>platform-team</strong> in management account (<code>987654321098</code>). About 30 min. After P00-01, P00-02.</p>
+<p>All API calls to these services are denied. Running resources may keep running, but nobody can manage them. Denied: lambda. Affects 1 x AWS::Lambda::Function. Options: choose another target OU, attach an exception SCP to the target OU (aws organizations create-policy, then attach-policy), or retire the resources.</p>
+<pre><code>aws organizations describe-policy --policy-id p-nolambda1 --query &#39;Policy.Content&#39; --output text
+aws organizations list-targets-for-policy --policy-id p-nolambda1 --query &#39;Targets[].[Name,Type]&#39; --output text</code></pre><p><strong>Check:</strong> Lists where the policy is attached. Record your decision in the ticket (another OU, an exception SCP that P03 attaches, or retiring the resources).</p>
+<pre><code>aws organizations list-targets-for-policy --policy-id p-nolambda1 --query &#39;Targets[].Name&#39; --output text</code></pre><p><strong>Rollback:</strong> Decision only. If you attached an exception SCP, detach it with aws organizations detach-policy.</p>
+<h4 id="P01-04"><code>P01-04</code> Save the AWS Config recorder settings</h4>
+<p><span class="sev sev-HIGH">HIGH</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 10 min. After P00-01, P00-02.</p>
+<p>The recorder is deleted in the next step. These files let you recreate it. Check that the IAM role named in RoleARN of each saved recorder still exists, or the restore fails.</p>
+<pre><code>aws configservice describe-configuration-recorders --region us-east-1 --output json --query &#39;{ConfigurationRecorder: ConfigurationRecorders[0]}&#39; &gt; config-recorder-us-east-1.json &amp;&amp; aws configservice describe-delivery-channels --region us-east-1 --output json --query &#39;{DeliveryChannel: DeliveryChannels[0]}&#39; &gt; config-channel-us-east-1.json</code></pre><p><strong>Check:</strong> Prints one OK line per Region.</p>
+<pre><code>test -s config-recorder-us-east-1.json &amp;&amp; test -s config-channel-us-east-1.json &amp;&amp; echo OK-us-east-1</code></pre><p><strong>Rollback:</strong> Delete the local files.</p>
+<h4 id="P01-05"><code>P01-05</code> Delete the existing AWS Config recorders and delivery channels <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-HIGH">HIGH</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 15 min. After P01-04.</p>
+<p>Control Tower cannot enrol an account that already has a Config recorder or delivery channel in a governed Region.</p>
+<p><strong>Why it is hard to undo:</strong> Deleting a recorder stops configuration history; the saved files recreate it but the gap stays.</p><pre><code>aws configservice stop-configuration-recorder --configuration-recorder-name default --region us-east-1
+aws configservice delete-delivery-channel --region us-east-1 --delivery-channel-name &#34;$(aws configservice describe-delivery-channels --region us-east-1 --query &#39;DeliveryChannels[0].name&#39; --output text)&#34;
+aws configservice delete-configuration-recorder --configuration-recorder-name default --region us-east-1</code></pre><p><strong>Check:</strong> Prints one OK line per Region.</p>
+<pre><code>test &#34;$(aws configservice describe-configuration-recorders --region us-east-1 --query &#39;length(ConfigurationRecorders)&#39; --output text)&#34; = &#34;0&#34; &amp;&amp; test &#34;$(aws configservice describe-delivery-channels --region us-east-1 --query &#39;length(DeliveryChannels)&#39; --output text)&#34; = &#34;0&#34; &amp;&amp; echo OK-us-east-1</code></pre><p><strong>Rollback:</strong> Recreates the recorder and delivery channel from the saved files. Config history already delivered to S3 is not touched. After Control Tower enrolment, first remove the Control Tower recorder (see the rollback of P06-01), or Config allows only one recorder.</p>
+<pre><code>aws configservice put-configuration-recorder --cli-input-json file://config-recorder-us-east-1.json --region us-east-1
+aws configservice put-delivery-channel --cli-input-json file://config-channel-us-east-1.json --region us-east-1
+aws configservice start-configuration-recorder --configuration-recorder-name default --region us-east-1</code></pre><h4 id="P01-06"><code>P01-06</code> Leave the old GuardDuty administrator <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 10 min. After P00-01, P00-02.</p>
+<p>The account is a GuardDuty member of another administrator. The parent&#39;s delegated administrator must enrol it.</p>
+<p><strong>Why it is hard to undo:</strong> Re-joining needs an invitation from the old GuardDuty administrator.</p><pre><code>aws guardduty disassociate-from-administrator-account --detector-id $(aws guardduty list-detectors --region us-east-1 --query &#39;DetectorIds[0]&#39; --output text) --region us-east-1</code></pre><p><strong>Check:</strong> Each command prints None, or fails because the account has no administrator.</p>
+<pre><code>aws guardduty get-administrator-account --detector-id $(aws guardduty list-detectors --region us-east-1 --query &#39;DetectorIds[0]&#39; --output text) --region us-east-1 --query &#39;Administrator.AccountId&#39; --output text</code></pre><p><strong>Rollback:</strong> The old GuardDuty administrator must invite the account again.</p>
+<h4 id="P01-07"><code>P01-07</code> Create the AWSControlTowerExecution role</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 5 min. After P00-01, P00-02.</p>
+<p>Control Tower assumes this role to enrol an existing account. It must exist before enrolment.</p>
+<pre><code>aws iam create-role --role-name AWSControlTowerExecution --assume-role-policy-document &#39;{&#34;Version&#34;:&#34;2012-10-17&#34;,&#34;Statement&#34;:[{&#34;Effect&#34;:&#34;Allow&#34;,&#34;Principal&#34;:{&#34;AWS&#34;:&#34;arn:aws:iam::987654321098:root&#34;},&#34;Action&#34;:&#34;sts:AssumeRole&#34;}]}&#39;
+aws iam attach-role-policy --role-name AWSControlTowerExecution --policy-arn arn:aws:iam::aws:policy/AdministratorAccess</code></pre><p><strong>Check:</strong> Prints arn:aws:iam::123456789012:role/AWSControlTowerExecution.</p>
+<pre><code>aws iam get-role --role-name AWSControlTowerExecution --query Role.Arn --output text</code></pre><p><strong>Rollback:</strong> Do this only before enrolment, or after the account is unmanaged. Control Tower keeps using the role while the account is enrolled.</p>
+<pre><code>aws iam detach-role-policy --role-name AWSControlTowerExecution --policy-arn arn:aws:iam::aws:policy/AdministratorAccess
+aws iam delete-role --role-name AWSControlTowerExecution</code></pre></details>
+<details>
+<summary><strong>P03 Invite from the management account</strong> (4 steps)</summary>
+<p class="muted">Prepare the target OU and send the invitation.</p>
+<h4 id="P03-01"><code>P03-01</code> Create the OU Root/Acquisitions</h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 5 min. After P01-01, P01-02, P01-03, P01-04, P01-05, P01-06, P01-07, P00-05.</p>
+<p>No onboarding OU found. Create &#39;Acquisitions&#39; under the root with a restrictive SCP, enrol the account there, then move it to its workload OU. AcquireKit does not write an SCP for the new OU. Write and attach one yourself if you want the account restricted while it is remediated (aws organizations create-policy, attach-policy).</p>
+<pre><code>export TARGET_OU_ID=$(aws organizations create-organizational-unit --parent-id r-ex01 --name Acquisitions --query OrganizationalUnit.Id --output text)</code></pre><p><strong>Check:</strong> Prints Acquisitions.</p>
+<pre><code>aws organizations describe-organizational-unit --organizational-unit-id $TARGET_OU_ID --query OrganizationalUnit.Name --output text</code></pre><p><strong>Rollback:</strong> Works only while the OU is empty and not registered in Control Tower. Delete inner OUs first if you created several.</p>
+<pre><code>aws organizations delete-organizational-unit --organizational-unit-id $TARGET_OU_ID</code></pre><h4 id="P03-02"><code>P03-02</code> Register Root/Acquisitions in Control Tower</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 45 min. After P03-01.</p>
+<p>Control Tower only enrols accounts that are in a registered OU.</p>
+<p><strong>Console:</strong> AWS Control Tower &gt; Organization &gt; select &#39;Root/Acquisitions&#39; &gt; Actions &gt; Register OU</p><p><strong>Check:</strong> Prints SUCCEEDED.</p>
+<pre><code>aws controltower list-enabled-baselines --region us-east-1 --query &#34;enabledBaselines[?contains(targetIdentifier, &#39;$TARGET_OU_ID&#39;)].statusSummary.status&#34; --output text</code></pre><p><strong>Rollback:</strong> Console: AWS Control Tower &gt; Organization &gt; &#39;Root/Acquisitions&#39; &gt; Actions &gt; Deregister OU. Wait until it finishes before you delete the OU.</p>
+<h4 id="P03-03"><code>P03-03</code> Attach the exception SCP to the target OU (only if you chose one in P01)</h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 10 min. After P03-02.</p>
+<p>The SCP decisions in P01 are made before the OU exists. If you chose an exception, attach it now, before the account moves in. Skip this step if you chose another OU or retirement.</p>
+<pre><code>aws organizations attach-policy --policy-id $EXCEPTION_POLICY_ID --target-id $TARGET_OU_ID</code></pre><p><strong>Check:</strong> The list includes the exception policy id.</p>
+<pre><code>aws organizations list-policies-for-target --target-id $TARGET_OU_ID --filter SERVICE_CONTROL_POLICY --query &#39;Policies[].Id&#39; --output text</code></pre><p><strong>Rollback:</strong> Detaches the exception again.</p>
+<pre><code>aws organizations detach-policy --policy-id $EXCEPTION_POLICY_ID --target-id $TARGET_OU_ID</code></pre><h4 id="P03-04"><code>P03-04</code> Invite account 123456789012 to the organization</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 5 min. After P03-03.</p>
+<p>A standalone account joins by accepting an invitation from the management account.</p>
+<pre><code>export HANDSHAKE_ID=$(aws organizations invite-account-to-organization --target Id=123456789012,Type=ACCOUNT --notes &#39;AcquireKit migration&#39; --query Handshake.Id --output text)</code></pre><p><strong>Check:</strong> Prints OPEN.</p>
+<pre><code>aws organizations describe-handshake --handshake-id $HANDSHAKE_ID --query Handshake.State --output text</code></pre><p><strong>Rollback:</strong> Works only while the invitation is OPEN. After the account accepted it, use the rollback of P04-01.</p>
+<pre><code>aws organizations cancel-handshake --handshake-id $HANDSHAKE_ID</code></pre></details>
+<details>
+<summary><strong>P04 Accept the invitation</strong> (1 steps)</summary>
+<p class="muted">Join the parent organization.</p>
+<h4 id="P04-01"><code>P04-01</code> Accept the invitation in the acquired account <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 5 min. After P03-04.</p>
+<p>The account joins the parent organization when its administrator accepts.</p>
+<p><strong>Why it is hard to undo:</strong> Joining changes billing and applies the organization&#39;s policies. Leaving again needs a payment method and a support plan on the account.</p><pre><code>export HANDSHAKE_ID=$(aws organizations list-handshakes-for-account --query &#34;Handshakes[?State==&#39;OPEN&#39; &amp;&amp; Action==&#39;INVITE&#39;].Id | [0]&#34; --output text)
+aws organizations accept-handshake --handshake-id $HANDSHAKE_ID</code></pre><p><strong>Check:</strong> Prints OK-joined.</p>
+<pre><code>test &#34;$(aws organizations describe-organization --query Organization.MasterAccountId --output text)&#34; = &#34;987654321098&#34; &amp;&amp; echo OK-joined</code></pre><p><strong>Rollback:</strong> Run by the management account (987654321098). It fails for an account that is enrolled in Control Tower (unmanage it first) and the account needs a payment method and a support plan of its own. To join again, run the invitation step of P03 first (it creates a new invitation), then this step.</p>
+<pre><code>aws organizations remove-account-from-organization --account-id 123456789012</code></pre></details>
+<details>
+<summary><strong>P05 Move to the target OU</strong> (1 steps)</summary>
+<p class="muted">Place the account where the intended SCPs and controls apply.</p>
+<h4 id="P05-01"><code>P05-01</code> Move the account to Root/Acquisitions</h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 5 min. After P04-01, P01-01, P01-02, P01-03, P01-04, P01-05, P01-06, P01-07, P03-03.</p>
+<p>SCPs and controls on the target OU apply at once. Do this only after the SCP decisions in P01 are closed.</p>
+<pre><code>aws organizations move-account --account-id 123456789012 --source-parent-id r-ex01 --destination-parent-id $TARGET_OU_ID</code></pre><p><strong>Check:</strong> Prints OK-moved.</p>
+<pre><code>test &#34;$(aws organizations list-parents --child-id 123456789012 --query &#39;Parents[0].Id&#39; --output text)&#34; = &#34;$TARGET_OU_ID&#34; &amp;&amp; echo OK-moved</code></pre><p><strong>Rollback:</strong> Moves the account back to the root. SCPs of the root apply again.</p>
+<pre><code>aws organizations move-account --account-id 123456789012 --source-parent-id $TARGET_OU_ID --destination-parent-id r-ex01</code></pre></details>
+<details>
+<summary><strong>P06 Enroll in Control Tower</strong> (1 steps)</summary>
+<p class="muted">Bring the account under the landing zone baseline.</p>
+<h4 id="P06-01"><code>P06-01</code> Enroll the account in Control Tower <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 60 min. After P05-01.</p>
+<p>Enrolment deploys the baseline: CloudTrail, Config, roles and controls.</p>
+<p><strong>Why it is hard to undo:</strong> Enrolment creates baseline stacks, roles and a Config recorder. Unmanaging does not remove them.</p><p><strong>Console:</strong> AWS Control Tower &gt; Organization &gt; select account 123456789012 &gt; Actions &gt; Enroll account</p><p><strong>Check:</strong> Run this in the ACQUIRED account (the step itself runs in the management account). It prints aws-controltower-BaselineConfigRecorder. The Control Tower console shows the account as Enrolled.</p>
+<pre><code>aws configservice describe-configuration-recorders --region us-east-1 --query &#34;ConfigurationRecorders[?name==&#39;aws-controltower-BaselineConfigRecorder&#39;].name&#34; --output text</code></pre><p><strong>Rollback:</strong> First, in the management account: AWS Control Tower &gt; Organization &gt; select the account &gt; Actions &gt; Unmanage account when the console offers it. Otherwise terminate the account&#39;s provisioned product in AWS Service Catalog (Provisioned products, in the management account). Wait until it finishes. Then run the commands in the acquired account to remove the recorder Control Tower left behind (check the name first with describe-configuration-recorders), so that the old recorder can be restored. Baseline stacks and roles may remain: delete them by hand.</p>
+<pre><code>aws configservice stop-configuration-recorder --configuration-recorder-name aws-controltower-BaselineConfigRecorder --region us-east-1
+aws configservice delete-delivery-channel --region us-east-1 --delivery-channel-name &#34;$(aws configservice describe-delivery-channels --region us-east-1 --query &#39;DeliveryChannels[0].name&#39; --output text)&#34;
+aws configservice delete-configuration-recorder --configuration-recorder-name aws-controltower-BaselineConfigRecorder --region us-east-1</code></pre></details>
+<details>
+<summary><strong>P07 Apply the security baseline</strong> (4 steps)</summary>
+<p class="muted">Enrol the account in the central security services.</p>
+<h4 id="P07-01"><code>P07-01</code> Read the account&#39;s e-mail address</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 1 min. After P06-01.</p>
+<p>GuardDuty and Security Hub identify member accounts by id and e-mail. Copy the printed value if you run P07-02 in another shell or account.</p>
+<pre><code>export ACQUIRED_EMAIL=$(aws organizations describe-account --account-id 123456789012 --query Account.Email --output text)
+echo $ACQUIRED_EMAIL</code></pre><p><strong>Check:</strong> Prints OK-email.</p>
+<pre><code>test -n &#34;$ACQUIRED_EMAIL&#34; &amp;&amp; echo OK-email</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P07-02"><code>P07-02</code> Enrol the account in GuardDuty</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>security-admin</strong> in log-archive account (<code>111111111111</code>). About 15 min. After P07-01.</p>
+<p>Run in the GuardDuty delegated administrator account (log-archive account). Regions: eu-west-1 us-east-1.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws guardduty create-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query &#39;DetectorIds[0]&#39; --output text) --account-details AccountId=123456789012,Email=$ACQUIRED_EMAIL; done</code></pre><p><strong>Check:</strong> Every Region prints Enabled.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws guardduty get-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query &#39;DetectorIds[0]&#39; --output text) --account-ids 123456789012 --query &#39;Members[0].RelationshipStatus&#39; --output text; done</code></pre><p><strong>Rollback:</strong> Run in the same administrator account.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws guardduty disassociate-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query &#39;DetectorIds[0]&#39; --output text) --account-ids 123456789012; aws guardduty delete-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query &#39;DetectorIds[0]&#39; --output text) --account-ids 123456789012; done</code></pre><h4 id="P07-03"><code>P07-03</code> Make log-archive account the Security Hub delegated administrator</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 10 min. After P07-02.</p>
+<p>No delegated administrator is set for Security Hub, so the enrolment commands below would fail.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws securityhub enable-organization-admin-account --admin-account-id 111111111111 --region $r; done</code></pre><p><strong>Check:</strong> Prints 111111111111.</p>
+<pre><code>aws organizations list-delegated-administrators --service-principal securityhub.amazonaws.com --query &#39;DelegatedAdministrators[].Id&#39; --output text</code></pre><p><strong>Rollback:</strong> Removes the delegation. Do this only if nothing else uses Security Hub members.</p>
+<pre><code>aws organizations deregister-delegated-administrator --account-id 111111111111 --service-principal securityhub.amazonaws.com</code></pre><h4 id="P07-04"><code>P07-04</code> Enrol the account in Security Hub</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>security-admin</strong> in log-archive account (<code>111111111111</code>). About 15 min. After P07-03.</p>
+<p>Run in the Security Hub delegated administrator account (log-archive account). Regions: eu-west-1 us-east-1.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws securityhub create-members --region $r --account-details AccountId=123456789012,Email=$ACQUIRED_EMAIL; done</code></pre><p><strong>Check:</strong> Every Region prints Enabled.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws securityhub get-members --region $r --account-ids 123456789012 --query &#39;Members[0].MemberStatus&#39; --output text; done</code></pre><p><strong>Rollback:</strong> Run in the same administrator account.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws securityhub disassociate-members --region $r --account-ids 123456789012; aws securityhub delete-members --region $r --account-ids 123456789012; done</code></pre></details>
+<details>
+<summary><strong>P08 Network join</strong> (14 steps)</summary>
+<p class="muted">Remove overlapping ranges and attach the VPCs to the shared network.</p>
+<h4 id="P08-01"><code>P08-01</code> Enable resource sharing with the organization</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 5 min. After P05-01.</p>
+<p>Sharing the transit gateway with an account in the organization needs RAM sharing enabled. Without it the account must accept an invitation by hand.</p>
+<pre><code>aws ram enable-sharing-with-aws-organization</code></pre><p><strong>Check:</strong> Prints ram.amazonaws.com.</p>
+<pre><code>aws organizations list-aws-service-access-for-organization --query &#34;EnabledServicePrincipals[?ServicePrincipal==&#39;ram.amazonaws.com&#39;].ServicePrincipal&#34; --output text</code></pre><p><strong>Rollback:</strong> Do not disable sharing if other resource shares exist: aws ram disable-sharing-with-aws-organization.</p>
+<h4 id="P08-02"><code>P08-02</code> Find the shared transit gateway in each Region</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>network-admin</strong> in parent-management account (<code>987654321098</code>). About 10 min. After P08-01.</p>
+<p>Run in the parent-management account. The transit gateway and its resource share are read, not created.</p>
+<pre><code>export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query &#39;TransitGateways[0].TransitGatewayId&#39; --output text)
+export TGW_SHARE_ARN_US_EAST_1=$(aws ram list-resources --resource-owner SELF --resource-type ec2:TransitGateway --region us-east-1 --query &#34;resources[?contains(arn, &#39;$TGW_ID_US_EAST_1&#39;)].resourceShareArn | [0]&#34; --output text)
+export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query &#39;TransitGateways[0].TransitGatewayId&#39; --output text)
+export TGW_SHARE_ARN_US_WEST_2=$(aws ram list-resources --resource-owner SELF --resource-type ec2:TransitGateway --region us-west-2 --query &#34;resources[?contains(arn, &#39;$TGW_ID_US_WEST_2&#39;)].resourceShareArn | [0]&#34; --output text)</code></pre><p><strong>Check:</strong> Every variable prints OK. If one prints nothing, the Region has no shared transit gateway: ask the network team to create one first.</p>
+<pre><code>test -n &#34;$TGW_ID_US_EAST_1&#34; &amp;&amp; test &#34;$TGW_ID_US_EAST_1&#34; != &#34;None&#34; &amp;&amp; echo OK-TGW_ID_US_EAST_1
+test -n &#34;$TGW_SHARE_ARN_US_EAST_1&#34; &amp;&amp; test &#34;$TGW_SHARE_ARN_US_EAST_1&#34; != &#34;None&#34; &amp;&amp; echo OK-TGW_SHARE_ARN_US_EAST_1
+test -n &#34;$TGW_ID_US_WEST_2&#34; &amp;&amp; test &#34;$TGW_ID_US_WEST_2&#34; != &#34;None&#34; &amp;&amp; echo OK-TGW_ID_US_WEST_2
+test -n &#34;$TGW_SHARE_ARN_US_WEST_2&#34; &amp;&amp; test &#34;$TGW_SHARE_ARN_US_WEST_2&#34; != &#34;None&#34; &amp;&amp; echo OK-TGW_SHARE_ARN_US_WEST_2</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P08-03"><code>P08-03</code> Build a replacement for vpc-acq-east1 on 10.2.0.0/16</h4>
+<p><span class="sev sev-CRITICAL">CRITICAL</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 30 min. After P08-02.</p>
+<p>10.0.0.0/16 overlaps 10.0.0.0/16 (us-east-1). This step creates the VPC and its subnets only (same layout, shifted into the free range). Route tables, gateways, endpoints, security groups and DHCP options must be rebuilt by hand to match the old VPC (EC2 console &gt; Your VPCs &gt; old VPC &gt; Resource map) before workloads move.</p>
+<pre><code>export NEW_VPC_1=$(aws ec2 create-vpc --cidr-block 10.2.0.0/16 --region us-east-1 --tag-specifications &#39;ResourceType=vpc,Tags=[{Key=Name,Value=readdressed-vpc-acq-east1}]&#39; --query Vpc.VpcId --output text)
+export NEW_SUBNET_1_1=$(aws ec2 create-subnet --vpc-id $NEW_VPC_1 --cidr-block 10.2.1.0/24 --availability-zone us-east-1a --region us-east-1 --query Subnet.SubnetId --output text)
+export NEW_SUBNET_1_2=$(aws ec2 create-subnet --vpc-id $NEW_VPC_1 --cidr-block 10.2.2.0/24 --availability-zone us-east-1b --region us-east-1 --query Subnet.SubnetId --output text)</code></pre><p><strong>Check:</strong> Prints 10.2.0.0/16.</p>
+<pre><code>aws ec2 describe-vpcs --vpc-ids $NEW_VPC_1 --region us-east-1 --query &#39;Vpcs[0].CidrBlock&#39; --output text</code></pre><p><strong>Rollback:</strong> Safe while nothing runs in the new VPC and the attachment is deleted. First remove everything you built by hand in the new VPC (internet gateway, NAT gateway, endpoints, custom security groups and route tables), or delete-vpc fails with DependencyViolation.</p>
+<pre><code>for s in $NEW_SUBNET_1_1 $NEW_SUBNET_1_2; do aws ec2 delete-subnet --subnet-id $s --region us-east-1; done
+aws ec2 delete-vpc --vpc-id $NEW_VPC_1 --region us-east-1</code></pre><h4 id="P08-04"><code>P08-04</code> Share the transit gateway in us-east-1 with the account</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>network-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 5 min. After P08-03.</p>
+<p>Run in the parent-management account.</p>
+<pre><code>aws ram associate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_EAST_1 --principals 123456789012 --region us-east-1</code></pre><p><strong>Check:</strong> Prints ASSOCIATED.</p>
+<pre><code>aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_EAST_1 --region us-east-1 --query &#39;resourceShareAssociations[].status&#39; --output text</code></pre><p><strong>Rollback:</strong> Run in the same network account. Delete the attachments first.</p>
+<pre><code>aws ram disassociate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_EAST_1 --principals 123456789012 --region us-east-1</code></pre><h4 id="P08-05"><code>P08-05</code> Confirm the transit gateway is visible in us-east-1</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 5 min. After P08-04.</p>
+<p>The share can need an acceptance in the acquired account when RAM sharing with the organization is off.</p>
+<pre><code>aws ec2 describe-transit-gateways --transit-gateway-ids $TGW_ID_US_EAST_1 --region us-east-1 --query &#39;TransitGateways[0].State&#39; --output text</code></pre><p><strong>Check:</strong> Prints OK-visible. If the call fails, run aws ram get-resource-share-invitations and accept-resource-share-invitation in this account.</p>
+<pre><code>test &#34;$(aws ec2 describe-transit-gateways --transit-gateway-ids $TGW_ID_US_EAST_1 --region us-east-1 --query &#39;TransitGateways[0].State&#39; --output text)&#34; = &#34;available&#34; &amp;&amp; echo OK-visible</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P08-06"><code>P08-06</code> Attach the new VPC to the transit gateway</h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 10 min. After P08-05.</p>
+<p>Attach one subnet per Availability Zone in us-east-1.</p>
+<pre><code>export TGW_ATTACHMENT_1=$(aws ec2 create-transit-gateway-vpc-attachment --transit-gateway-id $TGW_ID_US_EAST_1 --vpc-id $NEW_VPC_1 --subnet-ids $NEW_SUBNET_1_1 $NEW_SUBNET_1_2 --region us-east-1 --query TransitGatewayVpcAttachment.TransitGatewayAttachmentId --output text)</code></pre><p><strong>Check:</strong> Prints state: pendingAcceptance (accept it in the next step) or state: available.</p>
+<pre><code>for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in pendingAcceptance|available) break;; esac; sleep 15; done; echo &#34;state: $s&#34;</code></pre><p><strong>Rollback:</strong> Traffic over the attachment stops. Wait for the state deleted before you delete the subnets or the VPC.</p>
+<pre><code>aws ec2 delete-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_1 --region us-east-1
+for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in deleted) break;; esac; sleep 15; done; echo &#34;state: $s&#34;</code></pre><h4 id="P08-07"><code>P08-07</code> Accept the attachment in the network account</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>network-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 5 min. After P08-06.</p>
+<p>Needed when the transit gateway does not accept attachments by itself. If your transit gateway does not use the default route table for association and propagation, also associate and propagate the attachment in the network account.</p>
+<pre><code>for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in pendingAcceptance|available|failed) break;; esac; sleep 15; done; echo &#34;state: $s&#34;; if [ &#34;$s&#34; = pendingAcceptance ]; then aws ec2 accept-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_1 --region us-east-1; fi</code></pre><p><strong>Check:</strong> Prints state: available.</p>
+<pre><code>for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in available|failed|rejected) break;; esac; sleep 15; done; echo &#34;state: $s&#34;</code></pre><p><strong>Rollback:</strong> Delete the attachment instead (rollback of the attach step). An available attachment cannot be rejected.</p>
+<h4 id="P08-08"><code>P08-08</code> Route the parent ranges through the transit gateway for the new VPC</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 10 min. After P08-07.</p>
+<p>Adds one route per parent range to every route table of the VPC. The network account must also route the VPC&#39;s range back (default route table propagation does this).</p>
+<pre><code>for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query &#39;RouteTables[].RouteTableId&#39; --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 create-route --route-table-id $rt --destination-cidr-block $dest --transit-gateway-id $TGW_ID_US_EAST_1 --region us-east-1; done; done</code></pre><p><strong>Check:</strong> Prints OK for every parent range and no MISSING line.</p>
+<pre><code>for dest in 10.0.0.0/16 172.16.0.0/16; do test &#34;$(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query &#34;length(RouteTables[].Routes[?DestinationCidrBlock==&#39;$dest&#39; &amp;&amp; TransitGatewayId==&#39;$TGW_ID_US_EAST_1&#39;][])&#34; --output text)&#34; -gt 0 &amp;&amp; echo OK-$dest || echo MISSING-$dest; done</code></pre><p><strong>Rollback:</strong> Removes the routes again.</p>
+<pre><code>for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query &#39;RouteTables[].RouteTableId&#39; --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 delete-route --route-table-id $rt --destination-cidr-block $dest --region us-east-1; done; done</code></pre><h4 id="P08-09"><code>P08-09</code> Move the workloads from vpc-acq-east1 to the new VPC <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-CRITICAL">CRITICAL</span> Run as <strong>application-owner</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 240 min. After P08-08.</p>
+<p>Recreate or re-launch each workload in the new subnets (EC2, RDS, Lambda VPC configuration, endpoints, security groups). The new VPC is already attached and routed, so you can test connectivity to the parent first. Only the application owner knows the order.</p>
+<p><strong>Why it is hard to undo:</strong> Moving a database or stateful workload usually has a cut-over window that cannot be repeated cheaply.</p><p><strong>Console:</strong> EC2 / RDS / Lambda consoles: move each resource that uses vpc-acq-east1 to the subnets of the new VPC</p><p><strong>Check:</strong> Prints OK-old-vpc-empty and OK-new-vpc-in-use. Then test a connection to a parent resource.</p>
+<pre><code>test &#34;$(aws ec2 describe-network-interfaces --filters Name=vpc-id,Values=vpc-acq-east1 --region us-east-1 --query &#39;length(NetworkInterfaces)&#39; --output text)&#34; = &#34;0&#34; &amp;&amp; echo OK-old-vpc-empty
+test &#34;$(aws ec2 describe-network-interfaces --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query &#39;length(NetworkInterfaces)&#39; --output text)&#34; -gt 0 &amp;&amp; echo OK-new-vpc-in-use</code></pre><p><strong>Rollback:</strong> Move the workloads back to the subnets of vpc-acq-east1. Keep the old VPC until the owners sign off. The new VPC can only be deleted when its interface count is 0.</p>
+<h4 id="P08-10"><code>P08-10</code> Share the transit gateway in us-west-2 with the account</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>network-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-west-2</code>. About 5 min. After P08-09.</p>
+<p>Run in the parent-management account.</p>
+<pre><code>aws ram associate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_WEST_2 --principals 123456789012 --region us-west-2</code></pre><p><strong>Check:</strong> Prints ASSOCIATED.</p>
+<pre><code>aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_WEST_2 --region us-west-2 --query &#39;resourceShareAssociations[].status&#39; --output text</code></pre><p><strong>Rollback:</strong> Run in the same network account. Delete the attachments first.</p>
+<pre><code>aws ram disassociate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_WEST_2 --principals 123456789012 --region us-west-2</code></pre><h4 id="P08-11"><code>P08-11</code> Confirm the transit gateway is visible in us-west-2</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-west-2</code>. About 5 min. After P08-10.</p>
+<p>The share can need an acceptance in the acquired account when RAM sharing with the organization is off.</p>
+<pre><code>aws ec2 describe-transit-gateways --transit-gateway-ids $TGW_ID_US_WEST_2 --region us-west-2 --query &#39;TransitGateways[0].State&#39; --output text</code></pre><p><strong>Check:</strong> Prints OK-visible. If the call fails, run aws ram get-resource-share-invitations and accept-resource-share-invitation in this account.</p>
+<pre><code>test &#34;$(aws ec2 describe-transit-gateways --transit-gateway-ids $TGW_ID_US_WEST_2 --region us-west-2 --query &#39;TransitGateways[0].State&#39; --output text)&#34; = &#34;available&#34; &amp;&amp; echo OK-visible</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P08-12"><code>P08-12</code> Attach vpc-acq-west2 to the transit gateway</h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-west-2</code>. About 10 min. After P08-11.</p>
+<p>Attach one subnet per Availability Zone in us-west-2.</p>
+<pre><code>export TGW_ATTACHMENT_2=$(aws ec2 create-transit-gateway-vpc-attachment --transit-gateway-id $TGW_ID_US_WEST_2 --vpc-id vpc-acq-west2 --subnet-ids subnet-acq-west2a subnet-acq-west2b --region us-west-2 --query TransitGatewayVpcAttachment.TransitGatewayAttachmentId --output text)</code></pre><p><strong>Check:</strong> Prints state: pendingAcceptance (accept it in the next step) or state: available.</p>
+<pre><code>for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in pendingAcceptance|available) break;; esac; sleep 15; done; echo &#34;state: $s&#34;</code></pre><p><strong>Rollback:</strong> Traffic over the attachment stops. Wait for the state deleted before you delete the subnets or the VPC.</p>
+<pre><code>aws ec2 delete-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_2 --region us-west-2
+for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in deleted) break;; esac; sleep 15; done; echo &#34;state: $s&#34;</code></pre><h4 id="P08-13"><code>P08-13</code> Accept the attachment in the network account</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>network-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-west-2</code>. About 5 min. After P08-12.</p>
+<p>Needed when the transit gateway does not accept attachments by itself. If your transit gateway does not use the default route table for association and propagation, also associate and propagate the attachment in the network account.</p>
+<pre><code>for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in pendingAcceptance|available|failed) break;; esac; sleep 15; done; echo &#34;state: $s&#34;; if [ &#34;$s&#34; = pendingAcceptance ]; then aws ec2 accept-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_2 --region us-west-2; fi</code></pre><p><strong>Check:</strong> Prints state: available.</p>
+<pre><code>for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in available|failed|rejected) break;; esac; sleep 15; done; echo &#34;state: $s&#34;</code></pre><p><strong>Rollback:</strong> Delete the attachment instead (rollback of the attach step). An available attachment cannot be rejected.</p>
+<h4 id="P08-14"><code>P08-14</code> Route the parent ranges through the transit gateway for vpc-acq-west2</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-west-2</code>. About 10 min. After P08-13.</p>
+<p>Adds one route per parent range to every route table of the VPC. The network account must also route the VPC&#39;s range back (default route table propagation does this).</p>
+<pre><code>for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query &#39;RouteTables[].RouteTableId&#39; --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 create-route --route-table-id $rt --destination-cidr-block $dest --transit-gateway-id $TGW_ID_US_WEST_2 --region us-west-2; done; done</code></pre><p><strong>Check:</strong> Prints OK for every parent range and no MISSING line.</p>
+<pre><code>for dest in 10.0.0.0/16 172.16.0.0/16; do test &#34;$(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query &#34;length(RouteTables[].Routes[?DestinationCidrBlock==&#39;$dest&#39; &amp;&amp; TransitGatewayId==&#39;$TGW_ID_US_WEST_2&#39;][])&#34; --output text)&#34; -gt 0 &amp;&amp; echo OK-$dest || echo MISSING-$dest; done</code></pre><p><strong>Rollback:</strong> Removes the routes again.</p>
+<pre><code>for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query &#39;RouteTables[].RouteTableId&#39; --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 delete-route --route-table-id $rt --destination-cidr-block $dest --region us-west-2; done; done</code></pre></details>
+<details>
+<summary><strong>P09 Identity cutover</strong> (6 steps)</summary>
+<p class="muted">Give people access through IAM Identity Center.</p>
+<h4 id="P09-01"><code>P09-01</code> List the IAM users and access keys</h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 10 min. After P05-01.</p>
+<p>Discovery does not list IAM users. You need this list to create their Identity Center accounts.</p>
+<pre><code>aws iam list-users --query &#39;Users[].[UserName,CreateDate,PasswordLastUsed]&#39; --output table &gt; acquired-123456789012-iam-users.txt
+for u in $(aws iam list-users --query &#39;Users[].UserName&#39; --output text); do aws iam list-access-keys --user-name $u --query &#39;AccessKeyMetadata[].[UserName,AccessKeyId,Status]&#39; --output text; done &gt;&gt; acquired-123456789012-iam-users.txt</code></pre><p><strong>Check:</strong> Prints OK-users, or NO-USERS-FOUND when the account has none.</p>
+<pre><code>test -s acquired-123456789012-iam-users.txt &amp;&amp; echo OK-users || echo NO-USERS-FOUND</code></pre><p><strong>Rollback:</strong> Read-only. Delete the local file.</p>
+<h4 id="P09-02"><code>P09-02</code> Read the IAM Identity Center instance</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>identity-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 2 min. After P09-01.</p>
+<p>Run in the parent-management account. Identity Center lives in one Region: us-east-1 unless your team chose another.</p>
+<pre><code>export SSO_INSTANCE_ARN=$(aws sso-admin list-instances --region us-east-1 --query &#39;Instances[0].InstanceArn&#39; --output text)
+export IDENTITY_STORE_ID=$(aws sso-admin list-instances --region us-east-1 --query &#39;Instances[0].IdentityStoreId&#39; --output text)</code></pre><p><strong>Check:</strong> Prints OK-instance. If it fails, IAM Identity Center is not enabled in this Region.</p>
+<pre><code>test -n &#34;$SSO_INSTANCE_ARN&#34; &amp;&amp; test &#34;$SSO_INSTANCE_ARN&#34; != &#34;None&#34; &amp;&amp; echo OK-instance</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P09-03"><code>P09-03</code> Permission set AdministratorAccess and group Acq-123456789012-AdministratorAccess for account 123456789012</h4>
+<p><span class="sev sev-HIGH">HIGH</span> Run as <strong>identity-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 15 min. After P09-02.</p>
+<p>Replaces the role(s) AcmeAnalyticsRole. Inline policies are not copied: recreate them in the permission set. The assignment is created in the background; the check shows when it is done.</p>
+<pre><code>export PS_ARN_1=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query &#39;PermissionSets[]&#39; --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query &#39;PermissionSet.[Name,PermissionSetArn]&#39; --output text; done | awk &#39;$1==&#34;AdministratorAccess&#34; {print $2}&#39;)
+[ -n &#34;$PS_ARN_1&#34; ] || export PS_ARN_1=$(aws sso-admin create-permission-set --instance-arn $SSO_INSTANCE_ARN --name AdministratorAccess --session-duration PT8H --region us-east-1 --query PermissionSet.PermissionSetArn --output text)
+aws sso-admin attach-managed-policy-to-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $PS_ARN_1 --managed-policy-arn arn:aws:iam::aws:policy/AdministratorAccess --region us-east-1 || true
+export GROUP_ID_1=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier &#39;{&#34;UniqueAttribute&#34;:{&#34;AttributePath&#34;:&#34;displayName&#34;,&#34;AttributeValue&#34;:&#34;Acq-123456789012-AdministratorAccess&#34;}}&#39; --query GroupId --output text 2&gt;/dev/null || aws identitystore create-group --identity-store-id $IDENTITY_STORE_ID --display-name &#39;Acq-123456789012-AdministratorAccess&#39; --region us-east-1 --query GroupId --output text)
+aws sso-admin create-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_1 --principal-type GROUP --principal-id $GROUP_ID_1 --region us-east-1</code></pre><p><strong>Check:</strong> The first prints the group id (wait a minute and repeat if empty). The second lists the managed policies of the permission set.</p>
+<pre><code>aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_1 --region us-east-1 --query &#39;AccountAssignments[].PrincipalId&#39; --output text
+aws sso-admin list-managed-policies-in-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $PS_ARN_1 --region us-east-1 --query &#39;AttachedManagedPolicies[].Name&#39; --output text</code></pre><p><strong>Rollback:</strong> Removes the assignment (in the background), then the new group. The permission set stays: other accounts may use it.</p>
+<pre><code>aws sso-admin delete-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_1 --principal-type GROUP --principal-id $GROUP_ID_1 --region us-east-1
+sleep 60; aws identitystore delete-group --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_1 --region us-east-1</code></pre><h4 id="P09-04"><code>P09-04</code> Permission set AcmeAppRole and group Acq-123456789012-AcmeAppRole for account 123456789012</h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>identity-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 15 min. After P09-03.</p>
+<p>Replaces the role(s) AcmeAppRole. Inline policies are not copied: recreate them in the permission set. The assignment is created in the background; the check shows when it is done.</p>
+<pre><code>export PS_ARN_2=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query &#39;PermissionSets[]&#39; --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query &#39;PermissionSet.[Name,PermissionSetArn]&#39; --output text; done | awk &#39;$1==&#34;AcmeAppRole&#34; {print $2}&#39;)
+[ -n &#34;$PS_ARN_2&#34; ] || export PS_ARN_2=$(aws sso-admin create-permission-set --instance-arn $SSO_INSTANCE_ARN --name AcmeAppRole --session-duration PT8H --region us-east-1 --query PermissionSet.PermissionSetArn --output text)
+export GROUP_ID_2=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier &#39;{&#34;UniqueAttribute&#34;:{&#34;AttributePath&#34;:&#34;displayName&#34;,&#34;AttributeValue&#34;:&#34;Acq-123456789012-AcmeAppRole&#34;}}&#39; --query GroupId --output text 2&gt;/dev/null || aws identitystore create-group --identity-store-id $IDENTITY_STORE_ID --display-name &#39;Acq-123456789012-AcmeAppRole&#39; --region us-east-1 --query GroupId --output text)
+aws sso-admin create-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_2 --principal-type GROUP --principal-id $GROUP_ID_2 --region us-east-1</code></pre><p><strong>Check:</strong> The first prints the group id (wait a minute and repeat if empty). The second lists the managed policies of the permission set.</p>
+<pre><code>aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_2 --region us-east-1 --query &#39;AccountAssignments[].PrincipalId&#39; --output text
+aws sso-admin list-managed-policies-in-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $PS_ARN_2 --region us-east-1 --query &#39;AttachedManagedPolicies[].Name&#39; --output text</code></pre><p><strong>Rollback:</strong> Removes the assignment (in the background), then the new group. The permission set stays: other accounts may use it.</p>
+<pre><code>aws sso-admin delete-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_2 --principal-type GROUP --principal-id $GROUP_ID_2 --region us-east-1
+sleep 60; aws identitystore delete-group --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_2 --region us-east-1</code></pre><h4 id="P09-05"><code>P09-05</code> Add people to the new groups</h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>identity-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 60 min. After P09-04.</p>
+<p>A group with no member gives nobody access. Create the users in IAM Identity Center (or let your identity provider sync them with SCIM) from the list in P09-01, and add them to the groups. Sign in once as each kind of user and open the account.</p>
+<p><strong>Console:</strong> IAM Identity Center &gt; Groups &gt; select a group &gt; Add users to group (or the identity provider&#39;s provisioning)</p><p><strong>Check:</strong> Every group prints a number above 0. Then each person can sign in at the AWS access portal and open the account.</p>
+<pre><code>aws identitystore list-group-memberships --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_1 --region us-east-1 --query &#39;length(GroupMemberships)&#39; --output text
+aws identitystore list-group-memberships --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_2 --region us-east-1 --query &#39;length(GroupMemberships)&#39; --output text</code></pre><p><strong>Rollback:</strong> Remove the users from the groups. The IAM users stay until P10.</p>
+<h4 id="P09-06"><code>P09-06</code> Review the outside trust of role AcmePartnerAuditRole</h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>security-admin</strong> in acquired account (<code>123456789012</code>). About 15 min. After P09-05.</p>
+<p>Trusts 999988887777, which is outside the parent organization. Save the trust policy first, decide, then change it.</p>
+<pre><code>aws iam get-role --role-name AcmePartnerAuditRole --query Role.AssumeRolePolicyDocument --output json &gt; trust-AcmePartnerAuditRole.original.json
+cat trust-AcmePartnerAuditRole.original.json</code></pre><p><strong>Check:</strong> Shows an aws:PrincipalOrgID or sts:ExternalId condition, or the role is deleted. If you removed the trust, the principal is gone from the output of the first command. To change it: aws iam update-assume-role-policy --role-name NAME --policy-document file://new-trust.json.</p>
+<pre><code>aws iam get-role --role-name AcmePartnerAuditRole --query &#39;Role.AssumeRolePolicyDocument.Statement[].[Principal,Condition]&#39; --output json</code></pre><p><strong>Rollback:</strong> Restores the saved trust policy (only needed if you changed it).</p>
+<pre><code>aws iam update-assume-role-policy --role-name AcmePartnerAuditRole --policy-document file://trust-AcmePartnerAuditRole.original.json</code></pre></details>
+<details>
+<summary><strong>P10 Verify and clean up</strong> (8 steps)</summary>
+<p class="muted">Prove the result and remove what is no longer needed.</p>
+<h4 id="P10-01"><code>P10-01</code> Verify the account is active in the target OU</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 2 min. After P05-01.</p>
+<p>Proves the move and the membership.</p>
+<pre><code>aws organizations describe-account --account-id 123456789012 --query &#39;Account.[State,JoinedMethod]&#39; --output text
+aws organizations list-parents --child-id 123456789012 --query &#39;Parents[0].Id&#39; --output text</code></pre><p><strong>Check:</strong> Prints OK-placed.</p>
+<pre><code>test &#34;$(aws organizations describe-account --account-id 123456789012 --query Account.State --output text)&#34; = &#34;ACTIVE&#34; &amp;&amp; test &#34;$(aws organizations list-parents --child-id 123456789012 --query &#39;Parents[0].Id&#39; --output text)&#34; = &#34;$TARGET_OU_ID&#34; &amp;&amp; echo OK-placed</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P10-02"><code>P10-02</code> Verify with AcquireKit again</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>platform-team</strong> in operator workstation (<code>987654321098</code>). About 15 min. After P10-01.</p>
+<p>Read the organization and the account again, then run the landing-zone check once more. Run from the workstation where you ran AcquireKit before, in the folder that holds inventory.json. The organization read needs management-account credentials and the account read needs the operator role of the parent account.</p>
+<pre><code>acquirekit landing-zone collect-org --output-dir verify
+acquirekit landing-zone collect-account --target-account 123456789012 --role-arn arn:aws:iam::123456789012:role/AcquireKitReadOnlyRole --external-id-file $EXTERNAL_ID_FILE --inventory inventory.json --output-dir verify
+acquirekit landing-zone check --inventory inventory.json --org-snapshot verify/organization_snapshot.json --account-state verify/account_state.json --target-ou $TARGET_OU_ID --output-dir verify</code></pre><p><strong>Check:</strong> Prints 0 for CRITICAL and HIGH findings, or a number you can explain and accept.</p>
+<pre><code>grep -oE &#39;&#34;severity&#34;: *&#34;(CRITICAL|HIGH)&#34;&#39; verify/landing_zone_report.json | wc -l</code></pre><p><strong>Rollback:</strong> Read-only. Delete the verify folder.</p>
+<h4 id="P10-03"><code>P10-03</code> Verify the security administrator</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 3 min. After P10-01, P07-01, P07-02, P07-03, P07-04.</p>
+<p>GuardDuty in the home Region must report the delegated administrator.</p>
+<pre><code>aws guardduty get-administrator-account --detector-id $(aws guardduty list-detectors --region us-east-1 --query &#39;DetectorIds[0]&#39; --output text) --region us-east-1 --query &#39;Administrator.AccountId&#39; --output text</code></pre><p><strong>Check:</strong> Prints OK-admin.</p>
+<pre><code>test &#34;$(aws guardduty get-administrator-account --detector-id $(aws guardduty list-detectors --region us-east-1 --query &#39;DetectorIds[0]&#39; --output text) --region us-east-1 --query &#39;Administrator.AccountId&#39; --output text)&#34; = &#34;111111111111&#34; &amp;&amp; echo OK-admin</code></pre><p><strong>Rollback:</strong> Read-only. Nothing to undo.</p>
+<h4 id="P10-04"><code>P10-04</code> Save the settings of the duplicate CloudTrail trails</h4>
+<p><span class="sev sev-LOW">LOW</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 15 min. After P10-01.</p>
+<p>You need them to recreate a trail. Also confirm the central log archive receives this account&#39;s events first.</p>
+<pre><code>aws cloudtrail get-trail --name acquired-trail --region us-east-1 --output json --query &#39;Trail.{Name:Name,S3BucketName:S3BucketName,S3KeyPrefix:S3KeyPrefix,IncludeGlobalServiceEvents:IncludeGlobalServiceEvents,IsMultiRegionTrail:IsMultiRegionTrail,EnableLogFileValidation:LogFileValidationEnabled,KmsKeyId:KmsKeyId}&#39; &gt; trail-acquired-trail.json &amp;&amp; aws cloudtrail get-event-selectors --trail-name acquired-trail --region us-east-1 --output json --query &#39;{TrailName:TrailARN,EventSelectors:EventSelectors}&#39; &gt; trail-acquired-trail-selectors.json</code></pre><p><strong>Check:</strong> Prints one OK line per trail. Then check in the log archive account that events of this account arrive (S3 prefix of the organization trail).</p>
+<pre><code>test -s trail-acquired-trail.json &amp;&amp; echo OK-acquired-trail</code></pre><p><strong>Rollback:</strong> Delete the local files.</p>
+<h4 id="P10-05"><code>P10-05</code> Delete the duplicate account-level CloudTrail trails <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-LOW">LOW</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 10 min. After P10-04.</p>
+<p>Control Tower&#39;s organization trail now records the same events.</p>
+<p><strong>Why it is hard to undo:</strong> A deleted trail stops delivering to its bucket until you recreate it.</p><pre><code>aws cloudtrail delete-trail --name acquired-trail --region us-east-1</code></pre><p><strong>Check:</strong> Prints OK-deleted for every trail.</p>
+<pre><code>aws cloudtrail get-trail --name acquired-trail --region us-east-1 2&gt;&amp;1 | grep -q TrailNotFoundException &amp;&amp; echo OK-deleted || echo NOT-CONFIRMED</code></pre><p><strong>Rollback:</strong> Recreates each trail from the saved files. If the CLI rejects a null field, delete that line from the file first. Logs already delivered stay in the bucket. The bucket policy and tags are not saved: check them.</p>
+<pre><code>aws cloudtrail create-trail --cli-input-json file://trail-acquired-trail.json --region us-east-1
+aws cloudtrail put-event-selectors --cli-input-json file://trail-acquired-trail-selectors.json --region us-east-1
+aws cloudtrail start-logging --name acquired-trail --region us-east-1</code></pre><h4 id="P10-06"><code>P10-06</code> Delete the root access keys <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-HIGH">HIGH</span> Run as <strong>acquired-account-admin</strong> in acquired account (sign in as the root user) (<code>123456789012</code>). About 5 min. After P10-01.</p>
+<p>Delete the keys that P01 deactivated, after a week without anything breaking.</p>
+<p><strong>Why it is hard to undo:</strong> A deleted access key cannot be restored.</p><p><strong>Console:</strong> Sign in as the root user &gt; Security credentials &gt; Access keys &gt; Actions &gt; Delete</p><p><strong>Check:</strong> Prints OK-no-root-keys.</p>
+<pre><code>test &#34;$(aws iam get-account-summary --query SummaryMap.AccountAccessKeysPresent --output text)&#34; = &#34;0&#34; &amp;&amp; echo OK-no-root-keys</code></pre><p><strong>Rollback:</strong> A deleted key cannot be restored. Create a new key only if you must.</p>
+<h4 id="P10-07"><code>P10-07</code> Remove the AcquireKit read-only role</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 5 min. After P10-01, P10-02.</p>
+<p>The assessment is over. Remove the access you gave it. Do this after the verification above.</p>
+<pre><code>aws cloudformation delete-stack --stack-name AcquireKitReadOnlyRole --region us-east-1
+aws cloudformation wait stack-delete-complete --stack-name AcquireKitReadOnlyRole --region us-east-1</code></pre><p><strong>Check:</strong> Prints OK-removed. Use the Region where you created the stack if it was not us-east-1.</p>
+<pre><code>aws iam get-role --role-name AcquireKitReadOnlyRole 2&gt;&amp;1 | grep -q NoSuchEntity &amp;&amp; echo OK-removed || echo NOT-CONFIRMED</code></pre><p><strong>Rollback:</strong> Deploy the customer template (acquirekit/iam/acquired_role.yaml) again.</p>
+<h4 id="P10-08"><code>P10-08</code> Retire the old IAM users and human roles <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-MEDIUM">MEDIUM</span> Run as <strong>identity-admin</strong> in acquired account (<code>123456789012</code>). About 30 min. After P10-07, P09-05.</p>
+<p>After two weeks of working Identity Center sign-ins, delete what P09 replaced.</p>
+<p><strong>Why it is hard to undo:</strong> Deleted users lose passwords and access-key secrets for good.</p><p><strong>Console:</strong> IAM &gt; Users and IAM &gt; Roles in account 123456789012: delete the users listed in acquired-123456789012-iam-users.txt and the roles mapped in P09</p><p><strong>Check:</strong> Prints 0 (or only service users you decided to keep).</p>
+<pre><code>aws iam list-users --query &#39;length(Users)&#39; --output text</code></pre><p><strong>Rollback:</strong> Recreate users and roles from acquired-123456789012-iam-backup.json (step P00-03). Passwords and access-key secrets cannot be restored.</p>
+</details>
+<details>
+<summary><strong>P11 Rollback</strong> (22 steps)</summary>
+<p class="muted">Undo the changes in reverse order if the migration must stop.</p>
+<h4 id="P11-01"><code>P11-01</code> Undo P09-06: Review the outside trust of role AcmePartnerAuditRole</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>security-admin</strong> in acquired account (<code>123456789012</code>). About 15 min. After P10-08.</p>
+<p>Only if the migration must stop. Restores the saved trust policy (only needed if you changed it).</p>
+<pre><code>aws iam update-assume-role-policy --role-name AcmePartnerAuditRole --policy-document file://trust-AcmePartnerAuditRole.original.json</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws iam get-role --role-name AcmePartnerAuditRole --query Role.AssumeRolePolicyDocument --output json</code></pre><p><strong>Rollback:</strong> Run P09-06 again.</p>
+<pre><code>aws iam get-role --role-name AcmePartnerAuditRole --query Role.AssumeRolePolicyDocument --output json &gt; trust-AcmePartnerAuditRole.original.json
+cat trust-AcmePartnerAuditRole.original.json</code></pre><h4 id="P11-02"><code>P11-02</code> Undo P09-04: Permission set AcmeAppRole and group Acq-123456789012-AcmeAppRole for account 123456789012</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>identity-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 15 min. After P11-01.</p>
+<p>Only if the migration must stop. Removes the assignment (in the background), then the new group. The permission set stays: other accounts may use it.</p>
+<pre><code>aws sso-admin delete-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_2 --principal-type GROUP --principal-id $GROUP_ID_2 --region us-east-1
+sleep 60; aws identitystore delete-group --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_2 --region us-east-1</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_2 --region us-east-1 --query &#39;AccountAssignments[].PrincipalId&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P09-04 again.</p>
+<pre><code>export PS_ARN_2=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query &#39;PermissionSets[]&#39; --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query &#39;PermissionSet.[Name,PermissionSetArn]&#39; --output text; done | awk &#39;$1==&#34;AcmeAppRole&#34; {print $2}&#39;)
+[ -n &#34;$PS_ARN_2&#34; ] || export PS_ARN_2=$(aws sso-admin create-permission-set --instance-arn $SSO_INSTANCE_ARN --name AcmeAppRole --session-duration PT8H --region us-east-1 --query PermissionSet.PermissionSetArn --output text)
+export GROUP_ID_2=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier &#39;{&#34;UniqueAttribute&#34;:{&#34;AttributePath&#34;:&#34;displayName&#34;,&#34;AttributeValue&#34;:&#34;Acq-123456789012-AcmeAppRole&#34;}}&#39; --query GroupId --output text 2&gt;/dev/null || aws identitystore create-group --identity-store-id $IDENTITY_STORE_ID --display-name &#39;Acq-123456789012-AcmeAppRole&#39; --region us-east-1 --query GroupId --output text)
+aws sso-admin create-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_2 --principal-type GROUP --principal-id $GROUP_ID_2 --region us-east-1</code></pre><h4 id="P11-03"><code>P11-03</code> Undo P09-03: Permission set AdministratorAccess and group Acq-123456789012-AdministratorAccess for account 123456789012</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>identity-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 15 min. After P11-02.</p>
+<p>Only if the migration must stop. Removes the assignment (in the background), then the new group. The permission set stays: other accounts may use it.</p>
+<pre><code>aws sso-admin delete-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_1 --principal-type GROUP --principal-id $GROUP_ID_1 --region us-east-1
+sleep 60; aws identitystore delete-group --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_1 --region us-east-1</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_1 --region us-east-1 --query &#39;AccountAssignments[].PrincipalId&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P09-03 again.</p>
+<pre><code>export PS_ARN_1=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query &#39;PermissionSets[]&#39; --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query &#39;PermissionSet.[Name,PermissionSetArn]&#39; --output text; done | awk &#39;$1==&#34;AdministratorAccess&#34; {print $2}&#39;)
+[ -n &#34;$PS_ARN_1&#34; ] || export PS_ARN_1=$(aws sso-admin create-permission-set --instance-arn $SSO_INSTANCE_ARN --name AdministratorAccess --session-duration PT8H --region us-east-1 --query PermissionSet.PermissionSetArn --output text)
+aws sso-admin attach-managed-policy-to-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $PS_ARN_1 --managed-policy-arn arn:aws:iam::aws:policy/AdministratorAccess --region us-east-1 || true
+export GROUP_ID_1=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier &#39;{&#34;UniqueAttribute&#34;:{&#34;AttributePath&#34;:&#34;displayName&#34;,&#34;AttributeValue&#34;:&#34;Acq-123456789012-AdministratorAccess&#34;}}&#39; --query GroupId --output text 2&gt;/dev/null || aws identitystore create-group --identity-store-id $IDENTITY_STORE_ID --display-name &#39;Acq-123456789012-AdministratorAccess&#39; --region us-east-1 --query GroupId --output text)
+aws sso-admin create-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_1 --principal-type GROUP --principal-id $GROUP_ID_1 --region us-east-1</code></pre><h4 id="P11-04"><code>P11-04</code> Undo P08-14: Route the parent ranges through the transit gateway for vpc-acq-west2</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-west-2</code>. About 10 min. After P11-03.</p>
+<p>Only if the migration must stop. Removes the routes again.</p>
+<pre><code>for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query &#39;RouteTables[].RouteTableId&#39; --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 delete-route --route-table-id $rt --destination-cidr-block $dest --region us-west-2; done; done</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query &#34;length(RouteTables[].Routes[?TransitGatewayId==&#39;$TGW_ID_US_WEST_2&#39;][])&#34; --output text</code></pre><p><strong>Rollback:</strong> Run P08-14 again.</p>
+<pre><code>for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query &#39;RouteTables[].RouteTableId&#39; --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 create-route --route-table-id $rt --destination-cidr-block $dest --transit-gateway-id $TGW_ID_US_WEST_2 --region us-west-2; done; done</code></pre><h4 id="P11-05"><code>P11-05</code> Undo P08-12: Attach vpc-acq-west2 to the transit gateway</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-west-2</code>. About 10 min. After P11-04.</p>
+<p>Only if the migration must stop. Traffic over the attachment stops. Wait for the state deleted before you delete the subnets or the VPC.</p>
+<pre><code>aws ec2 delete-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_2 --region us-west-2
+for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in deleted) break;; esac; sleep 15; done; echo &#34;state: $s&#34;</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P08-12 again.</p>
+<pre><code>export TGW_ATTACHMENT_2=$(aws ec2 create-transit-gateway-vpc-attachment --transit-gateway-id $TGW_ID_US_WEST_2 --vpc-id vpc-acq-west2 --subnet-ids subnet-acq-west2a subnet-acq-west2b --region us-west-2 --query TransitGatewayVpcAttachment.TransitGatewayAttachmentId --output text)</code></pre><h4 id="P11-06"><code>P11-06</code> Undo P08-10: Share the transit gateway in us-west-2 with the account</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>network-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-west-2</code>. About 5 min. After P11-05.</p>
+<p>Only if the migration must stop. Run in the same network account. Delete the attachments first.</p>
+<pre><code>aws ram disassociate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_WEST_2 --principals 123456789012 --region us-west-2</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_WEST_2 --region us-west-2 --query &#39;length(resourceShareAssociations[?status==`ASSOCIATED`])&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P08-10 again.</p>
+<pre><code>aws ram associate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_WEST_2 --principals 123456789012 --region us-west-2</code></pre><h4 id="P11-07"><code>P11-07</code> Undo P08-09: Move the workloads from vpc-acq-east1 to the new VPC <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>application-owner</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 240 min. After P11-06.</p>
+<p>Only if the migration must stop. Move the workloads back to the subnets of vpc-acq-east1. Keep the old VPC until the owners sign off. The new VPC can only be deleted when its interface count is 0.</p>
+<p><strong>Why it is hard to undo:</strong> Going back does not restore the exact earlier state. Moving a database or stateful workload usually has a cut-over window that cannot be repeated cheaply.</p><p><strong>Console:</strong> Move the workloads back to the subnets of vpc-acq-east1. Keep the old VPC until the owners sign off. The new VPC can only be deleted when its interface count is 0.</p><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws ec2 describe-network-interfaces --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query &#39;length(NetworkInterfaces)&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P08-09 again.</p>
+<h4 id="P11-08"><code>P11-08</code> Undo P08-08: Route the parent ranges through the transit gateway for the new VPC</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 10 min. After P11-07.</p>
+<p>Only if the migration must stop. Removes the routes again.</p>
+<pre><code>for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query &#39;RouteTables[].RouteTableId&#39; --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 delete-route --route-table-id $rt --destination-cidr-block $dest --region us-east-1; done; done</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query &#34;length(RouteTables[].Routes[?TransitGatewayId==&#39;$TGW_ID_US_EAST_1&#39;][])&#34; --output text</code></pre><p><strong>Rollback:</strong> Run P08-08 again.</p>
+<pre><code>for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query &#39;RouteTables[].RouteTableId&#39; --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 create-route --route-table-id $rt --destination-cidr-block $dest --transit-gateway-id $TGW_ID_US_EAST_1 --region us-east-1; done; done</code></pre><h4 id="P11-09"><code>P11-09</code> Undo P08-06: Attach the new VPC to the transit gateway</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 10 min. After P11-08.</p>
+<p>Only if the migration must stop. Traffic over the attachment stops. Wait for the state deleted before you delete the subnets or the VPC.</p>
+<pre><code>aws ec2 delete-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_1 --region us-east-1
+for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text); case &#34;$s&#34; in deleted) break;; esac; sleep 15; done; echo &#34;state: $s&#34;</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query &#39;TransitGatewayVpcAttachments[0].State&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P08-06 again.</p>
+<pre><code>export TGW_ATTACHMENT_1=$(aws ec2 create-transit-gateway-vpc-attachment --transit-gateway-id $TGW_ID_US_EAST_1 --vpc-id $NEW_VPC_1 --subnet-ids $NEW_SUBNET_1_1 $NEW_SUBNET_1_2 --region us-east-1 --query TransitGatewayVpcAttachment.TransitGatewayAttachmentId --output text)</code></pre><h4 id="P11-10"><code>P11-10</code> Undo P08-04: Share the transit gateway in us-east-1 with the account</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>network-admin</strong> in parent-management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 5 min. After P11-09.</p>
+<p>Only if the migration must stop. Run in the same network account. Delete the attachments first.</p>
+<pre><code>aws ram disassociate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_EAST_1 --principals 123456789012 --region us-east-1</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_EAST_1 --region us-east-1 --query &#39;length(resourceShareAssociations[?status==`ASSOCIATED`])&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P08-04 again.</p>
+<pre><code>aws ram associate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_EAST_1 --principals 123456789012 --region us-east-1</code></pre><h4 id="P11-11"><code>P11-11</code> Undo P08-03: Build a replacement for vpc-acq-east1 on 10.2.0.0/16</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 30 min. After P11-10.</p>
+<p>Only if the migration must stop. Safe while nothing runs in the new VPC and the attachment is deleted. First remove everything you built by hand in the new VPC (internet gateway, NAT gateway, endpoints, custom security groups and route tables), or delete-vpc fails with DependencyViolation.</p>
+<pre><code>for s in $NEW_SUBNET_1_1 $NEW_SUBNET_1_2; do aws ec2 delete-subnet --subnet-id $s --region us-east-1; done
+aws ec2 delete-vpc --vpc-id $NEW_VPC_1 --region us-east-1</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws ec2 describe-vpcs --vpc-ids $NEW_VPC_1 --region us-east-1 2&gt;&amp;1 | grep -q InvalidVpcID.NotFound &amp;&amp; echo OK-deleted || echo NOT-CONFIRMED</code></pre><p><strong>Rollback:</strong> Run P08-03 again.</p>
+<pre><code>export NEW_VPC_1=$(aws ec2 create-vpc --cidr-block 10.2.0.0/16 --region us-east-1 --tag-specifications &#39;ResourceType=vpc,Tags=[{Key=Name,Value=readdressed-vpc-acq-east1}]&#39; --query Vpc.VpcId --output text)
+export NEW_SUBNET_1_1=$(aws ec2 create-subnet --vpc-id $NEW_VPC_1 --cidr-block 10.2.1.0/24 --availability-zone us-east-1a --region us-east-1 --query Subnet.SubnetId --output text)
+export NEW_SUBNET_1_2=$(aws ec2 create-subnet --vpc-id $NEW_VPC_1 --cidr-block 10.2.2.0/24 --availability-zone us-east-1b --region us-east-1 --query Subnet.SubnetId --output text)</code></pre><h4 id="P11-12"><code>P11-12</code> Undo P07-04: Enrol the account in Security Hub</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>security-admin</strong> in log-archive account (<code>111111111111</code>). About 15 min. After P11-11.</p>
+<p>Only if the migration must stop. Run in the same administrator account.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws securityhub disassociate-members --region $r --account-ids 123456789012; aws securityhub delete-members --region $r --account-ids 123456789012; done</code></pre><p><strong>Check:</strong> The check of P07-04 no longer passes: it fails or shows the old value.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws securityhub get-members --region $r --account-ids 123456789012 --query &#39;Members[0].MemberStatus&#39; --output text; done</code></pre><p><strong>Rollback:</strong> Run P07-04 again.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws securityhub create-members --region $r --account-details AccountId=123456789012,Email=$ACQUIRED_EMAIL; done</code></pre><h4 id="P11-13"><code>P11-13</code> Undo P07-03: Make log-archive account the Security Hub delegated administrator</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 10 min. After P11-12.</p>
+<p>Only if the migration must stop. Removes the delegation. Do this only if nothing else uses Security Hub members.</p>
+<pre><code>aws organizations deregister-delegated-administrator --account-id 111111111111 --service-principal securityhub.amazonaws.com</code></pre><p><strong>Check:</strong> The check of P07-03 no longer passes: it fails or shows the old value.</p>
+<pre><code>aws organizations list-delegated-administrators --service-principal securityhub.amazonaws.com --query &#39;DelegatedAdministrators[].Id&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P07-03 again.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws securityhub enable-organization-admin-account --admin-account-id 111111111111 --region $r; done</code></pre><h4 id="P11-14"><code>P11-14</code> Undo P07-02: Enrol the account in GuardDuty</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>security-admin</strong> in log-archive account (<code>111111111111</code>). About 15 min. After P11-13.</p>
+<p>Only if the migration must stop. Run in the same administrator account.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws guardduty disassociate-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query &#39;DetectorIds[0]&#39; --output text) --account-ids 123456789012; aws guardduty delete-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query &#39;DetectorIds[0]&#39; --output text) --account-ids 123456789012; done</code></pre><p><strong>Check:</strong> The check of P07-02 no longer passes: it fails or shows the old value.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws guardduty get-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query &#39;DetectorIds[0]&#39; --output text) --account-ids 123456789012 --query &#39;Members[0].RelationshipStatus&#39; --output text; done</code></pre><p><strong>Rollback:</strong> Run P07-02 again.</p>
+<pre><code>for r in eu-west-1 us-east-1; do aws guardduty create-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query &#39;DetectorIds[0]&#39; --output text) --account-details AccountId=123456789012,Email=$ACQUIRED_EMAIL; done</code></pre><h4 id="P11-15"><code>P11-15</code> Undo P06-01: Enroll the account in Control Tower <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>), Region <code>us-east-1</code>. About 60 min. After P11-14.</p>
+<p>Only if the migration must stop. First, in the management account: AWS Control Tower &gt; Organization &gt; select the account &gt; Actions &gt; Unmanage account when the console offers it. Otherwise terminate the account&#39;s provisioned product in AWS Service Catalog (Provisioned products, in the management account). Wait until it finishes. Then run the commands in the acquired account to remove the recorder Control Tower left behind (check the name first with describe-configuration-recorders), so that the old recorder can be restored. Baseline stacks and roles may remain: delete them by hand.</p>
+<p><strong>Why it is hard to undo:</strong> Going back does not restore the exact earlier state. Enrolment creates baseline stacks, roles and a Config recorder. Unmanaging does not remove them.</p><pre><code>aws configservice stop-configuration-recorder --configuration-recorder-name aws-controltower-BaselineConfigRecorder --region us-east-1
+aws configservice delete-delivery-channel --region us-east-1 --delivery-channel-name &#34;$(aws configservice describe-delivery-channels --region us-east-1 --query &#39;DeliveryChannels[0].name&#39; --output text)&#34;
+aws configservice delete-configuration-recorder --configuration-recorder-name aws-controltower-BaselineConfigRecorder --region us-east-1</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws configservice describe-configuration-recorders --region us-east-1 --query &#39;ConfigurationRecorders[].name&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P06-01 again.</p>
+<h4 id="P11-16"><code>P11-16</code> Undo P05-01: Move the account to Root/Acquisitions</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 5 min. After P11-15.</p>
+<p>Only if the migration must stop. Moves the account back to the root. SCPs of the root apply again.</p>
+<pre><code>aws organizations move-account --account-id 123456789012 --source-parent-id $TARGET_OU_ID --destination-parent-id r-ex01</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>test &#34;$(aws organizations list-parents --child-id 123456789012 --query &#39;Parents[0].Id&#39; --output text)&#34; = &#34;r-ex01&#34; &amp;&amp; echo OK-at-root</code></pre><p><strong>Rollback:</strong> Run P05-01 again.</p>
+<pre><code>aws organizations move-account --account-id 123456789012 --source-parent-id r-ex01 --destination-parent-id $TARGET_OU_ID</code></pre><h4 id="P11-17"><code>P11-17</code> Undo P04-01: Accept the invitation in the acquired account <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 5 min. After P11-16.</p>
+<p>Only if the migration must stop. Run by the management account (987654321098). It fails for an account that is enrolled in Control Tower (unmanage it first) and the account needs a payment method and a support plan of its own. To join again, run the invitation step of P03 first (it creates a new invitation), then this step.</p>
+<p><strong>Why it is hard to undo:</strong> Going back does not restore the exact earlier state. Joining changes billing and applies the organization&#39;s policies. Leaving again needs a payment method and a support plan on the account.</p><pre><code>aws organizations remove-account-from-organization --account-id 123456789012</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws organizations list-accounts --query &#34;Accounts[?Id==&#39;123456789012&#39;].Id&#34; --output text</code></pre><p><strong>Rollback:</strong> Run P04-01 again.</p>
+<pre><code>export HANDSHAKE_ID=$(aws organizations list-handshakes-for-account --query &#34;Handshakes[?State==&#39;OPEN&#39; &amp;&amp; Action==&#39;INVITE&#39;].Id | [0]&#34; --output text)
+aws organizations accept-handshake --handshake-id $HANDSHAKE_ID</code></pre><h4 id="P11-18"><code>P11-18</code> Undo P03-03: Attach the exception SCP to the target OU (only if you chose one in P01)</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 10 min. After P11-17.</p>
+<p>Only if the migration must stop. Detaches the exception again.</p>
+<pre><code>aws organizations detach-policy --policy-id $EXCEPTION_POLICY_ID --target-id $TARGET_OU_ID</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws organizations list-policies-for-target --target-id $TARGET_OU_ID --filter SERVICE_CONTROL_POLICY --query &#39;Policies[].Id&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P03-03 again.</p>
+<pre><code>aws organizations attach-policy --policy-id $EXCEPTION_POLICY_ID --target-id $TARGET_OU_ID</code></pre><h4 id="P11-19"><code>P11-19</code> Undo P03-02: Register Root/Acquisitions in Control Tower</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>), Region <code>us-east-1</code>. About 45 min. After P11-18.</p>
+<p>Only if the migration must stop. Console: AWS Control Tower &gt; Organization &gt; &#39;Root/Acquisitions&#39; &gt; Actions &gt; Deregister OU. Wait until it finishes before you delete the OU.</p>
+<p><strong>Console:</strong> Console: AWS Control Tower &gt; Organization &gt; &#39;Root/Acquisitions&#39; &gt; Actions &gt; Deregister OU. Wait until it finishes before you delete the OU.</p><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws controltower list-enabled-baselines --region us-east-1 --query &#34;length(enabledBaselines[?contains(targetIdentifier, &#39;$TARGET_OU_ID&#39;)])&#34; --output text</code></pre><p><strong>Rollback:</strong> Run P03-02 again.</p>
+<h4 id="P11-20"><code>P11-20</code> Undo P03-01: Create the OU Root/Acquisitions</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>management-account-admin</strong> in management account (<code>987654321098</code>). About 5 min. After P11-19.</p>
+<p>Only if the migration must stop. Works only while the OU is empty and not registered in Control Tower. Delete inner OUs first if you created several.</p>
+<pre><code>aws organizations delete-organizational-unit --organizational-unit-id $TARGET_OU_ID</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query &#34;length(OrganizationalUnits[?Name==&#39;Acquisitions&#39;])&#34; --output text</code></pre><p><strong>Rollback:</strong> Run P03-01 again.</p>
+<pre><code>export TARGET_OU_ID=$(aws organizations create-organizational-unit --parent-id r-ex01 --name Acquisitions --query OrganizationalUnit.Id --output text)</code></pre><h4 id="P11-21"><code>P11-21</code> Undo P01-07: Create the AWSControlTowerExecution role</h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 5 min. After P11-20.</p>
+<p>Only if the migration must stop. Do this only before enrolment, or after the account is unmanaged. Control Tower keeps using the role while the account is enrolled.</p>
+<pre><code>aws iam detach-role-policy --role-name AWSControlTowerExecution --policy-arn arn:aws:iam::aws:policy/AdministratorAccess
+aws iam delete-role --role-name AWSControlTowerExecution</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws iam get-role --role-name AWSControlTowerExecution 2&gt;&amp;1 | grep -q NoSuchEntity &amp;&amp; echo OK-removed || echo NOT-CONFIRMED</code></pre><p><strong>Rollback:</strong> Run P01-07 again.</p>
+<pre><code>aws iam create-role --role-name AWSControlTowerExecution --assume-role-policy-document &#39;{&#34;Version&#34;:&#34;2012-10-17&#34;,&#34;Statement&#34;:[{&#34;Effect&#34;:&#34;Allow&#34;,&#34;Principal&#34;:{&#34;AWS&#34;:&#34;arn:aws:iam::987654321098:root&#34;},&#34;Action&#34;:&#34;sts:AssumeRole&#34;}]}&#39;
+aws iam attach-role-policy --role-name AWSControlTowerExecution --policy-arn arn:aws:iam::aws:policy/AdministratorAccess</code></pre><h4 id="P11-22"><code>P11-22</code> Undo P01-05: Delete the existing AWS Config recorders and delivery channels <span class="sev sev-HIGH">HARD TO UNDO</span></h4>
+<p><span class="sev sev-INFO">INFO</span> Run as <strong>acquired-account-admin</strong> in acquired account (<code>123456789012</code>). About 15 min. After P11-21.</p>
+<p>Only if the migration must stop. Recreates the recorder and delivery channel from the saved files. Config history already delivered to S3 is not touched. After Control Tower enrolment, first remove the Control Tower recorder (see the rollback of P06-01), or Config allows only one recorder.</p>
+<p><strong>Why it is hard to undo:</strong> Going back does not restore the exact earlier state. Deleting a recorder stops configuration history; the saved files recreate it but the gap stays.</p><pre><code>aws configservice put-configuration-recorder --cli-input-json file://config-recorder-us-east-1.json --region us-east-1
+aws configservice put-delivery-channel --cli-input-json file://config-channel-us-east-1.json --region us-east-1
+aws configservice start-configuration-recorder --configuration-recorder-name default --region us-east-1</code></pre><p><strong>Check:</strong> The check shows the earlier state.</p>
+<pre><code>aws configservice describe-configuration-recorders --region us-east-1 --query &#39;ConfigurationRecorders[].name&#39; --output text</code></pre><p><strong>Rollback:</strong> Run P01-05 again.</p>
+<pre><code>aws configservice stop-configuration-recorder --configuration-recorder-name default --region us-east-1
+aws configservice delete-delivery-channel --region us-east-1 --delivery-channel-name &#34;$(aws configservice describe-delivery-channels --region us-east-1 --query &#39;DeliveryChannels[0].name&#39; --output text)&#34;
+aws configservice delete-configuration-recorder --configuration-recorder-name default --region us-east-1</code></pre></details>
 </section>
 
 <section aria-labelledby="plan">

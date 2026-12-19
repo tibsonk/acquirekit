@@ -40,10 +40,15 @@ _MODULES: dict[str, tuple[str, str, str]] = {
         "main",
         "Landing-zone readiness: collect-org, collect-account, check",
     ),
+    "runbook": (
+        "acquirekit.agent.tools.runbook.cli",
+        "main",
+        "Management-account mapping and migration runbook (offline)",
+    ),
 }
 
 # Entry points that take an explicit argv; the others read sys.argv.
-_TAKES_ARGV = frozenset({"discover", "conflicts", "landing-zone"})
+_TAKES_ARGV = frozenset({"discover", "conflicts", "landing-zone", "runbook"})
 
 
 # Bedrock call limits set inside the modules (merge_plan.py, security/).
@@ -275,6 +280,15 @@ def run_pipeline(argv: Sequence[str], show_cost: bool = True) -> int:
             )
         )  # fmt: skip
         plan_extra = ["--landing-zone", str(out / "landing_zone_report.json")]
+        steps.append(
+            (
+                "runbook",
+                ["--inventory", str(inventory), "--org-snapshot", args.org_snapshot,
+                 "--account-state", args.account_state,
+                 "--landing-zone", str(out / "landing_zone_report.json"),
+                 "--parent-inventory", args.parent_inventory, "--output-dir", out_s],
+            )
+        )  # fmt: skip
     steps.append(
         (
             "plan",

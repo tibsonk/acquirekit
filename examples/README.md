@@ -10,6 +10,8 @@ Start with these files:
 - `scorecard.md`: security posture gaps against the baseline
 - `inventory.md`: what the scan found
 - `tracker_status.md`: remediation progress
+- `account_mapping.md`: what the parent organization does to the account (target OU, SCPs, controls, shared jobs, address ranges, Identity Center)
+- `runbook.md`: the ordered migration runbook (commands, checks, rollbacks). `runbook.sh` only prints it
 
 The data is fictional. Account IDs are placeholders. The merge plan is a canned
 stand-in for the Claude-generated plan, not real model output.
