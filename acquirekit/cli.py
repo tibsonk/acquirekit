@@ -41,7 +41,7 @@ _MODULES: dict[str, tuple[str, str, str]] = {
 _TAKES_ARGV = frozenset({"discover", "conflicts"})
 
 
-# Bedrock call limits set inside the modules (merge_plan.py, security.py).
+# Bedrock call limits set inside the modules (merge_plan.py, security/).
 _PLAN_MAX_OUTPUT_TOKENS = 8192
 _ASSESS_MAX_OUTPUT_TOKENS = 4096
 # shortcut: list prices for Claude Sonnet on Bedrock (USD per 1M tokens), hard-coded;

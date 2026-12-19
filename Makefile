@@ -1,4 +1,4 @@
-.PHONY: help install test test-unit lint check check-iac report check-diagrams diagrams docs docs-serve bandit audit demo format clean discovery security conflicts merge-plan tracker deploy
+.PHONY: check-docs help install test test-unit lint check check-iac report check-diagrams diagrams docs docs-serve bandit audit demo format clean discovery security conflicts merge-plan tracker deploy
 
 PYTHON ?= python3
 
@@ -11,6 +11,7 @@ help:
 	@echo "  check       Lint, type-check and test (what CI runs)"
 	@echo "  diagrams    Render docs/architecture/sources/*.py to docs/images/ (needs Graphviz; pip install -e .[docs])"
 	@echo "  demo        Offline demo on sample data; reports go to ./demo-output/"
+	@echo "  check-docs  Check the paths named in the docs, then build the site (strict)"
 	@echo "  docs        Build the docs site into ./site (mkdocs, strict)"
 	@echo "  docs-serve  Serve the docs site on http://127.0.0.1:8000"
 	@echo "  bandit      Run bandit on acquirekit (fails on medium and high)"
@@ -48,6 +49,10 @@ check-diagrams:
 
 diagrams:
 	$(PYTHON) docs/architecture/sources/render_all.py
+
+check-docs:
+	$(PYTHON) scripts/check_doc_paths.py
+	$(MAKE) docs
 
 docs:
 	NO_MKDOCS_2_WARNING=1 mkdocs build --strict

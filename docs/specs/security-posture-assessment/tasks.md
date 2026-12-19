@@ -16,7 +16,7 @@ and tests.
 
 All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech.md`.
 
-- Module: `acquirekit/agent/tools/security.py`
+- Module: `acquirekit/agent/tools/security/`
 - Schema: `acquirekit/outputs/schemas/scorecard_schema.py`
 - Baseline: `acquirekit/baselines/security_baseline.json`
 - Template: `acquirekit/outputs/templates/scorecard_template.md`
@@ -56,7 +56,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 3. Define the `SecurityBaseline` model and create the baseline JSON
-  - [x] 3.1 Implement the `SecurityBaseline` Pydantic model in `acquirekit/agent/tools/security.py`
+  - [x] 3.1 Implement the `SecurityBaseline` Pydantic model in `acquirekit/agent/tools/security/`
     - Implement `BaselineRule` with `check_type`, `description`, `severity`, `required_state`, `sensitive_ports` fields (all `extra="forbid"`)
     - Implement `DimensionBaseline` with `rules` list and `required_tags` list (for Tagging dimension)
     - Implement `SecurityBaseline` with `schema_version` and `dimensions: dict[str, DimensionBaseline]`
@@ -67,7 +67,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9_
 
 - [x] 4. Implement helpers and shared utilities
-  - [x] 4.1 Implement `generate_gap_id` function and severity ranking in `acquirekit/agent/tools/security.py`
+  - [x] 4.1 Implement `generate_gap_id` function and severity ranking in `acquirekit/agent/tools/security/`
     - `generate_gap_id(dimension, resource_id, check_type)` produces SHA-256 hex digest (first 16 chars) of `"dimension|resource_id|check_type"`
     - Add `_SEVERITY_RANK` dict mapping `Severity` → int (CRITICAL=0, HIGH=1, MEDIUM=2, LOW=3, INFO=4)
     - Add `deduplicate_gaps(gaps: list[SecurityGap]) -> list[SecurityGap]` — group by gap_id, retain highest severity, return in deterministic order
@@ -94,24 +94,24 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 6. Implement the RuleEngine (8 dimensions)
-  - [x] 6.1 Implement `RuleEngine` class skeleton and IAM dimension in `acquirekit/agent/tools/security.py`
+  - [x] 6.1 Implement `RuleEngine` class skeleton and IAM dimension in `acquirekit/agent/tools/security/`
     - Implement `RuleEngine.__init__` and `evaluate()` with per-dimension and per-resource fault isolation (try/except pattern)
     - Implement `_evaluate_iam`: detect wildcard actions (CRITICAL), wildcard resources (HIGH), missing MFA (HIGH), stale credentials >90 days (MEDIUM)
     - Produce `SecurityGap` entries with all required fields populated, using `generate_gap_id` for deterministic IDs
     - _Requirements: 2.2, 3.1, 3.2, 3.3, 3.4, 3.5, 9.1_
 
-  - [x] 6.2 Implement Encryption and Network dimensions in `acquirekit/agent/tools/security.py`
+  - [x] 6.2 Implement Encryption and Network dimensions in `acquirekit/agent/tools/security/`
     - `_evaluate_encryption`: detect unencrypted EBS (HIGH), S3 without encryption (MEDIUM), RDS without storage encryption (HIGH)
     - `_evaluate_network`: detect 0.0.0.0/0 ingress on sensitive ports [22, 3389, 3306, 5432, 1433, 27017, 6379] (CRITICAL), other ports (HIGH)
     - _Requirements: 2.3, 2.4_
 
-  - [x] 6.3 Implement Logging, Tagging, and DataProtection dimensions in `acquirekit/agent/tools/security.py`
+  - [x] 6.3 Implement Logging, Tagging, and DataProtection dimensions in `acquirekit/agent/tools/security/`
     - `_evaluate_logging`: detect missing CloudTrail (CRITICAL), missing VPC Flow Logs (HIGH)
     - `_evaluate_tagging`: check required_tags from baseline against each resource's tags dict (severity from baseline)
     - `_evaluate_data_protection`: detect S3 public access (CRITICAL), S3 wildcard principal policies (HIGH)
     - _Requirements: 2.5, 2.6, 2.7_
 
-  - [x] 6.4 Implement IncidentResponse and Compliance dimensions in `acquirekit/agent/tools/security.py`
+  - [x] 6.4 Implement IncidentResponse and Compliance dimensions in `acquirekit/agent/tools/security/`
     - `_evaluate_incident_response`: detect missing GuardDuty (HIGH), missing Security Hub (HIGH)
     - `_evaluate_compliance`: detect missing AWS Config recording (HIGH), missing Trusted Advisor (MEDIUM)
     - Ensure deterministic ordering: sort gaps by (dimension, severity_rank, gap_id) before returning
@@ -155,7 +155,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 8. Implement the ClaudeAnalyzer
-  - [x] 8.1 Implement `ClaudeAnalyzer` class in `acquirekit/agent/tools/security.py`
+  - [x] 8.1 Implement `ClaudeAnalyzer` class in `acquirekit/agent/tools/security/`
     - Implement `__init__` with optional SessionManager injection for testability
     - Implement `analyze(inventory, baseline)` → (gaps, warnings) with graceful degradation on Bedrock failure
     - Implement `_build_prompt(inventory, baseline)` with system prompt enforcing read-only semantics (Req 10.3)
@@ -178,7 +178,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - _Requirements: 4.4, 4.5, 4.2_
 
 - [x] 9. Implement the LiveFindingsCollector
-  - [x] 9.1 Implement `LiveFindingsCollector` class in `acquirekit/agent/tools/security.py`
+  - [x] 9.1 Implement `LiveFindingsCollector` class in `acquirekit/agent/tools/security/`
     - Implement `__init__` with SessionManager injection
     - Implement `collect()` → (gaps, warnings) with per-service fault isolation
     - Implement `_collect_security_hub()` — call securityhub:GetFindings with ACTIVE filter, map to SecurityGap entries
@@ -204,7 +204,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 11. Implement the SecurityAssessor orchestrator
-  - [x] 11.1 Implement `SecurityAssessor` class in `acquirekit/agent/tools/security.py`
+  - [x] 11.1 Implement `SecurityAssessor` class in `acquirekit/agent/tools/security/`
     - `__init__` with dependency injection for RuleEngine, ClaudeAnalyzer, LiveFindingsCollector, ScorecardRenderer (defaults construct production instances)
     - `assess(inventory_path, baseline_path, output_dir, live, profile)` — full pipeline: load/validate inputs → RuleEngine → ClaudeAnalyzer → LiveFindingsCollector (if live) → deduplicate → build SecurityScorecard → render JSON + Markdown
     - Input loading: deserialize and validate EnvironmentInventory (Req 1.1, 1.5) and SecurityBaseline (Req 1.2, 1.4)
@@ -229,7 +229,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
     - Warnings section when present; clean "no gaps — security posture meets baseline" body when empty
     - _Requirements: 7.2, 7.3_
 
-  - [x] 12.2 Implement `ScorecardRenderer` class in `acquirekit/agent/tools/security.py`
+  - [x] 12.2 Implement `ScorecardRenderer` class in `acquirekit/agent/tools/security/`
     - `write_json(scorecard, output_dir)` uses `model_dump(mode="json")` with `json.dump(indent=2)` for human-readable JSON; ensures enums as bare strings, timestamps as ISO 8601
     - `write_markdown(scorecard, output_dir)` renders the Jinja2 template with `model_dump(mode="json")` for template data
     - Output write failures → `OutputWriteError` (path + OS message)
@@ -252,7 +252,7 @@ All implementation is in Python 3.11+ with Pydantic v2, per the design and `tech
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 14. Implement the CLI entry point
-  - [x] 14.1 Add a `__main__` entry point to `acquirekit/agent/tools/security.py`
+  - [x] 14.1 Add a `__main__` entry point to `acquirekit/agent/tools/security/`
     - Parse arguments: `--inventory` (required), `--baseline` (required), `--output-dir` (default `./outputs/`), `--live` (flag), `--profile` (optional)
     - Construct SecurityAssessor, call `assess()`, handle exit codes (0/2/3)
     - No AWS session for offline mode; SessionManager only when `--live` is set

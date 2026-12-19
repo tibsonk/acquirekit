@@ -118,7 +118,7 @@ sequenceDiagram
 
 **Purpose**: A simple, statically-defined tuple of collector classes that the scanner iterates when `scan_profile == "full"`. No dynamic plugin loading — just append a new class to the tuple.
 
-**Interface** (module-level constants in `acquirekit/agent/tools/discovery.py`):
+**Interface** (module-level constants in `acquirekit/agent/tools/discovery/`):
 
 ```python
 # Existing core collectors (unchanged)

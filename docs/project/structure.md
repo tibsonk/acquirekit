@@ -24,10 +24,23 @@ acquirekit/
 │   ├── tool_schemas.py           # Source of the tool schemas
 │   ├── lambda_utils.py           # Adapter for the Gateway Lambda event and the S3 hand-over
 │   ├── runtime/                  # Agent app for AgentCore Runtime (Strands), Dockerfile, local mode
-│   ├── tools/                    # One file per module, each is a Lambda tool behind the Gateway
-│   │   ├── discovery.py          # Module 1
-│   │   ├── security.py           # Module 2
-│   │   ├── conflicts.py          # Module 3
+│   ├── tools/                    # One entry per module, each is a Lambda tool behind the Gateway
+│   │   ├── discovery/            # Module 1 (package)
+│   │   │   ├── models.py         #   DiscoveryRequest, DiscoveryResult
+│   │   │   ├── base.py           #   collector protocols and shared helpers
+│   │   │   ├── collectors/       #   one file per AWS service, plus registry.py
+│   │   │   ├── scanner.py        #   DiscoveryScanner
+│   │   │   ├── handler.py        #   Lambda entry point
+│   │   │   └── cli.py            #   python -m acquirekit.agent.tools.discovery
+│   │   ├── security/             # Module 2 (package)
+│   │   │   ├── baseline.py, gaps.py
+│   │   │   ├── rules/            #   RuleEngine, one file per security dimension
+│   │   │   ├── claude_analyzer.py, live_findings.py, renderer.py, assessor.py
+│   │   │   └── cli.py, handler.py
+│   │   ├── conflicts/            # Module 3 (package)
+│   │   │   ├── common.py, baseline.py, detector.py
+│   │   │   ├── analyzers/        #   cidr, naming, iam, security_groups, quotas
+│   │   │   └── cli.py, handler.py
 │   │   ├── merge_plan.py         # Module 4
 │   │   └── tracker.py            # Module 5
 │   ├── prompts/                  # Claude prompt templates
@@ -127,16 +140,16 @@ Build in this exact order to keep dependencies clean:
 1. `acquirekit/outputs/schemas/inventory_schema.py` — define the contract first
 2. `acquirekit/outputs/schemas/conflict_schema.py`
 3. `acquirekit/agent/session.py` — STS session manager
-4. `acquirekit/agent/tools/discovery.py` — Module 1
+4. `acquirekit/agent/tools/discovery/` — Module 1
 5. `tests/unit/test_discovery.py` with moto fixtures
-6. `acquirekit/agent/tools/conflicts.py` — Module 3
+6. `acquirekit/agent/tools/conflicts/` — Module 3
 7. `tests/unit/test_conflicts.py`
 8. `acquirekit/iam/acquired_role.json` + customer CloudFormation template
 9. `deploy/cdk/stacks/iam_stack.py` and `agent_stack.py`
 10. End-to-end integration test against sandbox account
 
 ## Where Things Go (Decision Guide)
-- **New AWS API call** → goes in the corresponding tool file under `acquirekit/agent/tools/`
+- **New AWS API call** → goes in the matching collector file under `acquirekit/agent/tools/discovery/collectors/` (Module 1) or the module file under `acquirekit/agent/tools/`
 - **New data type crossing modules** → new Pydantic model in `acquirekit/outputs/schemas/`
 - **New Markdown report** → Jinja2 template in `acquirekit/outputs/templates/`
 - **New IAM permission** → update both `acquirekit/iam/` JSON and the customer CloudFormation

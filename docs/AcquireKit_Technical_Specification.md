@@ -66,9 +66,9 @@ acquirekit/
 │   │   ├── gateway_tools.json   # AgentCore Gateway tool schemas (generated)
 │   │   ├── runtime/             # Agent app (Strands), Dockerfile, local mode
 │   │   ├── tools/
-│   │   │   ├── discovery.py     # Module 1 tool implementation
-│   │   │   ├── security.py      # Module 2 tool implementation
-│   │   │   ├── conflicts.py     # Module 3 tool implementation
+│   │   │   ├── discovery/       # Module 1 tool implementation (package)
+│   │   │   ├── security/        # Module 2 tool implementation (package)
+│   │   │   ├── conflicts/       # Module 3 tool implementation (package)
 │   │   │   ├── merge_plan.py    # Module 4 tool implementation
 │   │   │   └── tracker.py       # Module 5 tool implementation
 │   │   └── prompts/
@@ -518,7 +518,7 @@ Module 2 and 4 come in Phase 2.
 Module 5 comes in Phase 3.
 
 ## File Organization
-- acquirekit/agent/tools/ — one file per module
+- acquirekit/agent/tools/ — one entry per module (modules 1 to 3 are packages)
 - acquirekit/agent/prompts/ — prompt templates for Claude
 - acquirekit/iam/ — CloudFormation templates for IAM roles
 - acquirekit/baselines/ — default security/network baselines

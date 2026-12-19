@@ -8,7 +8,7 @@ The module is dual-invocable: it runs as an AgentCore Gateway Lambda target (`la
 
 The module is defensive by construction. Per-resource failures (permission denials, throttling, regional unavailability, malformed responses) are captured as `PartialDataWarning` entries and the scan continues. The only fatal errors are an inability to assume the cross-account role, an inability to enumerate enabled regions, and an inability to write the output files.
 
-This document defines the requirements that the implementation in `acquirekit/agent/tools/discovery.py`, `acquirekit/agent/session.py`, and `acquirekit/outputs/` must satisfy. The audience is the engineers building and reviewing the module and the operator / PM stakeholders validating scope. The acceptance criteria below back the nine correctness properties enumerated in `design.md`; the cross-reference table at the end of this document maps each design property to the requirements that establish it.
+This document defines the requirements that the implementation in `acquirekit/agent/tools/discovery/`, `acquirekit/agent/session.py`, and `acquirekit/outputs/` must satisfy. The audience is the engineers building and reviewing the module and the operator / PM stakeholders validating scope. The acceptance criteria below back the nine correctness properties enumerated in `design.md`; the cross-reference table at the end of this document maps each design property to the requirements that establish it.
 
 ## Glossary
 
@@ -18,7 +18,7 @@ This document defines the requirements that the implementation in `acquirekit/ag
 - **ExternalId**: The shared secret string passed in `sts:AssumeRole` to satisfy the trust policy of `AcquireKitReadOnlyRole`. It is the confused-deputy mitigation specified by the trust policy.
 - **DiscoveryRequest**: The Pydantic-validated input to a scan. Fields: `target_account_id`, `role_arn`, `external_id`, `regions` (optional), `output_dir`, `include_cost_data`, `cost_lookback_months`.
 - **DiscoveryResult**: The Pydantic-validated output of a scan. Wraps the `EnvironmentInventory` together with the JSON path, Markdown path, duration, and a human-readable warning summary.
-- **DiscoveryScanner**: The orchestrator class. Drives the `SessionManager`, enumerates regions, fans out per-region and global collectors, aggregates results, and hands off to the `Renderer`. Defined in `acquirekit/agent/tools/discovery.py`.
+- **DiscoveryScanner**: The orchestrator class. Drives the `SessionManager`, enumerates regions, fans out per-region and global collectors, aggregates results, and hands off to the `Renderer`. Defined in `acquirekit/agent/tools/discovery/`.
 - **SessionManager**: The single component that owns `sts:AssumeRole`, ExternalId handling, session expiry, and `boto3.client` factory. Defined in `acquirekit/agent/session.py`.
 - **RegionalCollector**: A protocol-typed collector class scoped to one AWS service in one region. Returns `(list[ResourceEntry], list[PartialDataWarning])`.
 - **GlobalCollector**: A protocol-typed collector class scoped to one AWS service with global scope (IAM, S3 bucket listing, Cost Explorer, Cross-Account References).
@@ -157,7 +157,7 @@ This document defines the requirements that the implementation in `acquirekit/ag
 
 #### Acceptance Criteria
 
-1. THE Module SHALL expose a Lambda entry point named `lambda_handler` in `acquirekit/agent/tools/discovery.py` that the AgentCore Gateway target `discovery` invokes as the tool `run_discovery`.
+1. THE Module SHALL expose a Lambda entry point named `lambda_handler` in `acquirekit/agent/tools/discovery/` that the AgentCore Gateway target `discovery` invokes as the tool `run_discovery`.
 2. WHEN `lambda_handler` is invoked, THE handler SHALL parse the flat event (the tool arguments) into a `DiscoveryRequest` containing `target_account_id`, `role_arn`, an `external_id` read from Secrets Manager by `account_alias`, optional `regions`, and `output_dir` defaulting to `/tmp/outputs`.
 3. THE Module SHALL expose a CLI entry point invokable as `python -m acquirekit.agent.tools.discovery` accepting the arguments `--target-account`, `--role-arn`, `--external-id`, optional `--regions`, `--output-dir` defaulting to `./outputs`, and `--no-cost`.
 4. THE Lambda handler and the CLI entry point SHALL both build a `DiscoveryRequest`, instantiate a `DiscoveryScanner`, and call `DiscoveryScanner.run` with that request.

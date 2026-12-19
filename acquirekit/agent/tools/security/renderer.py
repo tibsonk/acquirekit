@@ -52,7 +52,7 @@ class ScorecardRenderer:
                 ``tools/ → agent/ → acquirekit/ → outputs/templates/``).
         """
         if template_dir is None:
-            # Resolve: acquirekit/agent/tools/security.py → acquirekit/outputs/templates/
+            # Resolve: acquirekit/agent/tools/security/renderer.py → acquirekit/outputs/templates/
             template_dir = Path(__file__).resolve().parents[3] / "outputs" / "templates"
         self._template_dir = template_dir
 

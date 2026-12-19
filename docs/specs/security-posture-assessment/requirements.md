@@ -6,7 +6,7 @@ Module 2 (Security Posture Assessment) evaluates the security posture of an acqu
 
 ## Glossary
 
-- **SecurityAssessor**: The top-level orchestrator component in `acquirekit/agent/tools/security.py` that coordinates baseline comparison, live finding retrieval, the local rule engine, and the Claude analyzer to produce the `SecurityScorecard`.
+- **SecurityAssessor**: The top-level orchestrator component in `acquirekit/agent/tools/security/` that coordinates baseline comparison, live finding retrieval, the local rule engine, and the Claude analyzer to produce the `SecurityScorecard`.
 - **RuleEngine**: The deterministic local evaluation component that applies predefined security rules against `EnvironmentInventory` resources and produces `SecurityGap` entries for simple, mechanical checks.
 - **ClaudeAnalyzer**: The component that invokes Claude Sonnet on Bedrock (`anthropic.claude-sonnet-4-20250514`) for complex findings requiring reasoning (trust policy contradictions, complex IAM chains, cross-service risk correlations).
 - **SecurityScorecard**: The top-level Pydantic v2 output model of Module 2, containing metadata, the list of `SecurityGap` entries, and summary aggregates.

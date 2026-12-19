@@ -19,7 +19,7 @@ graph TD
         BL[(SecurityBaseline JSON<br/>acquirekit/baselines/security_baseline.json)]
     end
 
-    subgraph Module2["Module 2: acquirekit/agent/tools/security.py"]
+    subgraph Module2["Module 2: acquirekit/agent/tools/security/"]
         operator[SecurityAssessor<br/>orchestrator]
         RE[RuleEngine<br/>8 dimensions, deterministic]
         CA[ClaudeAnalyzer<br/>complex findings via Bedrock]
@@ -178,7 +178,7 @@ sequenceDiagram
 
 ## Components and Interfaces
 
-### Component 1: `SecurityAssessor` (orchestrator, `acquirekit/agent/tools/security.py`)
+### Component 1: `SecurityAssessor` (orchestrator, `acquirekit/agent/tools/security/`)
 
 ```python
 from pathlib import Path
@@ -232,7 +232,7 @@ class SecurityAssessor:
 - Invoke `ScorecardRenderer` for JSON + Markdown output (Req 7.1, 7.2)
 - Exit code management (Req 8.5)
 
-### Component 2: `RuleEngine` (`acquirekit/agent/tools/security.py`)
+### Component 2: `RuleEngine` (`acquirekit/agent/tools/security/`)
 
 ```python
 from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
@@ -311,7 +311,7 @@ class RuleEngine:
    - Sort gaps by `(dimension, severity_rank, gap_id)` before returning.
    - `severity_rank`: CRITICAL=0, HIGH=1, MEDIUM=2, LOW=3, INFO=4.
 
-### Component 3: `ClaudeAnalyzer` (`acquirekit/agent/tools/security.py`)
+### Component 3: `ClaudeAnalyzer` (`acquirekit/agent/tools/security/`)
 
 ```python
 from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
@@ -395,7 +395,7 @@ Respond with a JSON array of findings. Each finding must include:
 - Security groups with complex rule sets
 - Estimated token budget: ~4000 tokens input, leaving room for analysis output
 
-### Component 4: `LiveFindingsCollector` (`acquirekit/agent/tools/security.py`)
+### Component 4: `LiveFindingsCollector` (`acquirekit/agent/tools/security/`)
 
 ```python
 from acquirekit.agent.session import SessionManager
@@ -499,7 +499,7 @@ def generate_gap_id(dimension: str, resource_id: str, check_type: str) -> str:
     return hashlib.sha256(content.encode()).hexdigest()[:16]
 ```
 
-### Component 6: `ScorecardRenderer` (`acquirekit/agent/tools/security.py`)
+### Component 6: `ScorecardRenderer` (`acquirekit/agent/tools/security/`)
 
 ```python
 from pathlib import Path

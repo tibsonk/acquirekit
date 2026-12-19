@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `scripts/check_doc_paths.py` (and `make check-docs`, plus a unit test) fails when a doc names a repository path that does not exist
 - Amazon Bedrock AgentCore: new `AcquireKitAgentCore` stack with an IAM-auth Gateway (five Lambda targets, tool schemas in `acquirekit/agent/gateway_tools.json`) and an arm64 container Runtime with its own least-privilege role (no `sts:AssumeRole`). Optional JWT on the Runtime through the CDK context values `runtime_jwt_discovery_url` and `runtime_jwt_allowed_clients`
 - Agent app in `acquirekit/agent/runtime/` (Strands Agents SDK, Claude through the inference profile, optional Guardrail, Gateway over SigV4), Dockerfile with a pinned base digest and pinned requirements, new `agent` extra
 - `acquirekit agent invoke --prompt ...` (calls the deployed Runtime) and `acquirekit agent local` (offline run on the sample data)
@@ -29,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Modules 1 to 3 are now packages with the same public names: `acquirekit.agent.tools.discovery` (one collector file per AWS service in `collectors/`), `acquirekit.agent.tools.security` (one rule file per dimension in `rules/`) and `acquirekit.agent.tools.conflicts` (one analyzer file per conflict family in `analyzers/`). `python -m acquirekit.agent.tools.<module>`, the console scripts and the Lambda handler strings are unchanged. Private helpers moved: import them from their new module (for example `acquirekit.agent.tools.discovery.base._collect_paginated`)
+- The Lambda code asset contains only the `acquirekit` package (it held the whole repository before), and a root `.dockerignore` limits the Runtime image build context to the files the Dockerfile copies. A CDK test checks both
 - **Breaking:** the import package `src` is now `acquirekit`. Migration: replace `from src.` and `import src.` with `from acquirekit.` and `import acquirekit.`, `python -m src.cli` with `python -m acquirekit.cli` (or the `acquirekit` command), and `src/...` file paths with `acquirekit/...` (for example `src/baselines/` is now `acquirekit/baselines/`, so set `ACQUIREKIT_BASELINE_PATH=./acquirekit/baselines/`). Lambda handlers are now `acquirekit.agent.tools.<module>.lambda_handler`. The diagram sources moved from `docs/architecture/src/` to `docs/architecture/sources/`. Re-run `pip install -e .` after pulling
 - **Breaking:** Bedrock Agents is replaced by Amazon Bedrock AgentCore. The Bedrock agent resource, `AcquireKitAgentExecutionRole`, `acquirekit/iam/agent_execution_role.json`, `acquirekit/agent/agent_config.json` and `ACQUIREKIT_AGENT_ROLE_ARN` are removed (`ACQUIREKIT_AGENT_RUNTIME_ARN` is new). The Lambda handlers take the flat Gateway event instead of the action-group `parameters` list and return a plain JSON object. Customer role templates are unchanged: only the Discovery and Tracker Lambda roles still assume into acquired accounts
 - Reserved concurrency is off by default; set it with the CDK context value `reserved_concurrency`

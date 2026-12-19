@@ -90,7 +90,7 @@ _PARENT_READ_ACTIONS = [
 ]
 
 # Keep in step with DenySensitiveDataReads in acquirekit/iam/*.json and acquired_role.yaml.
-# lambda:GetFunctionConfiguration is NOT here: discovery.py calls it for
+# lambda:GetFunctionConfiguration is NOT here: the discovery collectors call it for
 # VPC-attached functions (LambdaCollector). The collector redacts environment
 # variable values, so they never reach the inventory.
 SENSITIVE_DATA_READS = [

@@ -18,11 +18,11 @@ Read next: [docs/project/product.md](docs/project/product.md) (goals and princip
 
 ## Structure and boundaries
 
-- `acquirekit/agent/tools/<module>.py`: one file per module. Modules never import each other. They exchange the Pydantic models in `acquirekit/outputs/schemas/`.
+- `acquirekit/agent/tools/<module>`: one entry per module. Modules 1 to 3 are packages (`discovery/` with one collector file per AWS service in `collectors/`, `security/` with one rule file per dimension in `rules/`, `conflicts/` with one analyzer file per conflict family in `analyzers/`); Modules 4 and 5 are single files. Each package re-exports its public names from `__init__.py`. Modules never import each other. They exchange the Pydantic models in `acquirekit/outputs/schemas/`. A new collector goes in `acquirekit/agent/tools/discovery/collectors/` (see CONTRIBUTING.md).
 - `acquirekit/agent/session.py`: the only place that calls `sts:AssumeRole`.
 - `acquirekit/agent/runtime/`: the agent for Amazon Bedrock AgentCore Runtime (Strands). It calls the tools through the AgentCore Gateway and has no AWS access to acquired accounts. `acquirekit/agent/lambda_utils.py` adapts the Gateway event for the tool Lambdas. Tool schemas are generated into `acquirekit/agent/gateway_tools.json` by `python -m acquirekit.agent.tool_schemas`; never add `external_id` or `output_dir` to a tool schema. Design notes: `docs/architecture/agentcore.md`.
 - `acquirekit/iam/`: IAM templates (JSON and YAML must stay equal; a test checks this). `deploy/cdk/`: CDK stacks. `deploy/scripts/`: shell helpers.
-- `acquirekit/baselines/`, `acquirekit/agent/prompts/`, `acquirekit/outputs/templates/`, `acquirekit/demo_data/`: data files loaded at run time. Resolve them from `Path(__file__)`, never from the working directory. They are listed in `pyproject.toml` package-data.
+- `acquirekit/baselines/`, `acquirekit/agent/prompts/`, `acquirekit/outputs/templates/`, `acquirekit/demo_data/`: data files loaded at run time. Resolve them from `Path(__file__)` (count the parent folders again when you move a file), never from the working directory. They are listed in `pyproject.toml` package-data.
 - New data type that crosses modules: a Pydantic model in `acquirekit/outputs/schemas/`. New report: a Jinja2 template. New Claude prompt: a text file in `acquirekit/agent/prompts/`.
 - Reports must not contain local file paths.
 
@@ -40,6 +40,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,deploy]"     # add ,docs to render diagrams
 make check        # lint, type-check, diagram check, tests
 make demo         # offline demo into ./demo-output/
+make check-docs   # mkdocs strict build and the doc path check
 make diagrams     # render architecture diagrams (needs Graphviz)
 ```
 

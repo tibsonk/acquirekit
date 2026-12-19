@@ -123,15 +123,19 @@ We run `mypy --strict` against all source code. This means:
 A collector reads one AWS service and returns `ResourceEntry` objects. It is read-only:
 only `Describe*`, `Get*`, `List*`, `Search*` and `Lookup*` calls.
 
-1. In `acquirekit/agent/tools/discovery.py`, copy a small collector such as `SecurityGroupCollector`.
+1. Add one file per service in `acquirekit/agent/tools/discovery/collectors/`, for example
+   `acquirekit/agent/tools/discovery/collectors/sns.py`. Copy a small collector such as `sqs.py`.
    Set `service_name`, take a `SessionManager` in `__init__`, and implement `collect(region)`
    (or `collect()` for global services). It must return `(resources, warnings)` and never raise.
    Turn a failed call into a `PartialDataWarning` and keep scanning.
-2. Use `_collect_paginated` for paginated list calls. Tag entries with
-   `entry.properties["_source"]` (`"core"` or `"extended"`), as the existing collectors do.
-3. Register it: add the class to the collector tuples (search for `CORE_REGIONAL_COLLECTORS`)
-   and instantiate it in `DiscoveryScanner`. Extended collectors only run with
-   `--scan-profile full`.
+2. Import `_collect_paginated` from `acquirekit/agent/tools/discovery/base.py` for paginated list
+   calls (shared helpers live there). Tag entries with `entry.properties["_source"]`
+   (`"core"` or `"extended"`), as the existing collectors do.
+3. Register it. Export the class in `acquirekit/agent/tools/discovery/collectors/__init__.py` and
+   add it to the matching tuple in `acquirekit/agent/tools/discovery/collectors/registry.py`
+   (`EXTENDED_REGIONAL_COLLECTORS` for most new collectors). Extended collectors only run with
+   `--scan-profile full`. A core collector is also instantiated in `DiscoveryScanner`
+   (`acquirekit/agent/tools/discovery/scanner.py`).
 4. Add the read-only IAM actions it needs to `acquirekit/iam/acquired_role.json` and
    `acquirekit/iam/acquired_role.yaml`. Keep both in sync. Never add an action that writes.
 5. Add a moto test in `tests/unit/` (see `tests/unit/test_extended_collectors.py`).
@@ -146,14 +150,17 @@ Network and so on). Each rule has a `check_type`, a `severity` (`CRITICAL`, `HIG
 
 1. Add the rule to the right dimension in `security_baseline.json`.
 2. The JSON entry switches the rule on. The check itself is code in the matching
-   `_evaluate_<dimension>` method of `RuleEngine` in `acquirekit/agent/tools/security.py`. Add a branch
+   `_evaluate_<dimension>` method in `acquirekit/agent/tools/security/rules/<dimension>.py`
+   (`RuleEngine` in `rules/engine.py` combines them). Add a branch
    that looks up your `check_type` in `rules_by_type` and appends a `SecurityGap`.
    Every gap needs a severity and a recommended fix.
 3. Add tests in `tests/unit/test_security.py`: one inventory that triggers the rule and one
    that does not.
 4. Run `make check`.
 
-Conflict rules (Module 3) follow the same pattern in `acquirekit/agent/tools/conflicts.py`: a detector,
+Conflict rules (Module 3) follow the same pattern: an analyzer in
+`acquirekit/agent/tools/conflicts/analyzers/`, registered in `ConflictDetector`
+(`acquirekit/agent/tools/conflicts/detector.py`),
 a test in `tests/unit/test_conflicts.py`, and a recommended resolution on every conflict.
 
 ## Running Tests and Linting

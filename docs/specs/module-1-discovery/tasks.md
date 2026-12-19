@@ -131,7 +131,7 @@ and the files declared as inputs.
 
 - [x] 4. Implement `DiscoveryRequest` / `DiscoveryResult` and request validation
   - [x] 4.1 Define request and result Pydantic models
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - Define `DiscoveryRequest` with `target_account_id: str`, `role_arn: str`, `external_id:
       str`, `regions: list[str] | None = None`, `output_dir: str = "./outputs"`,
       `include_cost_data: bool = True`, `cost_lookback_months: int = 3`. Add a `model_validator`
@@ -150,7 +150,7 @@ and the files declared as inputs.
 
 - [x] 5. Implement the regional-collector contract and base helpers
   - [x] 5.1 Define `RegionalCollector` / `GlobalCollector` protocols and `_normalize_to_resource_entry`
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - Implement the two `typing.Protocol` classes per design.md §"Component 3" and the helper
       `_normalize_to_resource_entry(resource_type, raw, region, id_field, arn_field=None)` that
       flattens AWS `Tags=[{Key,Value}]` lists into a dict and promotes id/arn to top-level
@@ -158,7 +158,7 @@ and the files declared as inputs.
     - _Requirements: 3.6, 3.7_
 
   - [x] 5.2 Implement `_collect_paginated` defensive paginator helper
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - Implement the template from design.md §"Defensive Collector Algorithm": iterate a boto3
       paginator, normalize each item with `try/except`, append a `PartialDataWarning` for any
       item that fails normalization, and continue. Catch `EndpointConnectionError` and
@@ -179,7 +179,7 @@ and the files declared as inputs.
 
 - [x] 6. Implement regional resource collectors (one class each)
   - [x] 6.1 Implement `Ec2InstanceCollector`, `VpcCollector`, `SecurityGroupCollector`
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - Use boto3 paginators: `ec2.describe_instances`, `ec2.describe_vpcs` +
       `describe_subnets` + `describe_route_tables` + `describe_nat_gateways` +
       `describe_vpc_peering_connections`, `ec2.describe_security_groups`. The `VpcCollector`
@@ -189,7 +189,7 @@ and the files declared as inputs.
     - _Requirements: 3.1, 3.5, 3.6, 3.9_
 
   - [x] 6.2 Implement `RdsCollector`, `LambdaCollector`, `EcsCollector`, `EksCollector`
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - Use boto3 paginators: `rds.describe_db_instances` + `describe_db_clusters`,
       `lambda.list_functions` + per-function `get_function_configuration` (selective: only when
       VPC config is present), `ecs.list_clusters` → `describe_clusters` → `list_services`,
@@ -199,7 +199,7 @@ and the files declared as inputs.
     - _Requirements: 3.1, 3.5, 3.6_
 
   - [x] 6.3 Implement `CloudFormationCollector`, `ConfigCollector`, `ResourceExplorerCollector`
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - `cloudformation.describe_stacks` (paginator), `config.list_discovered_resources`
       (best-effort — Config may be disabled), `resource-explorer-2.search` (best-effort — index
       may not exist; on `ValidationException` emit one warning and return empty). Resource type
@@ -209,7 +209,7 @@ and the files declared as inputs.
 
 - [x] 7. Implement global collectors
   - [x] 7.1 Implement `IamCollector`
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - Use `iam.list_roles` (paginator) + per-role `get_role`, `list_attached_role_policies`,
       `list_role_policies`, `get_role_last_used`. Build one `IamRoleSummary` per role and one
       `ResourceEntry` of type `AWS::IAM::Role` with `region="global"`. Per-role enrichment
@@ -218,7 +218,7 @@ and the files declared as inputs.
     - _Requirements: 3.2, 3.6, 3.8_
 
   - [x] 7.2 Implement `S3BucketCollector`
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - `s3.list_buckets()` (global), then per-bucket `get_bucket_location` and a
       `safe_call`-wrapped enrichment loop for `get_bucket_encryption`,
       `get_public_access_block`, `get_bucket_policy`, `get_bucket_tagging`. Implement the
@@ -228,7 +228,7 @@ and the files declared as inputs.
     - _Requirements: 3.2, 3.7_
 
   - [x] 7.3 Implement `CostExplorerCollector`
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - When `include_cost_data=True`, call `ce.get_cost_and_usage` exactly ONCE with
       `Granularity="MONTHLY"`, `TimePeriod` covering the last `cost_lookback_months` calendar
       months, and `GroupBy=[{"Type": "DIMENSION", "Key": "SERVICE"}]`. Return a populated
@@ -237,7 +237,7 @@ and the files declared as inputs.
     - _Requirements: 3.3, 3.4, 12.3_
 
   - [x] 7.4 Implement `CrossAccountReferenceCollector`
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - Pure derivation collector — takes the already-collected IAM roles and S3 buckets as
       input, scans `IamRoleSummary.trust_policy.Statement[*].Principal.AWS` and S3 bucket
       policy `Principal.AWS` for any 12-digit account ID that differs from the scanned
@@ -255,7 +255,7 @@ and the files declared as inputs.
 
 - [x] 8. Implement `DiscoveryScanner` orchestration
   - [x] 8.1 Implement region enumeration with fallback
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - `DiscoveryScanner.list_enabled_regions()`: try `account.list_regions(
       RegionOptStatusContains=["ENABLED","ENABLED_BY_DEFAULT"])` first, fall back to
       `ec2.describe_regions(AllRegions=False)` on `ClientError`, raise `RegionEnumerationError`
@@ -264,7 +264,7 @@ and the files declared as inputs.
     - _Validates: Property 9 (multi-region completeness)_
 
   - [x] 8.2 Implement `DiscoveryScanner.run` core orchestration
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - Implement the algorithm in design.md §"Main Discovery Algorithm": validate request →
       `session.assume(...)` → enumerate regions → per-region loop (run regional collectors
       sequentially, populate `vpcs`, append warnings, append region to `regions_scanned` or
@@ -351,7 +351,7 @@ and the files declared as inputs.
 
 - [x] 11. Implement the dual entry points (Lambda handler + CLI)
   - [x] 11.1 Implement the `lambda_handler` for the AgentCore Gateway target `discovery`
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - Parse the flat event (tool arguments) into a `DiscoveryRequest`,
       defaulting `output_dir="/tmp/outputs"` if not provided. Run the scanner. Return the
       summary dict from design.md §"As an AgentCore Gateway Lambda target"
@@ -360,7 +360,7 @@ and the files declared as inputs.
     - _Requirements: 9.1, 9.2, 9.4, 9.5, 12.1, 12.4_
 
   - [x] 11.2 Implement the CLI entry point `cli_main` and `__main__` guard
-    - Files: `acquirekit/agent/tools/discovery.py`
+    - Files: `acquirekit/agent/tools/discovery/`
     - `argparse` with `--target-account`, `--role-arn`, `--external-id`,
       `--regions` (nargs="*"), `--output-dir` default `./outputs`, `--no-cost`. Build a
       `DiscoveryRequest`, run, print `json_path`, `markdown_path`, resource count, and warning
@@ -439,7 +439,7 @@ and the files declared as inputs.
 - `Validates:` lines reference properties from `design.md §"Correctness Properties"`. After
   task 1 is complete, those property entries also carry back-references to the EARS clauses,
   giving full bidirectional traceability requirements ↔ properties ↔ tests.
-- Module 3 (`acquirekit/agent/tools/conflicts.py`) and the parent CDK stacks are out of scope for this
+- Module 3 (`acquirekit/agent/tools/conflicts/`) and the parent CDK stacks are out of scope for this
   spec — they are tracked separately under their own specs.
 
 ## Task Dependency Graph

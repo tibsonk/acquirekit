@@ -29,7 +29,7 @@ graph TD
         PARJSON[(Parent baseline JSON<br/>acquirekit/baselines/ or path)]
     end
 
-    subgraph Module3["Module 3: acquirekit/agent/tools/conflicts.py"]
+    subgraph Module3["Module 3: acquirekit/agent/tools/conflicts/"]
         BL[BaselineLoader]
         CD[ConflictDetector<br/>orchestrator]
         subgraph Analyzers["ConflictAnalyzer protocol implementations"]
@@ -161,7 +161,7 @@ sequenceDiagram
 
 ## Components and Interfaces
 
-### Component 1: `ConflictAnalyzer` protocol (`acquirekit/agent/tools/conflicts.py`)
+### Component 1: `ConflictAnalyzer` protocol (`acquirekit/agent/tools/conflicts/`)
 
 The common contract every analyzer implements. Keeping it a `typing.Protocol` lets `ConflictDetector` iterate over a heterogeneous list of analyzers uniformly and makes each analyzer independently unit-testable.
 
@@ -191,7 +191,7 @@ class ConflictAnalyzer(Protocol):
 - Per-resource failures (malformed CIDR, unparseable trust policy) are caught internally and returned as `AnalysisWarning`, never raised.
 - `conflict_id` values are **not** assigned by the analyzer; the analyzer leaves `conflict_id` as a deterministic content-derived value (see `ConflictDetector.detect`) so that ID assignment stays centralized and symmetric.
 
-### Component 2: `ConflictDetector` (orchestrator, `acquirekit/agent/tools/conflicts.py`)
+### Component 2: `ConflictDetector` (orchestrator, `acquirekit/agent/tools/conflicts/`)
 
 ```python
 from pathlib import Path

@@ -123,7 +123,7 @@ jobs:
       - name: Build the docs (strict)
         run: |
           pip install mkdocs mkdocs-material
-          make docs
+          make check-docs
 
   actionlint:
     runs-on: ubuntu-latest

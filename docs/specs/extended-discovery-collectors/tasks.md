@@ -4,13 +4,13 @@
 
 This plan adds 14 optional extended resource collectors to AcquireKit's Module 1 Discovery scan. The implementation follows a strict dependency order: schema changes first, then registry + orchestration wiring, then source tagging retrofit, then CLI/Lambda updates, then individual collectors (parallelizable), and finally template updates and tests.
 
-All code changes target `acquirekit/agent/tools/discovery.py` unless noted. Extended collectors follow the same defensive patterns as core collectors — never raise, emit `PartialDataWarning` on failure, read-only APIs only.
+All code changes target `acquirekit/agent/tools/discovery/` unless noted. Extended collectors follow the same defensive patterns as core collectors — never raise, emit `PartialDataWarning` on failure, read-only APIs only.
 
 ## Tasks
 
 - [x] 1. Schema changes — DiscoveryRequest and EnvironmentInventory
   - [x] 1.1 Add `scan_profile` field to `DiscoveryRequest` model
-    - In `acquirekit/agent/tools/discovery.py`, add `scan_profile: Literal["core", "full"] = "core"` to the `DiscoveryRequest` class
+    - In `acquirekit/agent/tools/discovery/`, add `scan_profile: Literal["core", "full"] = "core"` to the `DiscoveryRequest` class
     - Import `Literal` from `typing` if not already imported
     - The field uses Pydantic's `Literal` type so invalid values raise `ValidationError` before any API call
     - _Requirements: 1.1, 1.6_
@@ -23,7 +23,7 @@ All code changes target `acquirekit/agent/tools/discovery.py` unless noted. Exte
 
 - [x] 2. Registry and scanner orchestration
   - [x] 2.1 Define `EXTENDED_REGIONAL_COLLECTORS` and `EXTENDED_GLOBAL_COLLECTORS` tuples
-    - In `acquirekit/agent/tools/discovery.py`, add two module-level tuples after the existing `CORE_REGIONAL_COLLECTORS` tuple
+    - In `acquirekit/agent/tools/discovery/`, add two module-level tuples after the existing `CORE_REGIONAL_COLLECTORS` tuple
     - `EXTENDED_REGIONAL_COLLECTORS: tuple[type, ...] = ()` — initially empty, populated as collectors are added
     - `EXTENDED_GLOBAL_COLLECTORS: tuple[type, ...] = ()` — initially empty
     - _Requirements: 20.1, 20.3, 20.4_
@@ -41,7 +41,7 @@ All code changes target `acquirekit/agent/tools/discovery.py` unless noted. Exte
 
 - [x] 3. Source tagging retrofit on core collectors
   - [x] 3.1 Add `properties["_source"] = "core"` to every core collector's normalize function
-    - For each of the 13 core collector classes in `acquirekit/agent/tools/discovery.py`, find the point where `ResourceEntry` is created/returned and add `entry.properties["_source"] = "core"` (one-line per collector)
+    - For each of the 13 core collector classes in `acquirekit/agent/tools/discovery/`, find the point where `ResourceEntry` is created/returned and add `entry.properties["_source"] = "core"` (one-line per collector)
     - Core collectors: Ec2Instance, Vpc, SecurityGroup, Rds, Lambda, Ecs, Eks, CloudFormation, Config, ResourceExplorer, Iam, S3Bucket, CostExplorer
     - _Requirements: 17.2, 17.4_
 
@@ -53,7 +53,7 @@ All code changes target `acquirekit/agent/tools/discovery.py` unless noted. Exte
 
 - [x] 5. CLI and Lambda handler updates
   - [x] 5.1 Add `--scan-profile` argument to CLI entry point
-    - In the `if __name__ == "__main__"` / `argparse` section of `acquirekit/agent/tools/discovery.py`, add `parser.add_argument("--scan-profile", choices=["core", "full"], default="core", help="Scan scope: 'core' (13 services) or 'full' (core + 14 extended).")`
+    - In the `if __name__ == "__main__"` / `argparse` section of `acquirekit/agent/tools/discovery/`, add `parser.add_argument("--scan-profile", choices=["core", "full"], default="core", help="Scan scope: 'core' (13 services) or 'full' (core + 14 extended).")`
     - Pass the parsed value into `DiscoveryRequest(scan_profile=args.scan_profile, ...)`
     - _Requirements: 1.4_
 
@@ -308,7 +308,7 @@ All code changes target `acquirekit/agent/tools/discovery.py` unless noted. Exte
 - Unit tests validate specific examples and edge cases
 - All 14 extended collectors are independent and can be implemented in any order after the registry (task 2) is wired
 - The collectors use the same `_collect_paginated` / `_paginate_string_items` helpers and `_call_with_refresh_retry` pattern as core collectors
-- Keep all collector classes in `acquirekit/agent/tools/discovery.py` for now (single import location); refactor to `extended_collectors.py` later if file becomes unwieldy
+- Keep all collector classes in `acquirekit/agent/tools/discovery/` for now (single import location); refactor to `extended_collectors.py` later if file becomes unwieldy
 
 ## Task Dependency Graph
 

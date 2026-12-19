@@ -8,7 +8,7 @@ Module 3 is strictly read-only: it operates entirely on in-memory inventory data
 
 ## Glossary
 
-- **Conflict_Detector**: The top-level orchestrator class in `acquirekit/agent/tools/conflicts.py` that coordinates all conflict analyzers and produces the final `ConflictReport`.
+- **Conflict_Detector**: The top-level orchestrator class in `acquirekit/agent/tools/conflicts/` that coordinates all conflict analyzers and produces the final `ConflictReport`.
 - **CIDR_Analyzer**: The component responsible for detecting IPv4 CIDR block overlaps between acquired and parent VPC/subnet networks using the `ipaddress` stdlib.
 - **Naming_Analyzer**: The component responsible for detecting naming collisions across IAM roles, S3 buckets, and Lambda functions between the two inventories.
 - **IAM_Analyzer**: The component responsible for detecting IAM policy contradictions between acquired account IAM configuration and parent baseline standards.

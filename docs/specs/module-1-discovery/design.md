@@ -197,7 +197,7 @@ class SessionManager(Protocol):
 
 ---
 
-### Component 2: `DiscoveryScanner` (`acquirekit/agent/tools/discovery.py`)
+### Component 2: `DiscoveryScanner` (`acquirekit/agent/tools/discovery/`)
 
 **Purpose**: Orchestrates the full inventory scan. Enumerates enabled regions, dispatches per-region and global collectors, aggregates results, builds the `EnvironmentInventory`.
 
@@ -245,7 +245,7 @@ class DiscoveryScanner:
 
 ---
 
-### Component 3: `ResourceCollector` family (`acquirekit/agent/tools/discovery.py`)
+### Component 3: `ResourceCollector` family (`acquirekit/agent/tools/discovery/`)
 
 **Purpose**: Each collector owns one AWS service surface. Collectors are small, testable, and isolated so moto can mock them individually.
 
@@ -835,7 +835,7 @@ Where `safe_call(fn, **kwargs)` wraps a single AWS call in `try/except ClientErr
 ### As a CLI
 
 ```python
-# acquirekit/agent/tools/discovery.py — __main__ entry point
+# acquirekit/agent/tools/discovery/ — __main__ entry point
 import argparse
 from pathlib import Path
 from acquirekit.agent.session import SessionManager
@@ -876,7 +876,7 @@ if __name__ == "__main__":
 ### As an AgentCore Gateway Lambda target
 
 ```python
-# acquirekit/agent/tools/discovery.py — Lambda handler
+# acquirekit/agent/tools/discovery/ — Lambda handler
 from acquirekit.agent.lambda_utils import build_response, parse_parameters
 from acquirekit.agent.session import SessionManager
 from acquirekit.agent.tools.discovery import DiscoveryScanner, _build_request_from_params
