@@ -39,8 +39,10 @@ from acquirekit.agent.bedrock_config import (
     resolve_region,
     wrap_untrusted,
 )
+from acquirekit.outputs.schemas import landing_zone_schema
 from acquirekit.outputs.schemas.conflict_schema import ConflictReport
 from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.landing_zone_schema import LandingZoneReport
 from acquirekit.outputs.schemas.merge_plan_schema import MergePlan, validate_response
 from acquirekit.outputs.schemas.scorecard_schema import SecurityScorecard
 
@@ -115,6 +117,7 @@ class PromptAssembler:
         inventory: EnvironmentInventory,
         conflict_report: ConflictReport,
         scorecard: SecurityScorecard | None = None,
+        landing_zone: LandingZoneReport | None = None,
     ) -> str:
         """Produce the base prompt string. Deterministic for same inputs.
 
@@ -139,6 +142,9 @@ class PromptAssembler:
             inventory_summary=wrap_untrusted(inventory_summary),
             conflict_summary=wrap_untrusted(conflict_summary),
             scorecard_summary=wrap_untrusted(scorecard_summary) if scorecard_summary else "",
+            landing_zone_summary=(
+                wrap_untrusted(self._summarize_landing_zone(landing_zone)) if landing_zone else ""
+            ),
             schema_spec=schema_spec,
         )
         return str(rendered)
@@ -325,6 +331,17 @@ class PromptAssembler:
 
         return "\n".join(lines)
 
+    def _summarize_landing_zone(self, report: LandingZoneReport) -> str:
+        """List landing-zone findings (id, severity, title) and the suggested target OU."""
+        lines = []
+        if report.target_ou:
+            lines.append(f"Suggested target OU: {report.target_ou.path}")
+        for f in sorted(report.findings, key=lambda x: (x.severity.value, x.finding_id)):
+            lines.append(
+                f"- [{f.severity.value}] {f.finding_id}: {f.title}. Fix: {f.recommended_resolution}"
+            )
+        return "\n".join(lines)
+
     def _get_schema_spec(self) -> str:
         """Return the MergePlan JSON schema specification for prompt inclusion.
 
@@ -335,6 +352,11 @@ class PromptAssembler:
             A JSON string of the MergePlan schema specification.
         """
         schema = MergePlan.model_json_schema()
+        # landing_zone is copied in by the generator; the model must not write it.
+        schema["properties"].pop("landing_zone", None)
+        defs = schema.get("$defs", {})
+        for name in landing_zone_schema.__all__:
+            defs.pop(name, None)
         return json.dumps(schema, indent=2, sort_keys=True)
 
 
@@ -351,6 +373,7 @@ class MergePlanRequest(BaseModel):
     inventory: EnvironmentInventory
     conflict_report: ConflictReport
     scorecard: SecurityScorecard | None = None
+    landing_zone: LandingZoneReport | None = None
     parent_account_id: str = Field(..., pattern=r"^\d{12}$")
     output_dir: Path = Field(default=Path("./outputs/"))
 
@@ -449,7 +472,9 @@ class MergePlanGenerator:
 
         # --- 3. Assemble base prompt ---
         assembler = self._prompt_assembler
-        base_prompt = assembler.assemble(request.inventory, request.conflict_report, scorecard)
+        base_prompt = assembler.assemble(
+            request.inventory, request.conflict_report, scorecard, request.landing_zone
+        )
 
         # --- 4. Invoke-validate-retry loop ---
         last_errors: list[str] = []
@@ -516,7 +541,7 @@ class MergePlanGenerator:
                     self.MAX_ATTEMPTS,
                 )
                 return MergePlanResult(
-                    plan=result,
+                    plan=result.model_copy(update={"landing_zone": request.landing_zone}),
                     json_path=request.output_dir / "merge_plan.json",
                     markdown_path=request.output_dir / "merge_plan.md",
                     mermaid_path=request.output_dir / "merge_plan.mmd",
@@ -943,6 +968,11 @@ def cli_main() -> None:
         help="Path to SecurityScorecard JSON (Module 2 output, optional)",
     )
     parser.add_argument(
+        "--landing-zone",
+        default=None,
+        help="Path to LandingZoneReport JSON (landing-zone check output, optional)",
+    )
+    parser.add_argument(
         "--output-dir",
         "-o",
         default=None,
@@ -1017,11 +1047,22 @@ def cli_main() -> None:
             )
             sys.exit(1)
 
+    landing_zone: LandingZoneReport | None = None
+    if args.landing_zone:
+        try:
+            landing_zone = LandingZoneReport.model_validate_json(
+                Path(args.landing_zone).read_text(encoding="utf-8")
+            )
+        except Exception as exc:
+            print(f"Error: invalid landing-zone file: {exc}", file=sys.stderr)
+            sys.exit(1)
+
     # Create request and generate the merge plan
     request = MergePlanRequest(
         inventory=inventory,
         conflict_report=conflict_report,
         scorecard=scorecard,
+        landing_zone=landing_zone,
         parent_account_id=args.parent_account_id,
         output_dir=output_dir,
     )
@@ -1079,7 +1120,13 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         scorecard = SecurityScorecard.model_validate_json(
             Path(params["scorecard_path"]).read_text(encoding="utf-8")
         )
+    landing_zone: LandingZoneReport | None = None
+    if params.get("landing_zone_path"):
+        landing_zone = LandingZoneReport.model_validate_json(
+            Path(params["landing_zone_path"]).read_text(encoding="utf-8")
+        )
     request = MergePlanRequest(
+        landing_zone=landing_zone,
         inventory=EnvironmentInventory.model_validate_json(
             Path(params["inventory_path"]).read_text(encoding="utf-8")
         ),

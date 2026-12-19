@@ -124,6 +124,20 @@ Tasks flagged as quick wins (effort ≤ 8h addressing HIGH/CRITICAL findings):
 {%- endfor %}
 {% endif %}
 
+{% if landing_zone %}
+## Landing-Zone Readiness
+
+{% if landing_zone.target_ou -%}
+**Suggested target OU:** {{ "create" if landing_zone.target_ou.create else "use" }} `{{ landing_zone.target_ou.path }}`. {{ landing_zone.target_ou.reason }}
+{% endif %}
+
+| Severity | ID | Finding | Resolution |
+|---|---|---|---|
+{% for f in landing_zone.findings -%}
+| {{ f.severity }} | `{{ f.finding_id }}` | {{ f.title }} | {{ f.recommended_resolution }} |
+{% endfor %}
+{% endif %}
+
 ## Metadata
 
 | Field | Value |

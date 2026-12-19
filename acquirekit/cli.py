@@ -35,10 +35,15 @@ _MODULES: dict[str, tuple[str, str, str]] = {
         "Module 4: merge plan (uses Bedrock)",
     ),
     "track": ("acquirekit.agent.tools.tracker", "cli_main", "Module 5: remediation tracker"),
+    "landing-zone": (
+        "acquirekit.agent.tools.landing_zone.cli",
+        "main",
+        "Landing-zone readiness: collect-org, collect-account, check",
+    ),
 }
 
 # Entry points that take an explicit argv; the others read sys.argv.
-_TAKES_ARGV = frozenset({"discover", "conflicts"})
+_TAKES_ARGV = frozenset({"discover", "conflicts", "landing-zone"})
 
 
 # Bedrock call limits set inside the modules (merge_plan.py, security/).
@@ -108,6 +113,8 @@ def _build_run_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--external-id-file", help="File with the ExternalId (or set ACQUIREKIT_EXTERNAL_ID)."
     )
+    p.add_argument("--org-snapshot", help="organization_snapshot.json (landing-zone collect-org).")
+    p.add_argument("--account-state", help="account_state.json (landing-zone collect-account).")
     p.add_argument("--regions", nargs="*", default=None, help="Regions to scan.")
     p.add_argument("--no-cost", action="store_true", help="Skip Cost Explorer.")
     p.add_argument("--scan-profile", choices=["core", "full"], default="core")
@@ -252,10 +259,21 @@ def run_pipeline(argv: Sequence[str], show_cost: bool = True) -> int:
         ("conflicts", ["--acquired", str(inventory), "--parent", args.parent_inventory,
                        "--output-dir", out_s])
     )  # fmt: skip
+    plan_extra: list[str] = []
+    if args.org_snapshot and args.account_state:
+        steps.append(
+            (
+                "landing-zone",
+                ["check", "--inventory", str(inventory), "--org-snapshot", args.org_snapshot,
+                 "--account-state", args.account_state, "--output-dir", out_s],
+            )
+        )  # fmt: skip
+        plan_extra = ["--landing-zone", str(out / "landing_zone_report.json")]
     steps.append(
         (
             "plan",
             [
+                *plan_extra,
                 "--inventory",
                 str(inventory),
                 "--conflicts",

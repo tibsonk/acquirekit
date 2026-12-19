@@ -180,3 +180,24 @@ def test_no_new_allow_in_customer_role(acquired: dict[str, Any]) -> None:
 
 def test_external_id_min_length_16(acquired: dict[str, Any]) -> None:
     assert acquired["Parameters"]["ExternalId"]["MinLength"] == 16
+
+
+def test_landing_zone_calls_are_allowed_by_the_read_roles(acquired: dict[str, Any]) -> None:
+    lz = IAM_DIR.parent / "agent" / "tools" / "landing_zone"
+    # Acquired side: clients the account-state collector opens through the assumed role.
+    source = (lz / "collector.py").read_text(encoding="utf-8")
+    account_part = source[source.index("def collect_account_state") :]
+    clients = set(re.findall(r'\.client\(\s*"([a-z0-9-]+)"', account_part))
+    prefixes = {a.split(":")[0] for a in _not_actions(_role(acquired, "AcquireKitReadOnlyRole"))}
+    assert clients and clients <= prefixes, sorted(clients - prefixes)
+    # Parent side: Organizations and Control Tower list/get calls.
+    parent = json.loads((IAM_DIR / "parent_role.json").read_text())
+    parent_actions = _not_actions(_role(parent, "AcquireKitParentReaderRole"))
+    for action in (
+        "organizations:Describe*",
+        "organizations:List*",
+        "controltower:Get*",
+        "controltower:List*",
+    ):
+        assert action in parent_actions
+    assert 'boto3.client("controltower"' in (lz / "cli.py").read_text(encoding="utf-8")

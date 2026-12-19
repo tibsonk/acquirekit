@@ -18,6 +18,14 @@ You are an AWS infrastructure architect planning the integration of an acquired 
 {{ scorecard_summary }}
 {% endif %}
 
+{% if landing_zone_summary %}
+## Landing-Zone Readiness
+
+The acquired account will move into the parent AWS Organization or Control Tower landing zone. Add tasks for the findings below and place the account move after the CRITICAL and HIGH findings are fixed.
+
+{{ landing_zone_summary }}
+{% endif %}
+
 ## MergePlan JSON Schema Specification
 
 You MUST produce output conforming exactly to this schema:

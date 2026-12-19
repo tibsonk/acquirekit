@@ -99,6 +99,8 @@
                     "config:List*",
                     "organizations:Describe*",
                     "organizations:List*",
+                    "controltower:Get*",
+                    "controltower:List*",
                     "tag:Get*"
                   ]
                 },
@@ -119,6 +121,25 @@
                     "cloudformation:GetTemplate",
                     "codebuild:BatchGetProjects",
                     "states:DescribeStateMachine"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "PolicyName": "AcquireKitLandingZoneRead",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "ReadOrganizationAndControlTower",
+                  "Effect": "Allow",
+                  "Resource": "*",
+                  "Action": [
+                    "organizations:Describe*",
+                    "organizations:List*",
+                    "controltower:Get*",
+                    "controltower:List*"
                   ]
                 }
               ]

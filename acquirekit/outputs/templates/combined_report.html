@@ -55,6 +55,7 @@ main,header{max-width:none;padding:0}
 <li><a href="#summary">Summary</a></li>
 {% if scorecard %}<li><a href="#scorecard">Security scorecard</a></li>{% endif %}
 {% if conflicts %}<li><a href="#conflicts">Conflicts</a></li>{% endif %}
+{% if landing_zone %}<li><a href="#landing-zone">Landing zone</a></li>{% endif %}
 {% if plan %}<li><a href="#plan">Merge plan</a></li>{% endif %}
 {% if tracker %}<li><a href="#tracker">Tracker</a></li>{% endif %}
 </ul></nav>
@@ -70,12 +71,13 @@ main,header{max-width:none;padding:0}
 {% if plan %}<div class="card"><b>{{ plan.total_estimated_weeks }}</b>estimated weeks, {{ plan.phases|length }} phases</div>{% endif %}
 {% if tracker %}<div class="card"><b>{{ tracker.summary.completion_percentage }}%</b>of {{ tracker.summary.total_tasks }} tasks complete</div>{% endif %}
 </div>
-{% if scorecard or conflicts %}
+{% if scorecard or conflicts or landing_zone %}
 <div class="table-wrap"><table>
 <caption>Findings by severity</caption>
 <thead><tr><th scope="col">Source</th>{% for s in severities %}<th scope="col">{{ s }}</th>{% endfor %}</tr></thead>
 <tbody>
 {% if scorecard %}<tr><th scope="row">Security gaps</th>{% for s in severities %}<td>{{ scorecard.summary.gaps_by_severity.get(s, 0) }}</td>{% endfor %}</tr>{% endif %}
+{% if landing_zone %}<tr><th scope="row">Landing zone</th>{% for s in severities %}<td>{{ landing_zone.findings|selectattr("severity","equalto",s)|list|length }}</td>{% endfor %}</tr>{% endif %}
 {% if conflicts %}<tr><th scope="row">Conflicts</th>{% for s in severities %}<td>{{ conflicts.summary.conflicts_by_severity.get(s, 0) }}</td>{% endfor %}</tr>{% endif %}
 </tbody></table></div>
 {% endif %}
@@ -109,6 +111,23 @@ main,header{max-width:none;padding:0}
 <td><code>{{ c.acquired_resource_id }}</code> (acquired)<br><code>{{ c.parent_resource_id }}</code> (parent)</td><td>{{ c.recommended_resolution }}</td></tr>
 {% endfor %}
 </tbody></table></div>
+</section>
+{% endif %}
+
+{% if landing_zone %}
+<section aria-labelledby="landing-zone">
+<h2 id="landing-zone">Landing-zone readiness</h2>
+<p>Organization <code>{{ landing_zone.parent_organization_id or "unknown" }}</code>. Control Tower: {{ "enabled" if landing_zone.control_tower_enabled else "not found" }}.</p>
+{% if landing_zone.target_ou %}<p><strong>Suggested target OU:</strong> {{ "create" if landing_zone.target_ou.create else "use" }} <code>{{ landing_zone.target_ou.path }}</code>. {{ landing_zone.target_ou.reason }}</p>{% endif %}
+<table>
+<caption>Landing-zone findings ({{ landing_zone.findings|length }})</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">ID</th><th scope="col">Finding</th><th scope="col">Resolution</th></tr></thead>
+<tbody>
+{% for f in landing_zone.findings %}
+<tr><td class="sev sev-{{ f.severity }}">{{ f.severity }}</td><td><code>{{ f.finding_id }}</code></td><td>{{ f.title }}</td><td>{{ f.recommended_resolution }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
 </section>
 {% endif %}
 

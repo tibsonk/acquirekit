@@ -21,6 +21,7 @@ from pydantic import BaseModel
 
 from acquirekit.outputs.schemas.conflict_schema import ConflictReport
 from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory
+from acquirekit.outputs.schemas.landing_zone_schema import LandingZoneReport
 from acquirekit.outputs.schemas.merge_plan_schema import MergePlan
 from acquirekit.outputs.schemas.scorecard_schema import SecurityScorecard
 from acquirekit.outputs.schemas.tracker_schema import TrackerStatus
@@ -35,6 +36,7 @@ _INPUTS: dict[str, tuple[str, type[BaseModel]]] = {
     "inventory": ("inventory.json", EnvironmentInventory),
     "scorecard": ("scorecard.json", SecurityScorecard),
     "conflicts": ("conflict_report.json", ConflictReport),
+    "landing_zone": ("landing_zone_report.json", LandingZoneReport),
     "plan": ("merge_plan.json", MergePlan),
     "tracker": ("tracker_status.json", TrackerStatus),
 }
@@ -69,6 +71,11 @@ def build_report(input_dir: Path, output_path: Path | None = None) -> Path:
     data, missing = _load(input_dir)
     if all(v is None for v in data.values()):
         raise FileNotFoundError(f"no AcquireKit JSON outputs found in {input_dir}")
+    if data["landing_zone"] is None and data["plan"] and data["plan"].get("landing_zone"):
+        data["landing_zone"] = data["plan"]["landing_zone"]  # copied into the plan by Module 4
+        missing = [m for m in missing if m != "landing_zone_report.json"]
+    if data["landing_zone"]:
+        data["landing_zone"]["findings"] = sorted(data["landing_zone"]["findings"], key=_sev_key)
     if data["scorecard"]:
         data["scorecard"]["gaps"] = sorted(data["scorecard"]["gaps"], key=_sev_key)
     if data["conflicts"]:

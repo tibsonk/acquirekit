@@ -37,6 +37,8 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from acquirekit.outputs.schemas.landing_zone_schema import LandingZoneReport
+
 # ---------------------------------------------------------------------------
 # Owner enum
 # ---------------------------------------------------------------------------
@@ -269,6 +271,10 @@ class MergePlan(BaseModel):
     metadata: MergePlanMetadata = Field(
         ...,
         description="Provenance and source metadata.",
+    )
+    landing_zone: LandingZoneReport | None = Field(
+        default=None,
+        description="Landing-zone readiness report, copied in by the generator (not model output).",
     )
 
     @model_validator(mode="after")
