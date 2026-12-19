@@ -21,7 +21,7 @@ You are an AWS infrastructure architect planning the integration of an acquired 
 {% if landing_zone_summary %}
 ## Landing-Zone Readiness
 
-The acquired account will move into the parent AWS Organization or Control Tower landing zone. Add tasks for the findings below and place the account move after the CRITICAL and HIGH findings are fixed.
+The acquired account will move into the parent AWS Organization or Control Tower landing zone. Add tasks for the findings below and place the account move after the CRITICAL and HIGH findings that block enrollment are fixed. Root user findings (LZ-ROOT-001 and LZ-ROOT-002, root access keys or no root MFA) are security hygiene. They are not conditions for Control Tower enrollment and do not block the account move. Plan them as security tasks, in parallel with the move.
 
 {{ landing_zone_summary }}
 {% endif %}

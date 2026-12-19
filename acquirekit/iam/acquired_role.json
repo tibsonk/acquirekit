@@ -200,6 +200,26 @@
                 }
               ]
             }
+          },
+          {
+            "PolicyName": "AcquireKitExtraRead",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "AllowCostRead",
+                  "Effect": "Allow",
+                  "Action": "ce:GetCostAndUsage",
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "AllowResourceExplorerSearch",
+                  "Effect": "Allow",
+                  "Action": "resource-explorer-2:Search",
+                  "Resource": "*"
+                }
+              ]
+            }
           }
         ],
         "Tags": [

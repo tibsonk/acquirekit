@@ -28,7 +28,7 @@ All account IDs below are placeholders. Replace each `<...>` with your own value
 
 ## Cost note
 
-The command-line scenarios cost about **$0.25 per assessment** (Bedrock tokens for `assess` and `plan`) plus **$0.01 per account** for the Cost Explorer call. See [COST.md](COST.md) for the method. Scenarios that stop at `discover` and `conflicts` cost only the Cost Explorer call. Reading a sandbox account makes thousands of describe and list calls, which are free.
+The command-line scenarios cost about **$3 for a two-account run** (Bedrock tokens for `assess` and `plan`, measured in a live test: 14 calls, $3.09) plus **$0.01 per account** for the Cost Explorer call. See [COST.md](COST.md) for the method. Scenarios that stop at `discover` and `conflicts` cost only the Cost Explorer call. Reading a sandbox account makes thousands of describe and list calls, which are free.
 
 Other costs come from what you create to test: empty VPCs, subnets, security groups, IAM roles and idle Lambda functions are free; do not create NAT gateways, load balancers or databases for these tests. Deploying the stacks (S1, last step) adds a few cents of Lambda, AgentCore and CloudWatch use per run. A throwaway Control Tower landing zone (S4, only if you have none) bills for AWS Config and CloudTrail across its accounts; use an existing one. Run S7 cleanup to remove everything you created.
 
@@ -307,7 +307,7 @@ Pass: the reply gives finding counts and a target OU from the `landing-zone` too
 | CIDR overlap | A VPC in `<REGION>` with the same CIDR as the parent VPC (for example the parent's `<PARENT_VPC_CIDR>`), plus a second VPC with a CIDR inside it | `CIDR_OVERLAP`. `CRITICAL` for VPC-level overlap, `HIGH` for subnet-level |
 | Naming collision, IAM role | An IAM role with the same name as a parent role (case-sensitive) | `NAMING_COLLISION`, `HIGH` |
 | Naming collision, Lambda | A Lambda function with the same name as a parent function in the same Region (a one-line no-op function) | `NAMING_COLLISION`, `MEDIUM` |
-| IAM, wildcard trust | A role whose trust policy allows `"Principal": "*"` with a condition that blocks use (for example `aws:PrincipalOrgID` of a non-existing Organization ID) | `IAM_CONTRADICTION`, `CRITICAL` |
+| IAM, wildcard trust | A role whose trust policy allows `"Principal": {"AWS": "*"}` (IAM refuses a bare `"Principal": "*"` in a trust policy) with a condition that blocks use (for example `aws:PrincipalOrgID` of a non-existing Organization ID) | `IAM_CONTRADICTION`, `CRITICAL` |
 | IAM, external account | A role trusting `arn:aws:iam::<UNRELATED_ACCOUNT_ID>:root` | `IAM_CONTRADICTION`, `HIGH` |
 | IAM, broad policy | A role with `AdministratorAccess` attached | `IAM_CONTRADICTION`, `HIGH` |
 

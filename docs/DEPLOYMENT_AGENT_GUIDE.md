@@ -295,9 +295,10 @@ From `.env.example`:
 
 ## 11. Open items
 
-- No live AWS test has ever been run (all modules, CDK and scripts).
-- No live Bedrock call has been made. Model access, the inference profile and the response format are unverified.
+- A live test has run: CLI scenarios S1, S2, S4 and S7 passed, S5 and S6 are partial, S3 was not run. The deployed agent ran discovery and the landing-zone check. Calls inside the Lambdas and the agent are not counted in the cost figure.
+- Live Bedrock calls work with Claude Sonnet 4.6. Merge plan JSON often comes wrapped in a code fence (the parser accepts it), and the output token caps are now 16,384 (plan) and 8,192 (assess).
 - Discovery runs as one Lambda invocation of up to 900 seconds. Scan fewer regions per call if a scan times out.
 - Repository URLs contain `<OWNER>` placeholders. Replace them before publishing.
-- The AgentCore resources have never been created in a real account. Not proven: the `aws:SourceArn` trust conditions of the Runtime and Gateway roles, the Gateway alarm dimension, the SigV4 MCP connection from the container to the Gateway, and the Runtime's read of the code zip (the role grants `s3:GetObject` on the one object; the docs do not say whether AgentCore reads it with the role or with the caller's credentials), and the container image build on this host (Docker was not available). See `docs/architecture/agentcore.md`.
+- Proven live: the AgentCore stack deploys (first deploy about 10 minutes), the Runtime starts from the zip (zip runtime), the Runtime role's trust conditions work, and the Gateway invoked the three tools tried (discovery, security, landing-zone) over SigV4. The Runtime MCP client timeout is 900 s, because the security tool takes about a minute.
+- Not proven: the Gateway alarm dimension, the container runtime mode (`-c agentRuntimeMode=container`; Docker was not available), the JWT option, and the merge-plan, conflicts and tracker tools through the Gateway. See `docs/architecture/agentcore.md`.
 - The diagrams use the icon set bundled in the `diagrams` package. Refresh it against the current AWS Architecture Icons when you update the package.

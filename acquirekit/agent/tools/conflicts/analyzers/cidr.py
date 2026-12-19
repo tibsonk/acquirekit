@@ -57,9 +57,12 @@ class _LabeledCidr:
     or subnet ID), and the region it lives in.
     """
 
-    __slots__ = ("cidr", "level", "owner_id", "region")
+    __slots__ = ("cidr", "is_default", "level", "owner_id", "region")
 
-    def __init__(self, cidr: str, level: str, owner_id: str, region: str) -> None:
+    def __init__(
+        self, cidr: str, level: str, owner_id: str, region: str, is_default: bool = False
+    ) -> None:
+        self.is_default = is_default
         self.cidr = cidr
         self.level = level
         self.owner_id = owner_id
@@ -114,12 +117,18 @@ class CIDRAnalyzer:
         """
         labeled: list[_LabeledCidr] = []
         for vpc in inventory.vpcs:
-            labeled.append(_LabeledCidr(vpc.cidr_block, "vpc", vpc.vpc_id, vpc.region))
+            labeled.append(
+                _LabeledCidr(vpc.cidr_block, "vpc", vpc.vpc_id, vpc.region, vpc.is_default)
+            )
             for extra_cidr in vpc.additional_cidr_blocks:
-                labeled.append(_LabeledCidr(extra_cidr, "vpc", vpc.vpc_id, vpc.region))
+                labeled.append(
+                    _LabeledCidr(extra_cidr, "vpc", vpc.vpc_id, vpc.region, vpc.is_default)
+                )
             for subnet in vpc.subnets:
                 labeled.append(
-                    _LabeledCidr(subnet.cidr_block, "subnet", subnet.subnet_id, vpc.region)
+                    _LabeledCidr(
+                        subnet.cidr_block, "subnet", subnet.subnet_id, vpc.region, vpc.is_default
+                    )
                 )
         return labeled
 
@@ -184,9 +193,15 @@ class CIDRAnalyzer:
         #    (Req 2.10). De-duplicate by conflict_id as we go: identical CIDRs
         #    across multiple resources collapse to a single entry (Req 7.11).
         seen_ids: set[str] = set()
+        default_pairs: list[tuple[_LabeledCidr, _LabeledCidr]] = []
         for i, j in _overlapping_pairs(acq_parsed, par_parsed):
             net_a, item_a = acq_parsed[i]
             net_b, item_b = par_parsed[j]
+            if item_a.is_default and item_b.is_default:
+                # A default VPC overlapping a default VPC (same 172.31.0.0/16 everywhere) is
+                # expected and nobody peers default VPCs: one INFO entry below.
+                default_pairs.append((item_a, item_b))
+                continue
             is_vpc_level = item_a.level == "vpc" and item_b.level == "vpc"
             severity = Severity.CRITICAL if is_vpc_level else Severity.HIGH
 
@@ -253,4 +268,41 @@ class CIDRAnalyzer:
                 )
             )
 
+        if default_pairs:
+            conflicts.append(self._default_vpc_summary(default_pairs))
         return conflicts, warnings
+
+    @staticmethod
+    def _default_vpc_summary(pairs: list[tuple[_LabeledCidr, _LabeledCidr]]) -> ConflictEntry:
+        """One INFO entry for every overlap between a default VPC and a default VPC."""
+        acquired_vpcs = sorted({a.owner_id for a, _ in pairs if a.level == "vpc"})
+        parent_vpcs = sorted({b.owner_id for _, b in pairs if b.level == "vpc"})
+        cidrs = sorted({a.cidr for a, _ in pairs if a.level == "vpc"})
+        return ConflictEntry(
+            conflict_id=_make_conflict_id(ConflictType.CIDR_OVERLAP, "default_vpc_summary"),
+            conflict_type=ConflictType.CIDR_OVERLAP,
+            severity=Severity.INFO,
+            title=(
+                f"Default VPCs overlap default VPCs ({len(acquired_vpcs)} acquired, "
+                f"{len(parent_vpcs)} parent)"
+            ),
+            description=(
+                "Every Region of every account has a default VPC with the same address range "
+                f"({', '.join(cidrs) or 'none'}). They overlap by design. Default VPCs are "
+                "rarely peered, so this is not an integration blocker. Overlaps between a "
+                "default VPC and a VPC you created are still raised on their own."
+            ),
+            acquired_resource_id=", ".join(acquired_vpcs[:5])
+            + (" ..." if len(acquired_vpcs) > 5 else ""),
+            parent_resource_id=", ".join(parent_vpcs[:5])
+            + (" ..." if len(parent_vpcs) > 5 else ""),
+            recommended_resolution=(
+                "No action unless a workload runs in a default VPC and must connect to the "
+                "parent network. Then move it to a VPC with a planned address range."
+            ),
+            metadata={
+                "acquired_default_vpcs": str(len(acquired_vpcs)),
+                "parent_default_vpcs": str(len(parent_vpcs)),
+                "overlapping_pairs": str(len(pairs)),
+            },
+        )

@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (found in a live test of the CLI and the deployed agent)
+
+- Discovery read `RoleLastUsed` from `iam.get_role_last_used`, an API that does not exist. It now reads it from `iam.get_role`, with no warning per role
+- The customer role (`acquired_role.json`, `acquired_role.yaml`, `stackset_role.yaml`) gets a policy `AcquireKitExtraRead` that allows `ce:GetCostAndUsage` and `resource-explorer-2:Search` (read-only). The Deny allow-list alone did not allow them, so both calls were denied
+- `sts:ExternalId` values in the trust policies that discovery collects are replaced by `[REDACTED]`. The role AcquireKit assumes carries its own ExternalId, and it ended up in `inventory.json`
+- A Region whose endpoint does not answer is skipped after the first failed call, and the connect timeout is 10 s. One scan had run for over an hour on such a Region
+- The merge plan parser accepts JSON wrapped in a code fence or prose. Output token caps are 16,384 (plan) and 8,192 (assess); both calls had stopped at the old caps. The first validation errors of a failed attempt are logged
+- A failed `sts:AssumeRole` (for example a wrong ExternalId) prints one `error:` line and exits 1 instead of a traceback
+- Tool Lambdas upload outputs with SSE-KMS and the project key (`ACQUIREKIT_OUTPUT_KMS_KEY_ARN`, set by CDK); the bucket policy had denied a plain `PutObject`
+- The AgentCore Runtime waits up to 900 s for a tool reply (the MCP client default of 30 s cut off the security tool)
+- `deploy_agent.sh`: `ACQUIREKIT_REQUIRE_APPROVAL` sets `--require-approval`; a second `--require-approval` argument was rejected
+- Landing-zone: LZ-ROOT-002 (no root MFA) says it is a security baseline and not a condition for Control Tower enrollment, and the plan prompt says root findings do not block the account move. The model had called it an enrollment blocker
+
 ### Changed
+
+- Conflict detection no longer raises a finding for roles that exist in every account: service-linked roles, `AWSReservedSSO_*`, `AWSControlTower*`, `aws-controltower-*`, `OrganizationAccountAccessRole`, `stacksets-exec-*`, CDK bootstrap roles and `AcquireKit*Role`. They make one INFO entry per analyzer. Add your own (for example the operator sign-in role) with `--expected-role PATTERN` or `ACQUIREKIT_EXPECTED_ROLES`. An external-account trust or broad policy that the parent role with the same name also has is an INFO entry too. A wildcard trust principal is always raised. A default VPC that overlaps a default VPC is one INFO entry, not CRITICAL. In the live test this cut a 97-conflict report to 54, with the seeded conflicts unchanged
+- Docs: the S5 seed uses `{"AWS": "*"}` as the principal; COST.md and the README give the measured figure of about 57,000 input tokens per plan call and about $3 per two-account run
 
 - All seven architecture diagrams were redrawn in the AWS reference style: current AWS Architecture Icons, AWS Cloud, account and Region group boxes, straight and right-angle arrows only, numbered step circles and a legend. They show the AgentCore Runtime and Gateway, the six Lambda tools, the two-hop organization scan, the ExternalId in Secrets Manager, the KMS-encrypted output bucket, CloudWatch and X-Ray, and Claude Sonnet 4.6 with a Guardrail. `make diagrams` now needs Pillow only (no Graphviz) and downloads the official icon package once. `scripts/check_diagrams.py` also fails on curved or diagonal arrows.
 

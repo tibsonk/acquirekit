@@ -60,7 +60,7 @@ class ClaudeAnalyzer:
     """
 
     MODEL_ID: str = DEFAULT_BASE_MODEL_ID
-    MAX_TOKENS: int = 4096
+    MAX_TOKENS: int = 8192
 
     # System prompt enforcing read-only analysis semantics (Req 10.3, 4.5).
     _SYSTEM_PROMPT: str = (

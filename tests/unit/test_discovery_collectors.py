@@ -245,6 +245,27 @@ def test_collector_emits_resource_type(scan: Any, resource_type: str) -> None:
     assert resource_type in types, f"{resource_type} missing; got {sorted(types)}"
 
 
+def test_iam_role_enrichment_makes_no_unknown_api_call(scan: Any) -> None:
+    """Live bug: a call to the non-existent ``iam.get_role_last_used`` warned once per role."""
+    bad = [w for w in scan.inventory.warnings if w.service == "iam"]
+    assert bad == []
+
+
+def test_external_id_in_trust_policy_is_redacted() -> None:
+    """Live bug: the scanned role's own trust policy put its ExternalId into inventory.json."""
+    from acquirekit.agent.tools.discovery.collectors.iam import _redact_external_ids
+
+    trust = {
+        "Statement": [
+            {"Condition": {"StringEquals": {"sts:ExternalId": "s3cret-value-0123456789"}}}
+        ]
+    }
+    out = _redact_external_ids(trust)
+    assert "s3cret" not in json.dumps(out)
+    assert "sts:ExternalId" in out["Statement"][0]["Condition"]["StringEquals"]
+    assert "s3cret" in json.dumps(trust)  # the input is not changed
+
+
 def test_s3_bucket_details_are_collected(scan: Any) -> None:
     bucket = next(r for r in scan.inventory.resources if r.resource_id == "ak-bucket-one")
     assert bucket.region == _REGION
@@ -452,3 +473,21 @@ def test_lambda_collector_redacts_environment_values() -> None:
     env = resources[0].properties["Environment"]["Variables"]
     assert env == {"DB_PASSWORD": "[REDACTED]", "TOKEN": "[REDACTED]"}
     assert "hunter2" not in json.dumps([r.model_dump(mode="json") for r in resources])
+
+
+def test_unreachable_region_endpoint_is_detected() -> None:
+    """Live bug: a Region whose endpoint timed out kept the scan running for hours."""
+    from acquirekit.agent.tools.discovery.scanner import _endpoint_unreachable
+    from acquirekit.outputs.schemas.inventory_schema import PartialDataWarning
+
+    timeout = PartialDataWarning(
+        service="ec2",
+        region="me-south-1",
+        error_code="UnexpectedError",
+        message="ec2.describe_instances unexpected page iteration failure (ConnectTimeoutError): x",
+    )
+    denied = PartialDataWarning(
+        service="ec2", region="us-east-1", error_code="UnauthorizedOperation", message="denied"
+    )
+    assert _endpoint_unreachable([denied, timeout])
+    assert not _endpoint_unreachable([denied])

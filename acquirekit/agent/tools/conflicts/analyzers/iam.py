@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from typing import Any
 
 from acquirekit.agent.tools.conflicts.common import _make_conflict_id
+from acquirekit.agent.tools.conflicts.expected import (
+    is_expected_role,
+    patterns_from_env,
+    summarize_names,
+)
 from acquirekit.outputs.schemas.conflict_schema import AnalysisWarning, ConflictEntry, ConflictType
 from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory, Severity
 
@@ -76,6 +82,16 @@ class IAMAnalyzer:
 
     #: Analyzer name used in :class:`AnalysisWarning` entries and log records.
     name: str = "IAMAnalyzer"
+
+    def __init__(self, expected_roles: Sequence[str] = ()) -> None:
+        """Roles that match ``expected_roles`` (``fnmatch`` patterns) or
+        ``ACQUIREKIT_EXPECTED_ROLES`` are not raised, on top of the built-in AWS list.
+
+        Only a wildcard trust principal is always raised. An external-account trust or a
+        broad policy is not raised when the role is expected, or when the parent role with
+        the same name has the same trust or policy (the parent already carries it).
+        """
+        self._expected_patterns = (*expected_roles, *patterns_from_env())
 
     # -- parsing helpers ----------------------------------------------------
 
@@ -245,9 +261,29 @@ class IAMAnalyzer:
                 seen_ids.add(entry.conflict_id)
                 conflicts.append(entry)
 
+        parent_roles = {r.role_name: r for r in parent.iam_roles}
+        skipped_names: set[str] = set()
+
         for role in acquired.iam_roles:
             role_name = role.role_name
             role_arn = role.arn
+            expected = is_expected_role(role_name, role_arn, self._expected_patterns)
+            parent_role = parent_roles.get(role_name)
+            parent_accounts: set[str] = set()
+            parent_policies: set[str] = set(
+                parent_role.attached_managed_policies if parent_role else []
+            )
+            parent_allow_all = False
+            if parent_role is not None:
+                try:
+                    parent_doc = self._coerce_policy_doc(parent_role.trust_policy)
+                    for pstmt in self._statements(parent_doc):
+                        if pstmt.get("Effect") != "Allow":
+                            continue
+                        parent_accounts |= self._classify_principal(pstmt.get("Principal"))[1]
+                        parent_allow_all = parent_allow_all or self._statement_is_allow_all(pstmt)
+                except Exception:  # noqa: BLE001 - a bad parent document means no match
+                    parent_accounts = set()
             try:
                 # --- Trust policy: parse defensively (Req 4.7) -------------
                 trust_doc = self._coerce_policy_doc(role.trust_policy)
@@ -311,7 +347,12 @@ class IAMAnalyzer:
                     )
 
                 # --- External-account trust → HIGH (Req 4.1, 4.2, 10.2) ----
-                for account_id in sorted(external_accounts):
+                known_accounts = (
+                    external_accounts if expected else external_accounts & parent_accounts
+                )
+                if known_accounts:
+                    skipped_names.add(role_name)
+                for account_id in sorted(external_accounts - known_accounts):
                     _add(
                         ConflictEntry(
                             conflict_id=_make_conflict_id(
@@ -364,6 +405,9 @@ class IAMAnalyzer:
                     policy_name = self._policy_name_from_arn(policy_arn)
                     if policy_name not in _OVERLY_PERMISSIVE_POLICY_NAMES:
                         continue
+                    if expected or policy_arn in parent_policies:
+                        skipped_names.add(role_name)
+                        continue
                     _add(
                         ConflictEntry(
                             conflict_id=_make_conflict_id(
@@ -408,7 +452,9 @@ class IAMAnalyzer:
                 # (b) A policy-document statement granting Allow Action:*
                 #     Resource:* (applied to the available trust document; see
                 #     the class note on inline-policy data availability).
-                if trust_allow_all:
+                if trust_allow_all and (expected or parent_allow_all):
+                    skipped_names.add(role_name)
+                elif trust_allow_all:
                     _add(
                         ConflictEntry(
                             conflict_id=_make_conflict_id(
@@ -461,4 +507,28 @@ class IAMAnalyzer:
                 )
                 continue
 
+        if skipped_names:
+            conflicts.append(self._summary(skipped_names))
         return conflicts, warnings
+
+    @staticmethod
+    def _summary(names: set[str]) -> ConflictEntry:
+        """One INFO entry for the roles whose trust or policy findings were left out."""
+        return ConflictEntry(
+            conflict_id=_make_conflict_id(ConflictType.IAM_CONTRADICTION, "role_summary"),
+            conflict_type=ConflictType.IAM_CONTRADICTION,
+            severity=Severity.INFO,
+            title=f"{len(names)} IAM role(s) have trust or policy findings that need no action",
+            description=(
+                "These roles are AWS-created or expected roles, or the parent role with the "
+                "same name has the same external-account trust or broad policy, so the "
+                "acquisition adds no new exposure: " + summarize_names(names) + "."
+            ),
+            acquired_resource_id="",
+            parent_resource_id="",
+            recommended_resolution=(
+                "No action. Review the list once. Add your own always-present roles with "
+                "--expected-role or ACQUIREKIT_EXPECTED_ROLES."
+            ),
+            metadata={"role_count": str(len(names))},
+        )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -73,6 +74,7 @@ class ConflictDetector:
         self,
         analyzers: list[ConflictAnalyzer] | None = None,
         logger: logging.Logger | None = None,
+        expected_roles: Sequence[str] = (),
     ) -> None:
         """Construct a detector, optionally injecting analyzers / a logger.
 
@@ -83,14 +85,16 @@ class ConflictDetector:
                 ``SecurityGroupAnalyzer``, ``QuotaAnalyzer``. Injection exists
                 so tests can substitute stubs (e.g. a raising analyzer to
                 exercise fault isolation).
+            expected_roles: Extra role-name patterns (``fnmatch``) that exist in every
+                account and are not raised, such as the operator sign-in role.
             logger: Logger for per-analyzer failure diagnostics. Defaults to
                 this module's logger.
         """
         if analyzers is None:
             analyzers = [
                 CIDRAnalyzer(),
-                NamingAnalyzer(),
-                IAMAnalyzer(),
+                NamingAnalyzer(expected_roles),
+                IAMAnalyzer(expected_roles),
                 SecurityGroupAnalyzer(),
                 QuotaAnalyzer(),
             ]

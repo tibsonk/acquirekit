@@ -3,10 +3,20 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 
 from acquirekit.agent.tools.conflicts.common import _make_conflict_id
+from acquirekit.agent.tools.conflicts.expected import (
+    is_expected_role,
+    patterns_from_env,
+    summarize_names,
+)
 from acquirekit.outputs.schemas.conflict_schema import AnalysisWarning, ConflictEntry, ConflictType
-from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory, Severity
+from acquirekit.outputs.schemas.inventory_schema import (
+    EnvironmentInventory,
+    IamRoleSummary,
+    Severity,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -60,22 +70,17 @@ class NamingAnalyzer:
     #: Analyzer name used in :class:`AnalysisWarning` entries and log records.
     name: str = "NamingAnalyzer"
 
+    def __init__(self, expected_roles: Sequence[str] = ()) -> None:
+        """Roles that match ``expected_roles`` (``fnmatch`` patterns) or
+        ``ACQUIREKIT_EXPECTED_ROLES`` are not raised, on top of the built-in AWS list."""
+        self._expected_patterns = (*expected_roles, *patterns_from_env())
+
     @staticmethod
     def _iam_role_index(
         inventory: EnvironmentInventory,
-    ) -> dict[str, tuple[str, str | None]]:
-        """Map each IAM role name to ``(resource_id, arn)`` (case-sensitive).
-
-        Keys are the raw ``role_name`` values so the comparison stays
-        case-sensitive (Requirement 3.9). The value carries the role name as
-        the resource ID and the role ARN (always present on
-        :class:`IamRoleSummary`, but typed optional here to share the
-        collision-emit helper with S3 / Lambda).
-        """
-        index: dict[str, tuple[str, str | None]] = {}
-        for role in inventory.iam_roles:
-            index[role.role_name] = (role.role_name, role.arn)
-        return index
+    ) -> dict[str, IamRoleSummary]:
+        """Map each IAM role name to its role (case-sensitive; Requirement 3.9)."""
+        return {role.role_name: role for role in inventory.iam_roles}
 
     def _resource_index(
         self,
@@ -191,6 +196,28 @@ class NamingAnalyzer:
             metadata=metadata,
         )
 
+    @staticmethod
+    def _role_summary(expected: list[str]) -> ConflictEntry:
+        """One INFO entry for the role names that exist on both sides by design."""
+        return ConflictEntry(
+            conflict_id=_make_conflict_id(ConflictType.NAMING_COLLISION, "iam_role_summary"),
+            conflict_type=ConflictType.NAMING_COLLISION,
+            severity=Severity.INFO,
+            title=f"{len(expected)} IAM role name(s) exist in both accounts and need no action",
+            description=(
+                "These roles are AWS service-linked, reserved, Control Tower, Organizations, "
+                "StackSets, CDK bootstrap or AcquireKit roles, or match an expected-role "
+                f"pattern, so they exist in every account: {summarize_names(expected)}."
+            ),
+            acquired_resource_id="",
+            parent_resource_id="",
+            recommended_resolution=(
+                "No action. Add your own always-present roles (for example the operator "
+                "sign-in role) with --expected-role or ACQUIREKIT_EXPECTED_ROLES."
+            ),
+            metadata={"resource_class": "IAM role", "expected_count": str(len(expected))},
+        )
+
     def analyze(
         self,
         acquired: EnvironmentInventory,
@@ -210,22 +237,30 @@ class NamingAnalyzer:
         # --- IAM roles: case-sensitive role_name match → HIGH (Req 3.1/3.4) ---
         acq_roles = self._iam_role_index(acquired)
         par_roles = self._iam_role_index(parent)
-        for name in acq_roles.keys() & par_roles.keys():
-            acq_id, acq_arn = acq_roles[name]
-            par_id, par_arn = par_roles[name]
+        expected_names: list[str] = []
+        for name in sorted(acq_roles.keys() & par_roles.keys()):
+            acq_role, par_role = acq_roles[name], par_roles[name]
+            # Roles that exist in every account by design leave nothing to resolve: one
+            # INFO entry below. A same-named role with the same definition is still a collision.
+            if is_expected_role(name, acq_role.arn, self._expected_patterns):
+                expected_names.append(name)
+                continue
             entry = self._make_entry(
                 resource_class="IAM role",
                 display_name=name,
                 severity=Severity.HIGH,
-                acquired_id=acq_id,
-                acquired_arn=acq_arn,
-                parent_id=par_id,
-                parent_arn=par_arn,
+                acquired_id=acq_role.role_name,
+                acquired_arn=acq_role.arn,
+                parent_id=par_role.role_name,
+                parent_arn=par_role.arn,
                 key_parts=["iam_role", name],
             )
             if entry.conflict_id not in seen_ids:
                 seen_ids.add(entry.conflict_id)
                 conflicts.append(entry)
+
+        if expected_names:
+            conflicts.append(self._role_summary(expected_names))
 
         # --- S3 buckets: case-INSENSITIVE name match → CRITICAL (Req 3.2/3.5) -
         acq_buckets = self._resource_index(

@@ -49,6 +49,14 @@ from acquirekit.outputs.schemas.inventory_schema import (
 # ---------------------------------------------------------------------------
 
 
+def _endpoint_unreachable(region_warnings: list[PartialDataWarning]) -> bool:
+    """True when a collector could not reach the Region's endpoint at all."""
+    return any(
+        w.error_code == "EndpointConnectionError" or "ConnectTimeoutError" in w.message
+        for w in region_warnings
+    )
+
+
 class DiscoveryScanner:
     """Top-level orchestrator for a Module 1 discovery scan.
 
@@ -395,6 +403,12 @@ class DiscoveryScanner:
                     )
                     resources.extend(region_resources)
                     warnings.extend(region_warnings)
+                    if _endpoint_unreachable(region_warnings):
+                        # Live bug: an enabled Region whose endpoint does not answer (for
+                        # example a Region with a regional outage) cost one full retry
+                        # budget per remaining collector, so a scan ran for hours.
+                        # Skip the rest of this Region after the first unreachable call.
+                        raise RuntimeError("regional endpoint unreachable; Region skipped")
 
                 # VpcCollector exposes per-region VpcSummary objects via
                 # the ``extra_summaries`` attribute (Requirement 3.9).

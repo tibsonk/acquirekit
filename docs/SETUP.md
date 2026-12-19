@@ -171,7 +171,7 @@ export ACQUIREKIT_OUTPUT_PATH=./outputs/
 | `ACQUIREKIT_AGENT_RUNTIME_ARN` | ARN of the deployed AgentCore Runtime (the `AgentRuntimeArn` stack output). Used by `acquirekit agent invoke` |
 | `ACQUIREKIT_GATEWAY_URL` | Runtime container only. URL of the AgentCore Gateway. The CDK stack sets it |
 | `ACQUIREKIT_MODEL_ID` | Optional. Overrides the model or inference profile ID used by Modules 2 and 4 |
-| `ACQUIREKIT_MAX_TOKENS` | Optional. Output token cap per Bedrock call (default 8192 for Module 4, 4096 for Module 2) |
+| `ACQUIREKIT_MAX_TOKENS` | Optional. Output token cap per Bedrock call (default 16384 for Module 4, 8192 for Module 2) |
 | `ACQUIREKIT_GUARDRAIL_ID`, `ACQUIREKIT_GUARDRAIL_VERSION` | Optional. Apply a Bedrock Guardrail to every model call. The version defaults to `DRAFT`; use a numbered version in production |
 | `ACQUIREKIT_MAX_ATTEMPTS` | Optional. Retry budget for the AWS calls Discovery makes (default 5, adaptive mode) |
 | `ACQUIREKIT_BEDROCK_MAX_ATTEMPTS`, `ACQUIREKIT_BEDROCK_READ_TIMEOUT` | Optional. Retry budget (default 5) and read timeout in seconds (default 120) for the Bedrock client |

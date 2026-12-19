@@ -77,7 +77,11 @@ def _max_attempts() -> int:
 # (Req 1.6). Adaptive mode adds client-side rate limiting, which matters when
 # discovery fans out over many services and regions. Centralized here so
 # collectors cannot accidentally bypass it.
-_CLIENT_RETRY_CONFIG = Config(retries={"mode": "adaptive", "max_attempts": _max_attempts()})
+# ``connect_timeout`` is 10 s (botocore default 60 s) so an unreachable Region endpoint
+# fails fast.
+_CLIENT_RETRY_CONFIG = Config(
+    retries={"mode": "adaptive", "max_attempts": _max_attempts()}, connect_timeout=10
+)
 
 
 def _now_utc() -> datetime:

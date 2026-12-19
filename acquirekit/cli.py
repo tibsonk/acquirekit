@@ -47,8 +47,8 @@ _TAKES_ARGV = frozenset({"discover", "conflicts", "landing-zone"})
 
 
 # Bedrock call limits set inside the modules (merge_plan.py, security/).
-_PLAN_MAX_OUTPUT_TOKENS = 8192
-_ASSESS_MAX_OUTPUT_TOKENS = 4096
+_PLAN_MAX_OUTPUT_TOKENS = 16384
+_ASSESS_MAX_OUTPUT_TOKENS = 8192
 # shortcut: list prices for Claude Sonnet on Bedrock (USD per 1M tokens), hard-coded;
 # check docs/COST.md sources and update when prices change.
 _USD_PER_M_INPUT = 3.0
@@ -80,6 +80,8 @@ def invoke(subcommand: str, argv: Sequence[str]) -> int:
     Some module entry points read ``sys.argv`` and call ``sys.exit``; both are
     handled here so callers can chain modules.
     """
+    from acquirekit.agent.errors import OutputWriteError, RegionEnumerationError, STSAssumeRoleError
+
     module_name, func_name, _ = _MODULES[subcommand]
     func: Callable[..., object] = getattr(import_module(module_name), func_name)
     saved = sys.argv
@@ -89,6 +91,10 @@ def invoke(subcommand: str, argv: Sequence[str]) -> int:
             result = func(list(argv)) if subcommand in _TAKES_ARGV else func()
         except SystemExit as exc:
             return _exit_code(exc.code)
+        except (STSAssumeRoleError, RegionEnumerationError, OutputWriteError) as exc:
+            # Live bug: a wrong ExternalId ended in a Python traceback.
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
         return _exit_code(result)
     finally:
         sys.argv = saved

@@ -1758,3 +1758,12 @@ class TestCLIArgumentHandling:
 
         # Verify outputs were written to the env var directory
         assert (env_output_dir / "merge_plan.json").exists()
+
+
+def test_validate_response_accepts_fenced_json() -> None:
+    """Live bug: Claude wrapped the plan in a ```json fence, so every attempt failed to parse."""
+    from acquirekit.outputs.schemas.merge_plan_schema import validate_response
+
+    errors = validate_response('Here is the plan:\n```json\n{"x": 1}\n```\n')
+    assert isinstance(errors, list)
+    assert not any("JSON parse error" in e for e in errors)
