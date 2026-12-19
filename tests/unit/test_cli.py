@@ -63,7 +63,8 @@ def test_role_link_builds_quick_create_url(capsys: pytest.CaptureFixture[str]) -
     url = capsys.readouterr().out.strip()
     assert "#/stacks/quickcreate?templateURL=https%3A%2F%2Fb.s3.amazonaws.com%2Fr.yaml" in url
     assert "param_ParentAccountId=111111111111" in url
-    assert "param_DiscoveryRoleArn=" in url
+    assert "param_TrustedRoleArns=" in url
+    assert "AcquireKitDiscoveryRole" in url
     assert "AgentRoleArn" not in url
     assert "ExternalId" not in url
     assert cli.main([*argv, "--parent-account", "abc"]) == 2

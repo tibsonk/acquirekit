@@ -16,9 +16,10 @@
 # CUSTOMER-FACING PARAMETERS:
 #   - ParentAccountId : 12-digit AWS account ID of the AcquireKit parent
 #                       account that hosts the agent and Lambda functions.
-#   - DiscoveryRoleArn: ARN of AcquireKitDiscoveryRole in the parent account.
-#   - TrackerRoleArn  : Optional. ARN of AcquireKitTrackerRole; set it to let
-#                       the Integration Tracker read Config/CloudTrail here.
+#   - TrustedRoleArns : Comma-separated role ARNs in the parent account that
+#                       may assume this role: your operator role, and for the
+#                       deployed agent AcquireKitDiscoveryRole and
+#                       AcquireKitTrackerRole.
 #   - PermissionsBoundaryArn : Optional managed policy ARN used as the role's
 #                       permissions boundary (for accounts that require one).
 #   - ExternalId      : Shared secret string (NoEcho, min length 16) configured
@@ -30,8 +31,8 @@
 #                       a 16-character minimum.
 #
 # SECURITY POSTURE (defense-in-depth):
-#   1. Trust policy names the parent discovery Lambda role (DiscoveryRoleArn)
-#      and, optionally, the tracker Lambda role (TrackerRoleArn) as the only
+#   1. Trust policy names the roles in TrustedRoleArns (operator role and the
+#      deployed Lambda roles) as the only
 #      principals, and requires the ParentAccountId and a matching
 #      sts:ExternalId.
 #   2. AWS-managed `SecurityAudit` policy — read-only across security-relevant
@@ -59,8 +60,7 @@
 #       --capabilities CAPABILITY_NAMED_IAM \
 #       --parameter-overrides \
 #           ParentAccountId=<PARENT_ACCOUNT_ID> \
-#           DiscoveryRoleArn=arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitDiscoveryRole \
-#           TrackerRoleArn=arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitTrackerRole \
+#           "TrustedRoleArns=arn:aws:iam::<PARENT_ACCOUNT_ID>:role/<OPERATOR_ROLE>,arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitDiscoveryRole" \
 #           ExternalId=<shared-secret-min-16-chars>
 # =============================================================================
 
@@ -78,22 +78,15 @@ Parameters:
     AllowedPattern: ^\d{12}$
     ConstraintDescription: ParentAccountId must be exactly 12 digits.
 
-  DiscoveryRoleArn:
-    Type: String
+  TrustedRoleArns:
+    Type: CommaDelimitedList
     Description: >-
-      ARN of AcquireKitDiscoveryRole (the discovery Lambda role) in the parent
-      account. It may assume the read-only role.
-    AllowedPattern: ^arn:aws:iam::\d{12}:role/[\w+=,.@/-]+$
-    ConstraintDescription: DiscoveryRoleArn must be an IAM role ARN.
-
-  TrackerRoleArn:
-    Type: String
-    Default: ''
-    Description: >-
-      Optional. ARN of AcquireKitTrackerRole in the parent account. When set,
-      the Integration Tracker may also assume the read-only role.
-    AllowedPattern: ^$|^arn:aws:iam::\d{12}:role/[\w+=,.@/-]+$
-    ConstraintDescription: TrackerRoleArn must be empty or an IAM role ARN.
+      Comma-separated ARNs of the roles in the parent account that may assume
+      the read-only role. Put the operator role (the one you run the CLI as)
+      and, for the deployed agent, AcquireKitDiscoveryRole and
+      AcquireKitTrackerRole. The roles must exist and have no path problems.
+    AllowedPattern: ^arn:aws:iam::\d{12}:role/[\w+=.@/-]+(,\s*arn:aws:iam::\d{12}:role/[\w+=.@/-]+)*$
+    ConstraintDescription: TrustedRoleArns must be a comma-separated list of IAM role ARNs.
 
   PermissionsBoundaryArn:
     Type: String
@@ -116,9 +109,6 @@ Parameters:
     ConstraintDescription: ExternalId must be 16 to 1224 characters.
 
 Conditions:
-  HasTrackerRole:
-    Fn::Not:
-      - Fn::Equals: [!Ref TrackerRoleArn, '']
   HasPermissionsBoundary:
     Fn::Not:
       - Fn::Equals: [!Ref PermissionsBoundaryArn, '']
@@ -142,10 +132,7 @@ Resources:
             Effect: Allow
             Principal:
               AWS:
-                Fn::If:
-                  - HasTrackerRole
-                  - [!Ref DiscoveryRoleArn, !Ref TrackerRoleArn]
-                  - [!Ref DiscoveryRoleArn]
+                !Ref TrustedRoleArns
             Action: sts:AssumeRole
             Condition:
               StringEquals:

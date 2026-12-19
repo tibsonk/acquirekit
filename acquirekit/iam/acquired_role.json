@@ -8,18 +8,11 @@
       "AllowedPattern": "^\\d{12}$",
       "ConstraintDescription": "ParentAccountId must be exactly 12 digits."
     },
-    "DiscoveryRoleArn": {
-      "Type": "String",
-      "Description": "ARN of AcquireKitDiscoveryRole (the discovery Lambda role) in the parent account. It may assume the read-only role.",
-      "AllowedPattern": "^arn:aws:iam::\\d{12}:role/[\\w+=,.@/-]+$",
-      "ConstraintDescription": "DiscoveryRoleArn must be an IAM role ARN."
-    },
-    "TrackerRoleArn": {
-      "Type": "String",
-      "Default": "",
-      "Description": "Optional. ARN of AcquireKitTrackerRole in the parent account. When set, the Integration Tracker may also assume the read-only role.",
-      "AllowedPattern": "^$|^arn:aws:iam::\\d{12}:role/[\\w+=,.@/-]+$",
-      "ConstraintDescription": "TrackerRoleArn must be empty or an IAM role ARN."
+    "TrustedRoleArns": {
+      "Type": "CommaDelimitedList",
+      "Description": "Comma-separated ARNs of the roles in the parent account that may assume the read-only role. Put the operator role (the one you run the CLI as) and, for the deployed agent, AcquireKitDiscoveryRole and AcquireKitTrackerRole. The roles must exist and have no path problems.",
+      "AllowedPattern": "^arn:aws:iam::\\d{12}:role/[\\w+=.@/-]+(,\\s*arn:aws:iam::\\d{12}:role/[\\w+=.@/-]+)*$",
+      "ConstraintDescription": "TrustedRoleArns must be a comma-separated list of IAM role ARNs."
     },
     "PermissionsBoundaryArn": {
       "Type": "String",
@@ -38,18 +31,6 @@
     }
   },
   "Conditions": {
-    "HasTrackerRole": {
-      "Fn::Not": [
-        {
-          "Fn::Equals": [
-            {
-              "Ref": "TrackerRoleArn"
-            },
-            ""
-          ]
-        }
-      ]
-    },
     "HasPermissionsBoundary": {
       "Fn::Not": [
         {
@@ -89,22 +70,7 @@
               "Effect": "Allow",
               "Principal": {
                 "AWS": {
-                  "Fn::If": [
-                    "HasTrackerRole",
-                    [
-                      {
-                        "Ref": "DiscoveryRoleArn"
-                      },
-                      {
-                        "Ref": "TrackerRoleArn"
-                      }
-                    ],
-                    [
-                      {
-                        "Ref": "DiscoveryRoleArn"
-                      }
-                    ]
-                  ]
+                  "Ref": "TrustedRoleArns"
                 }
               },
               "Action": "sts:AssumeRole",

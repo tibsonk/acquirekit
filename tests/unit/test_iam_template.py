@@ -56,14 +56,15 @@ def test_trust_policy_and_session(acquired: dict[str, Any]) -> None:
     assert props["MaxSessionDuration"] == 3600
     stmt = props["AssumeRolePolicyDocument"]["Statement"][0]
     assert stmt["Condition"]["StringEquals"]["sts:ExternalId"] == {"Ref": "ExternalId"}
-    assert stmt["Principal"]["AWS"] == {
-        "Fn::If": [
-            "HasTrackerRole",
-            [{"Ref": "DiscoveryRoleArn"}, {"Ref": "TrackerRoleArn"}],
-            [{"Ref": "DiscoveryRoleArn"}],
-        ]
-    }
-    assert acquired["Parameters"]["TrackerRoleArn"]["Default"] == ""
+    assert stmt["Principal"]["AWS"] == {"Ref": "TrustedRoleArns"}
+    assert stmt["Condition"]["StringEquals"]["aws:PrincipalAccount"] == {"Ref": "ParentAccountId"}
+    param = acquired["Parameters"]["TrustedRoleArns"]
+    assert param["Type"] == "CommaDelimitedList"
+    pattern = re.compile(param["AllowedPattern"])
+    operator = "arn:aws:iam::111111111111:role/Operator"
+    lam = "arn:aws:iam::111111111111:role/AcquireKitDiscoveryRole"
+    assert pattern.fullmatch(operator) and pattern.fullmatch(f"{operator},{lam}")
+    assert not pattern.fullmatch("") and not pattern.fullmatch("arn:aws:iam::1:role/x")
     assert set(props["ManagedPolicyArns"]) == {
         "arn:aws:iam::aws:policy/SecurityAudit",
         "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess",

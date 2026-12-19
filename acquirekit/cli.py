@@ -348,6 +348,7 @@ def build_role_link(
     region: str = "us-east-1",
     external_id: str | None = None,
     tracker_role_arn: str | None = None,
+    operator_role_arn: str | None = None,
 ) -> str:
     """Build a CloudFormation quick-create URL for the read-only role."""
     if not template_url.startswith("https://"):
@@ -357,9 +358,8 @@ def build_role_link(
     if not re.fullmatch(r"[a-z]{2}(-[a-z]+)+-\d", region):
         raise ValueError("--region looks wrong")
     role = discovery_role_arn or f"arn:aws:iam::{parent_account}:role/AcquireKitDiscoveryRole"
-    params = {"ParentAccountId": parent_account, "DiscoveryRoleArn": role}
-    if tracker_role_arn:
-        params["TrackerRoleArn"] = tracker_role_arn
+    roles = [r for r in (operator_role_arn, role, tracker_role_arn) if r]
+    params = {"ParentAccountId": parent_account, "TrustedRoleArns": ",".join(roles)}
     if external_id:
         params["ExternalId"] = external_id
     query = "&".join(
@@ -389,6 +389,10 @@ def role_link_command(argv: Sequence[str]) -> int:
         "--tracker-role-arn",
         help="Optional: AcquireKitTrackerRole in the parent account, to let the tracker assume the role.",
     )
+    p.add_argument(
+        "--operator-role-arn",
+        help="Optional: the parent-account role you run the CLI as, so it may assume the role too.",
+    )
     p.add_argument("--region", default="us-east-1")
     p.add_argument(
         "--external-id",
@@ -403,6 +407,7 @@ def role_link_command(argv: Sequence[str]) -> int:
             ns.region,
             ns.external_id,
             ns.tracker_role_arn,
+            ns.operator_role_arn,
         )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
