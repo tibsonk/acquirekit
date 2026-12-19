@@ -1,0 +1,224 @@
+{
+  "schema_version": "1.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "organization_id": "o-exampleorg1",
+  "management_account_id": "111111111111",
+  "feature_set": "ALL",
+  "root_id": "r-ex01",
+  "enabled_policy_types": [
+    "SERVICE_CONTROL_POLICY"
+  ],
+  "ous": [
+    {
+      "ou_id": "ou-ex01-secure01",
+      "name": "Security",
+      "parent_id": "r-ex01",
+      "path": "Root/Security",
+      "arn": "arn:aws:organizations::111111111111:ou/o-exampleorg1/ou-ex01-secure01"
+    },
+    {
+      "ou_id": "ou-ex01-infra001",
+      "name": "Infrastructure",
+      "parent_id": "r-ex01",
+      "path": "Root/Infrastructure",
+      "arn": "arn:aws:organizations::111111111111:ou/o-exampleorg1/ou-ex01-infra001"
+    },
+    {
+      "ou_id": "ou-ex01-worklo01",
+      "name": "Workloads",
+      "parent_id": "r-ex01",
+      "path": "Root/Workloads",
+      "arn": "arn:aws:organizations::111111111111:ou/o-exampleorg1/ou-ex01-worklo01"
+    }
+  ],
+  "accounts": [
+    {
+      "account_id": "111111111111",
+      "name": "Management",
+      "parent_id": "r-ex01"
+    },
+    {
+      "account_id": "333333333333",
+      "name": "Audit",
+      "parent_id": "ou-ex01-secure01"
+    },
+    {
+      "account_id": "555555555555",
+      "name": "Log Archive",
+      "parent_id": "ou-ex01-secure01"
+    },
+    {
+      "account_id": "666666666666",
+      "name": "Network Hub",
+      "parent_id": "ou-ex01-infra001"
+    }
+  ],
+  "policies": [
+    {
+      "policy_id": "p-FullAWSAccess",
+      "name": "FullAWSAccess",
+      "policy_type": "SERVICE_CONTROL_POLICY",
+      "aws_managed": true,
+      "target_ids": [
+        "r-ex01"
+      ],
+      "unconditional_denied_actions": [],
+      "deny_all_except_services": null,
+      "allowed_regions": null
+    },
+    {
+      "policy_id": "p-regions01",
+      "name": "ApprovedRegionsOnly",
+      "policy_type": "SERVICE_CONTROL_POLICY",
+      "aws_managed": false,
+      "target_ids": [
+        "r-ex01"
+      ],
+      "unconditional_denied_actions": [],
+      "deny_all_except_services": null,
+      "allowed_regions": [
+        "us-east-1",
+        "us-east-2"
+      ]
+    },
+    {
+      "policy_id": "p-nowarehouse",
+      "name": "DenyRedshiftAndIamUsers",
+      "policy_type": "SERVICE_CONTROL_POLICY",
+      "aws_managed": false,
+      "target_ids": [
+        "r-ex01"
+      ],
+      "unconditional_denied_actions": [
+        "redshift:*",
+        "iam:CreateUser"
+      ],
+      "deny_all_except_services": null,
+      "allowed_regions": null
+    }
+  ],
+  "trusted_access_services": [
+    "sso.amazonaws.com",
+    "ram.amazonaws.com",
+    "guardduty.amazonaws.com",
+    "securityhub.amazonaws.com"
+  ],
+  "delegated_admins": [
+    {
+      "account_id": "333333333333",
+      "services": [
+        "guardduty.amazonaws.com",
+        "securityhub.amazonaws.com"
+      ]
+    },
+    {
+      "account_id": "555555555555",
+      "services": [
+        "cloudtrail.amazonaws.com"
+      ]
+    },
+    {
+      "account_id": "666666666666",
+      "services": [
+        "ipam.amazonaws.com",
+        "ram.amazonaws.com"
+      ]
+    }
+  ],
+  "control_tower": {
+    "enabled": true,
+    "landing_zone_arn": "arn:aws:controltower:us-east-1:111111111111:landingzone/EXAMPLE0000000000",
+    "version": "3.3",
+    "latest_available_version": "3.3",
+    "status": "ACTIVE",
+    "drift_status": "IN_SYNC",
+    "governed_regions": [
+      "us-east-1",
+      "us-east-2"
+    ],
+    "enabled_controls": [
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_CLOUDTRAIL_ENABLED",
+        "target_identifier": "ou-ex01-secure01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_CONFIG_ENABLED",
+        "target_identifier": "ou-ex01-secure01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_CONFIG_CHANGE_PROHIBITED",
+        "target_identifier": "ou-ex01-secure01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_IAM_ROLE_CHANGE_PROHIBITED",
+        "target_identifier": "ou-ex01-secure01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_LAMBDA_CHANGE_PROHIBITED",
+        "target_identifier": "ou-ex01-secure01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_CLOUDTRAIL_ENABLED",
+        "target_identifier": "ou-ex01-infra001",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_CONFIG_ENABLED",
+        "target_identifier": "ou-ex01-infra001",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_CONFIG_CHANGE_PROHIBITED",
+        "target_identifier": "ou-ex01-infra001",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_IAM_ROLE_CHANGE_PROHIBITED",
+        "target_identifier": "ou-ex01-infra001",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_LAMBDA_CHANGE_PROHIBITED",
+        "target_identifier": "ou-ex01-infra001",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_CLOUDTRAIL_ENABLED",
+        "target_identifier": "ou-ex01-worklo01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_CONFIG_ENABLED",
+        "target_identifier": "ou-ex01-worklo01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_CONFIG_CHANGE_PROHIBITED",
+        "target_identifier": "ou-ex01-worklo01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_IAM_ROLE_CHANGE_PROHIBITED",
+        "target_identifier": "ou-ex01-worklo01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_LAMBDA_CHANGE_PROHIBITED",
+        "target_identifier": "ou-ex01-worklo01",
+        "status": "SUCCEEDED"
+      },
+      {
+        "control_identifier": "arn:aws:controltower:us-east-1::control/AWS-GR_REGION_DENY",
+        "target_identifier": "r-ex01",
+        "status": "SUCCEEDED"
+      }
+    ],
+    "enabled_baselines": []
+  },
+  "warnings": []
+}

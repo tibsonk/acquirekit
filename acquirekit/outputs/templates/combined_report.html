@@ -31,6 +31,8 @@ th{background:var(--card)}
 .sev{font-weight:700;white-space:nowrap}
 .sev-CRITICAL,.pri-critical{color:var(--critical)}.sev-HIGH,.pri-high{color:var(--high)}
 .sev-MEDIUM,.pri-medium{color:var(--medium)}.sev-LOW,.pri-low{color:var(--low)}.sev-INFO{color:var(--info)}
+pre{background:var(--card);border:1px solid var(--line);padding:.5rem;overflow-x:auto;white-space:pre-wrap}
+details{margin:.75rem 0}summary{cursor:pointer}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;word-break:break-all}
 progress{width:100%;height:1rem}
 .note{border-left:4px solid var(--line);padding:.25rem .75rem;background:var(--card)}
@@ -56,6 +58,8 @@ main,header{max-width:none;padding:0}
 {% if scorecard %}<li><a href="#scorecard">Security scorecard</a></li>{% endif %}
 {% if conflicts %}<li><a href="#conflicts">Conflicts</a></li>{% endif %}
 {% if landing_zone %}<li><a href="#landing-zone">Landing zone</a></li>{% endif %}
+{% if mapping %}<li><a href="#mapping">Management-account mapping</a></li>{% endif %}
+{% if runbook %}<li><a href="#runbook">Migration runbook</a></li>{% endif %}
 {% if plan %}<li><a href="#plan">Merge plan</a></li>{% endif %}
 {% if tracker %}<li><a href="#tracker">Tracker</a></li>{% endif %}
 </ul></nav>
@@ -71,13 +75,14 @@ main,header{max-width:none;padding:0}
 {% if plan %}<div class="card"><b>{{ plan.total_estimated_weeks }}</b>estimated weeks, {{ plan.phases|length }} phases</div>{% endif %}
 {% if tracker %}<div class="card"><b>{{ tracker.summary.completion_percentage }}%</b>of {{ tracker.summary.total_tasks }} tasks complete</div>{% endif %}
 </div>
-{% if scorecard or conflicts or landing_zone %}
+{% if scorecard or conflicts or landing_zone or mapping %}
 <div class="table-wrap"><table>
 <caption>Findings by severity</caption>
 <thead><tr><th scope="col">Source</th>{% for s in severities %}<th scope="col">{{ s }}</th>{% endfor %}</tr></thead>
 <tbody>
 {% if scorecard %}<tr><th scope="row">Security gaps</th>{% for s in severities %}<td>{{ scorecard.summary.gaps_by_severity.get(s, 0) }}</td>{% endfor %}</tr>{% endif %}
 {% if landing_zone %}<tr><th scope="row">Landing zone</th>{% for s in severities %}<td>{{ landing_zone.findings|selectattr("severity","equalto",s)|list|length }}</td>{% endfor %}</tr>{% endif %}
+{% if mapping %}<tr><th scope="row">Account mapping</th>{% for s in severities %}<td>{{ mapping_counts.get(s, 0) }}</td>{% endfor %}</tr>{% endif %}
 {% if conflicts %}<tr><th scope="row">Conflicts</th>{% for s in severities %}<td>{{ conflicts.summary.conflicts_by_severity.get(s, 0) }}</td>{% endfor %}</tr>{% endif %}
 </tbody></table></div>
 {% endif %}
@@ -128,6 +133,87 @@ main,header{max-width:none;padding:0}
 {% endfor %}
 </tbody>
 </table>
+</section>
+{% endif %}
+
+{% if mapping %}
+<section aria-labelledby="mapping">
+<h2 id="mapping">Management-account mapping</h2>
+<p>Account <code>{{ mapping.acquired_account_id }}</code> into organization <code>{{ mapping.parent_organization_id or "unknown" }}</code> (management account <code>{{ mapping.management_account_id or "unknown" }}</code>).</p>
+<p><strong>Target OU:</strong> {{ "create " if mapping.target_ou.create }}<code>{{ mapping.target_ou.path }}</code> <span class="sev sev-{{ mapping.target_ou.severity }}">{{ mapping.target_ou.severity }}</span>. {{ mapping.target_ou.reason }} {{ mapping.target_ou.recommended_action }}</p>
+<h3>SCPs on the path</h3>
+{% if mapping.scps_on_path %}<p>{% for p in mapping.scps_on_path %}<code>{{ p.name }}</code> (on {{ p.attached_to }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% else %}<p>No SCP is attached on this path.</p>{% endif %}
+{% if mapping.scp_impacts %}
+<div class="table-wrap"><table>
+<caption>What the SCPs deny or break ({{ mapping.scp_impacts|length }})</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">Policy</th><th scope="col">Denied</th><th scope="col">Affects</th><th scope="col">Action</th></tr></thead>
+<tbody>
+{% for i in mapping.scp_impacts %}
+<tr><td class="sev sev-{{ i.severity }}">{{ i.severity }}</td><td>{{ i.owner }}</td><td>{{ i.policy_name }}</td><td>{{ i.denied|join(", ") }}</td><td>{% for a in i.affected %}{{ a.count }} x <code>{{ a.resource_type }}</code>{% if not loop.last %}<br>{% endif %}{% else %}none discovered{% endfor %}</td><td>{{ i.recommended_action }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p>None of these SCPs denies a service, action or Region the account uses.</p>{% endif %}
+{% if mapping.control_impacts %}
+<div class="table-wrap"><table>
+<caption>Control Tower controls that will flag the account</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">Controls</th><th scope="col">Flags</th><th scope="col">Action</th></tr></thead>
+<tbody>
+{% for c in mapping.control_impacts %}
+<tr><td class="sev sev-{{ c.severity }}">{{ c.severity }}</td><td>{{ c.owner }}</td><td>{{ c.title }} ({{ c.control_ids|length }})</td><td>{{ c.flags }}</td><td>{{ c.recommended_action }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% endif %}
+<div class="table-wrap"><table>
+<caption>Shared jobs taken over by parent accounts</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">Job</th><th scope="col">Parent account</th><th scope="col">Found by</th><th scope="col">Action</th></tr></thead>
+<tbody>
+{% for j in mapping.shared_jobs %}
+<tr><td class="sev sev-{{ j.severity }}">{{ j.severity }}</td><td>{{ j.owner }}</td><td>{{ j.job }}</td><td>{{ j.parent_account_name }} <code>{{ j.parent_account_id or "none" }}</code></td><td>{{ j.found_by }}</td><td>{{ j.recommended_action }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<div class="table-wrap"><table>
+<caption>Network ranges against the parent</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">VPCs</th><th scope="col">Range</th><th scope="col">Overlaps</th><th scope="col">Proposed range</th><th scope="col">Action</th></tr></thead>
+<tbody>
+{% for c in mapping.cidr %}
+<tr><td class="sev sev-{{ c.severity }}">{{ c.severity }}</td><td>{{ c.owner }}</td><td><code>{{ c.vpc_ids|join(", ") }}</code> ({{ c.regions|join(", ") }})</td><td><code>{{ c.cidr }}</code>{% if c.is_default %} (default){% endif %}</td><td>{{ c.overlaps|join("; ") or "none" }}</td><td>{% if c.proposed_cidr %}<code>{{ c.proposed_cidr }}</code>{% else %}-{% endif %}</td><td>{{ c.recommended_action }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<div class="table-wrap"><table>
+<caption>IAM and Identity Center mapping</caption>
+<thead><tr><th scope="col">Severity</th><th scope="col">Owner</th><th scope="col">Source</th><th scope="col">Treatment</th><th scope="col">Permission set</th><th scope="col">Group</th><th scope="col">Action</th></tr></thead>
+<tbody>
+{% for i in mapping.identity %}
+<tr><td class="sev sev-{{ i.severity }}">{{ i.severity }}</td><td>{{ i.owner }}</td><td>{{ i.source_kind }}: {{ i.source_names[:5]|join(", ") }}{% if i.source_names|length > 5 %} and {{ i.source_names|length - 5 }} more{% endif %}</td><td>{{ i.treatment }}</td><td>{{ i.permission_set or "-" }}</td><td>{{ i.group_name or "-" }}</td><td>{{ i.recommended_action }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+{% endif %}
+
+{% if runbook %}
+<section aria-labelledby="runbook">
+<h2 id="runbook">Migration runbook</h2>
+<p class="note">AcquireKit wrote this runbook and never runs it. Run each step as the named role in the named account, then run its check. Steps marked HARD TO UNDO need a second person. The same runbook is in <code>runbook.md</code>, <code>runbook.json</code> and the print-only <code>runbook.sh</code>.</p>
+<p>Target OU <code>{{ runbook.target_ou_path }}</code>. {{ runbook.phases|length }} phases, {{ runbook.phases|map(attribute="steps")|map("length")|sum }} steps.</p>
+{% if runbook.warnings %}<ul>{% for w in runbook.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+{% for ph in runbook.phases %}
+<details{% if ph.number < 2 %} open{% endif %}>
+<summary><strong>{{ ph.phase_id }} {{ ph.name }}</strong> ({{ ph.steps|length }} steps)</summary>
+<p class="muted">{{ ph.goal }}</p>
+{% for s in ph.steps %}
+<h4 id="{{ s.step_id }}"><code>{{ s.step_id }}</code> {{ s.title }}{% if s.reversibility == "HARD_TO_UNDO" %} <span class="sev sev-HIGH">HARD TO UNDO</span>{% endif %}</h4>
+<p><span class="sev sev-{{ s.severity }}">{{ s.severity }}</span> Run as <strong>{{ s.run_as.role }}</strong> in {{ s.run_as.account_label }}{% if s.run_as.account_id %} (<code>{{ s.run_as.account_id }}</code>){% endif %}{% if s.region %}, Region <code>{{ s.region }}</code>{% endif %}. About {{ s.est_minutes }} min.{% if s.depends_on %} After {{ s.depends_on|join(", ") }}.{% endif %}</p>
+<p>{{ s.why }}</p>
+{% if s.reversibility == "HARD_TO_UNDO" %}<p><strong>Why it is hard to undo:</strong> {{ s.hard_to_undo_reason }}</p>{% endif %}
+{% if s.console_path %}<p><strong>Console:</strong> {{ s.console_path }}</p>{% endif %}
+{% if s.commands %}<pre><code>{{ s.commands|join("\n") }}</code></pre>{% endif %}
+<p><strong>Check:</strong> {{ s.check.expect }}</p>
+{% if s.check.commands %}<pre><code>{{ s.check.commands|join("\n") }}</code></pre>{% endif %}
+<p><strong>Rollback:</strong> {{ s.rollback.note }}</p>
+{% if s.rollback.commands %}<pre><code>{{ s.rollback.commands|join("\n") }}</code></pre>{% endif %}
+{% endfor %}
+</details>
+{% endfor %}
 </section>
 {% endif %}
 

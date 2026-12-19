@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "account_id": "222222222222",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "organization_id": null,
+  "organization_management_account_id": null,
+  "root_has_access_keys": true,
+  "root_mfa_enabled": false,
+  "trails": [
+    {
+      "name": "legacy-trail",
+      "home_region": "us-east-1",
+      "is_organization_trail": false,
+      "is_multi_region": true
+    }
+  ],
+  "config_recorders": [
+    {
+      "region": "us-east-1",
+      "detail": "default",
+      "administrator_account_id": null
+    }
+  ],
+  "guardduty": [
+    {
+      "region": "us-east-1",
+      "detail": "11111111111111111111111111111111",
+      "administrator_account_id": null
+    },
+    {
+      "region": "eu-west-1",
+      "detail": "22222222222222222222222222222222",
+      "administrator_account_id": "444444444444"
+    }
+  ],
+  "security_hub": [],
+  "warnings": []
+}

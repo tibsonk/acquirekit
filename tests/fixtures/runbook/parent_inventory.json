@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "account_id": "111111111111",
+  "scan_timestamp": "2026-01-01T00:00:00Z",
+  "regions_scanned": [
+    "us-east-1"
+  ],
+  "regions_skipped": [],
+  "total_resources": 1,
+  "resources_by_type": {
+    "AWS::EC2::VPC": 1
+  },
+  "resources": [
+    {
+      "resource_type": "AWS::EC2::VPC",
+      "resource_id": "vpc-0par0000000000001",
+      "arn": null,
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {}
+    }
+  ],
+  "vpcs": [
+    {
+      "vpc_id": "vpc-0par0000000000001",
+      "region": "us-east-1",
+      "cidr_block": "10.0.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [
+        {
+          "subnet_id": "subnet-0par00000000001a",
+          "cidr_block": "10.0.0.0/20",
+          "availability_zone": "us-east-1a",
+          "is_public": false
+        }
+      ],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {}
+    },
+    {
+      "vpc_id": "vpc-0par0000000000002",
+      "region": "us-east-2",
+      "cidr_block": "10.16.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {}
+    },
+    {
+      "vpc_id": "vpc-0par0000000000003",
+      "region": "us-east-1",
+      "cidr_block": "172.31.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": true,
+      "subnets": [],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {}
+    }
+  ],
+  "iam_roles": [],
+  "cost_summary": null,
+  "cross_account_references": [],
+  "warnings": [],
+  "scan_duration_seconds": 1.0,
+  "scan_profile": "core"
+}
