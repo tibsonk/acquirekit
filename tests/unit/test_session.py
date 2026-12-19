@@ -286,8 +286,8 @@ def test_assume_role_access_denied_surfaces_as_sts_assume_role_error(
 
 
 @mock_aws
-def test_every_client_carries_standard_retry_config() -> None:
-    """Every ``client()`` must carry ``retries={mode:standard, max_attempts:5}``.
+def test_every_client_carries_adaptive_retry_config() -> None:
+    """Every ``client()`` must carry ``retries={mode:adaptive, max_attempts:5}``.
 
     Req 1.6 mandates a uniform retry policy across every produced
     client. botocore normalises the input ``max_attempts: N`` into
@@ -296,7 +296,7 @@ def test_every_client_carries_standard_retry_config() -> None:
     instance, so the literal dict the user passes is not what shows up
     on the resolved client. We therefore assert the contract via the
     only stable surface botocore exposes: ``retries["mode"] ==
-    "standard"`` and the resolved retry budget is 5 retries
+    "adaptive"`` and the resolved retry budget is 5 retries
     (``total_max_attempts == 6``).
 
     The check is done across regional + cross-region + global clients
@@ -309,8 +309,8 @@ def test_every_client_carries_standard_retry_config() -> None:
 
     def _assert_standard_5(retries: dict[str, Any] | None, label: str) -> None:
         assert retries is not None, f"{label}: retries config missing"
-        assert retries.get("mode") == "standard", (
-            f"{label}: retries.mode != 'standard': {retries!r}"
+        assert retries.get("mode") == "adaptive", (
+            f"{label}: retries.mode != 'adaptive': {retries!r}"
         )
         # botocore stores either the user-provided ``max_attempts`` (5)
         # or the resolved ``total_max_attempts`` (5 + 1 == 6). Accept
@@ -408,3 +408,13 @@ def test_registered_secrets_are_redacted_from_log_output() -> None:
     )
     # The credential field-name literal itself is also scrubbed.
     assert "aws_session_token" not in joined
+
+
+def test_max_attempts_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ACQUIREKIT_MAX_ATTEMPTS", "9")
+    assert session_mod._max_attempts() == 9
+    monkeypatch.setenv("ACQUIREKIT_MAX_ATTEMPTS", "0")
+    with pytest.raises(ValueError, match="ACQUIREKIT_MAX_ATTEMPTS"):
+        session_mod._max_attempts()
+    monkeypatch.delenv("ACQUIREKIT_MAX_ATTEMPTS")
+    assert session_mod._max_attempts() == 5
