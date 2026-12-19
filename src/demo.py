@@ -15,7 +15,9 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-_FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+_PKG = Path(__file__).resolve().parent
+_SAMPLES = _PKG / "demo_data"
+_BASELINE = _PKG / "baselines" / "security_baseline.json"
 _PARENT_ACCOUNT_ID = "987654321098"
 _ACQUIRED_ID = "123456789012"
 _DEMO_MODEL_ID = "demo-offline-model"
@@ -91,12 +93,12 @@ def run_demo(output_dir: Path) -> int:
     from src.agent.tools.merge_plan import MergePlanGenerator
     from src.agent.tools.security import ClaudeAnalyzer
 
-    acquired = _FIXTURES / "acquired_inventory.json"
-    parent = _FIXTURES / "sample_parent_baseline.json"
+    acquired = _SAMPLES / "acquired_inventory.json"
+    parent = _SAMPLES / "sample_parent_baseline.json"
     if not acquired.exists() or not parent.exists():
         print(
-            "error: sample data not found. Run the demo from a git clone "
-            "or an editable install (pip install -e .).",
+            "error: bundled sample data not found; the install is incomplete. "
+            "Reinstall with: pip install --force-reinstall acquirekit",
             file=sys.stderr,
         )
         return 2
@@ -140,7 +142,7 @@ def run_demo(output_dir: Path) -> int:
                 "--parent-inventory",
                 str(parent),
                 "--baseline",
-                os.path.relpath(cli._BASELINE),
+                str(_BASELINE),
                 "--parent-account-id",
                 _PARENT_ACCOUNT_ID,
                 "--output-dir",

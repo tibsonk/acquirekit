@@ -52,6 +52,20 @@ build-backend = "setuptools.build_meta"
 where = ["."]
 include = ["src*"]
 
+# Non-Python files the code loads at run time (prompts, baselines, templates,
+# demo data, IAM templates). Without these a non-editable install breaks.
+# shortcut: the package is still named "src"; rename it to "acquirekit" before a PyPI release.
+[tool.setuptools.package-data]
+src = [
+    "baselines/*.json",
+    "agent/prompts/*.txt",
+    "agent/*.json",
+    "outputs/templates/*.md",
+    "demo_data/*.json",
+    "iam/*.json",
+    "iam/*.yaml",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
