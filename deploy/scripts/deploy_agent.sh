@@ -11,12 +11,13 @@
 # ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN (boundary on every role),
 # ACQUIREKIT_RESERVED_CONCURRENCY (per tool Lambda; unset by default),
 # ACQUIREKIT_RUNTIME_JWT_DISCOVERY_URL and ACQUIREKIT_RUNTIME_JWT_ALLOWED_CLIENTS
-# (require a JWT to invoke the agent). Extra arguments go to `cdk deploy`.
-# Needs: python3.11+ with pip, the AWS CDK CLI (npx aws-cdk works), and AWS
-# credentials for the parent account in the environment. CDK builds the
-# Lambda dependency layer (arm64 Linux wheels) during synth with the local
-# pip, or with Docker if pip cannot. Docker is needed to build the arm64 agent
-# image at deploy time.
+# (require a JWT to invoke the agent), ACQUIREKIT_AGENT_RUNTIME_MODE (zip, the
+# default, or container). Extra arguments go to `cdk deploy`.
+# Needs: python3.11+ with pip, Node.js (npx aws-cdk works), and AWS credentials for
+# the parent account in the environment. No Docker: CDK builds the Lambda dependency
+# layer and the agent zip with the local pip (arm64 Linux wheels). Only
+# ACQUIREKIT_AGENT_RUNTIME_MODE=container needs Docker, to build the agent image.
+# No local tools at all? Use deploy/scripts/deploy_cloudshell.sh in AWS CloudShell.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -35,6 +36,21 @@ if [ -n "${ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN:-}" ]; then
   CONTEXT+=(-c "permissions_boundary_arn=$ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN")
 fi
 
+case "${ACQUIREKIT_AGENT_RUNTIME_MODE:-zip}" in
+  zip) ;;
+  container)
+    if ! command -v docker >/dev/null 2>&1 && ! command -v finch >/dev/null 2>&1; then
+      echo "error: ACQUIREKIT_AGENT_RUNTIME_MODE=container needs Docker or Finch. Unset it to use the default zip mode." >&2
+      exit 2
+    fi
+    CONTEXT+=(-c "agentRuntimeMode=container")
+    ;;
+  *)
+    echo "error: ACQUIREKIT_AGENT_RUNTIME_MODE must be zip or container" >&2
+    exit 2
+    ;;
+esac
+
 if [ -n "${ACQUIREKIT_RESERVED_CONCURRENCY:-}" ]; then
   CONTEXT+=(-c "reserved_concurrency=$ACQUIREKIT_RESERVED_CONCURRENCY")
 fi
@@ -45,4 +61,4 @@ fi
 
 cd "$ROOT/deploy/cdk"
 "$PYTHON" -m pip install --quiet -e "${ROOT}[deploy]"
-npx --yes aws-cdk@2 deploy --all --require-approval broadening "${CONTEXT[@]}" "$@"
+npx --yes aws-cdk@2 deploy --all --app "\"$PYTHON\" app.py" --require-approval broadening "${CONTEXT[@]}" "$@"

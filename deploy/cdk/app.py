@@ -13,6 +13,9 @@ values (``-c key=value`` or ``cdk.json``):
 * ``log_retention_days`` (optional, default 90), ``reserved_concurrency``
   (optional, default unset; a number reserves that many executions per function),
   ``output_retention_days`` (default 365).
+* ``agentRuntimeMode`` (optional, ``zip`` by default): ``zip`` ships the agent as an
+  AgentCore direct code deployment package built with pip (no Docker). ``container``
+  builds the arm64 image from the Dockerfile and needs Docker or a compatible engine.
 * ``runtime_jwt_discovery_url`` and ``runtime_jwt_allowed_clients`` (optional, set
   both): require a JWT (for example from Cognito) to invoke the Runtime instead of
   IAM SigV4. The Gateway always uses IAM; only the Runtime calls it.
@@ -37,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from stacks.agent_stack import AgentStack  # noqa: E402
-from stacks.agentcore_stack import AgentCoreStack  # noqa: E402
+from stacks.agentcore_stack import DEFAULT_RUNTIME_MODE, AgentCoreStack  # noqa: E402
 from stacks.iam_stack import DEFAULT_MODEL_ID, IamStack, parse_account_ids  # noqa: E402
 from stacks.storage_stack import DEFAULT_RETENTION_DAYS, StorageStack  # noqa: E402
 
@@ -124,6 +127,7 @@ def build_app(context: dict[str, Any] | None = None) -> cdk.App:
         guardrail_version=agent_stack.guardrail_version.attr_version,
         model_id=model_id,
         alarm_topic=agent_stack.alarm_topic,
+        runtime_mode=str(_context(app, "agentRuntimeMode", DEFAULT_RUNTIME_MODE)),
         runtime_jwt_discovery_url=_context(app, "runtime_jwt_discovery_url"),
         runtime_jwt_allowed_clients=jwt_clients,
     )

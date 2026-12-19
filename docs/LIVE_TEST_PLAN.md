@@ -1,0 +1,382 @@
+# Live test plan
+
+This plan is for the first runs against real AWS accounts. Its goal is to evaluate individual acquired accounts so they can be merged into a new or existing AWS Organization or Control Tower landing zone. AcquireKit has never run against a real account, so every scenario says what you should see and what counts as a pass.
+
+All account IDs below are placeholders. Replace each `<...>` with your own value and keep real IDs, ExternalIds and credentials out of files in this repository.
+
+## Rules for every scenario
+
+1. Use sandbox accounts, not production. If you cannot tell, treat the account as production and do not run.
+2. AcquireKit only reads. Section S7 proves that from CloudTrail. Stop and report if any scenario shows a write call.
+3. Run one scenario at a time and keep its output folder. Copy outputs out of the account only as reports.
+4. After a failed step, do not edit the roles' Deny statements to make it pass. Report the missing read permission.
+
+## What you must supply
+
+| Item | Needed for | Example form | Notes |
+|------|-----------|--------------|-------|
+| Parent account ID | All | `<PARENT_ACCOUNT_ID>` | Hosts the stacks, the Lambda tools and the AgentCore agent. Also the account the operator signs in to |
+| Acquired account IDs | S1 to S7 | `<ACQUIRED_ACCOUNT_A>`, `<ACQUIRED_ACCOUNT_B>` | S1: one. S2: two or more. S5 and S6 reuse one of them |
+| Acquired Organization (management or delegated administrator account) and its member account IDs | S3 | `<ACQUIRED_ORG_MANAGEMENT_ACCOUNT>`, `<ACQUIRED_MEMBER_1>`, `<ACQUIRED_MEMBER_2>` | At least two member accounts besides the management account |
+| Parent Organization or Control Tower landing zone: management account and one representative member account (shared network or a workload account) | S4 | `<PARENT_ORG_MANAGEMENT_ACCOUNT>`, `<PARENT_LZ_ACCOUNT>` | An existing landing zone is enough. Nothing is created in it except the read-only role |
+| Region | All | `<REGION>` | One Region for the deploy and Bedrock. The scan itself covers every enabled Region unless you pass `--regions` |
+| AWS CLI profile or role for each account | All | `parent-operator`, `acquired-a-admin`, ... | The parent profile must be a role without a path (for example not an SSO reserved role) so the read-only role can name it as the trusted principal |
+| ExternalId per acquired account (or one for a StackSet) | All | output of `acquirekit gen-external-id` | At least 16 characters. Pass through a secret store or a shell variable, never a file in the repository |
+| Bedrock model access | S1 to S5 with `run` or `plan` | Claude Sonnet enabled in `<REGION>` of the parent account | Needed by `assess` and `plan`. Without it, run `discover` and `conflicts` only |
+| Cost Explorer enabled in each acquired account | Cost data | | New accounts need up to 24 hours after enabling. Otherwise add `--no-cost` |
+| CDK bootstrapped parent account | Agent path only | | The scenarios use the command line. The deployed agent is optional (see the end of S1) |
+
+## Cost note
+
+The command-line scenarios cost about **$0.25 per assessment** (Bedrock tokens for `assess` and `plan`) plus **$0.01 per account** for the Cost Explorer call. See [COST.md](COST.md) for the method. Scenarios that stop at `discover` and `conflicts` cost only the Cost Explorer call. Reading a sandbox account makes thousands of describe and list calls, which are free.
+
+Other costs come from what you create to test: empty VPCs, subnets, security groups, IAM roles and idle Lambda functions are free; do not create NAT gateways, load balancers or databases for these tests. Deploying the stacks (S1, last step) adds a few cents of Lambda, AgentCore and CloudWatch use per run. A throwaway Control Tower landing zone (S4, only if you have none) bills for AWS Config and CloudTrail across its accounts; use an existing one. Run S7 cleanup to remove everything you created.
+
+## Common setup (do once)
+
+1. Install the CLI (no deploy needed for S1 to S7):
+
+   ```bash
+   python3 -m venv .venv && source .venv/bin/activate
+   pip install -e ".[dev]"
+   acquirekit demo --output-dir ./demo-output   # offline check, no AWS
+   ```
+
+2. Pick the principal that runs the scans: a role in the parent account, for example `<PARENT_OPERATOR_ROLE_ARN>`. The customer role trusts this ARN, only when the ExternalId matches and the caller is in the parent account.
+3. In each acquired account, deploy the read-only role. Run with that account's credentials:
+
+   ```bash
+   export PARENT_ACCOUNT_ID=<PARENT_ACCOUNT_ID>
+   export DISCOVERY_ROLE_ARN=<PARENT_OPERATOR_ROLE_ARN>
+   export TRACKER_ROLE_ARN=""            # the tracker is not used in these scenarios
+   export EXTERNAL_ID="$(acquirekit gen-external-id)"
+   aws sts get-caller-identity           # Account must be the acquired account
+   deploy/scripts/setup_cross_account_role.sh
+   ```
+
+   Keep one `EXTERNAL_ID` per account in your secret store. The script prints the role ARN, `arn:aws:iam::<ACQUIRED_ACCOUNT>:role/AcquireKitReadOnlyRole`.
+4. Add a profile that assumes it, to use as ground truth (read the account yourself with the same permissions):
+
+   ```ini
+   [profile acquired-a-readonly]
+   role_arn = arn:aws:iam::<ACQUIRED_ACCOUNT_A>:role/AcquireKitReadOnlyRole
+   external_id = <EXTERNAL_ID_A>
+   source_profile = parent-operator
+   role_session_name = ground-truth
+   ```
+
+   Put the `external_id` in your own `~/.aws/config`, not in the repository.
+5. Confirm who you are before each scenario: `aws sts get-caller-identity`.
+
+Reports are written under `./live-test/<scenario>/`. Do not commit them.
+
+---
+
+## S1. One standalone acquired account against a parent baseline file
+
+**Goal.** One acquired account, scanned and compared with a parent baseline you can keep in a file: the parent inventory JSON for conflicts and a security baseline JSON for the scorecard.
+
+**Accounts.** Parent `<PARENT_ACCOUNT_ID>` (operator only). Acquired `<ACQUIRED_ACCOUNT_A>`.
+
+**Setup.**
+
+1. Common setup steps 1 to 5 for `<ACQUIRED_ACCOUNT_A>`.
+2. Parent baseline inventory: scan the parent the same way (deploy the role in the parent account, or any representative parent account) so the file is real:
+
+   ```bash
+   acquirekit discover --target-account <PARENT_ACCOUNT_ID> \
+     --role-arn arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitReadOnlyRole \
+     --external-id "$EXTERNAL_ID_PARENT" --output-dir ./live-test/parent
+   ```
+
+   Without a parent account to scan, use `tests/fixtures/sample_parent_baseline.json` to exercise the commands; its conflicts say nothing about your accounts.
+3. Security baseline: start from `acquirekit/baselines/security_baseline.json`, copy it to `./live-test/security_baseline.json` and edit the copy to match the parent's rules.
+
+**Commands.**
+
+```bash
+mkdir -p live-test/s1
+acquirekit discover --target-account <ACQUIRED_ACCOUNT_A> \
+  --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_A>:role/AcquireKitReadOnlyRole \
+  --external-id "$EXTERNAL_ID_A" --regions <REGION> --output-dir ./live-test/s1
+acquirekit run --inventory ./live-test/s1/inventory.json \
+  --parent-inventory ./live-test/parent/inventory.json \
+  --parent-account-id <PARENT_ACCOUNT_ID> \
+  --baseline ./live-test/security_baseline.json --output-dir ./live-test/s1
+```
+
+Run `acquirekit run --dry-run ...` first to see the planned calls and the worst-case Bedrock tokens. Add `--token-budget 50000` to refuse a run above that.
+
+**Expected output.** In `./live-test/s1/`: `inventory.json` and `.md`, `scorecard.json` and `.md`, `conflict_report.json` and `.md`, `merge_plan.json` and `.md` (plus `.mmd` and `.dot`), `tracker_status.json` and `.md`, and `report.html`. Every finding has a severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW` or `INFO`) and a recommended resolution.
+
+**Pass criteria.**
+
+- Exit code 0 from both commands. No Python traceback in the output.
+- `inventory.json` validates: `python -c "from acquirekit.outputs.schemas.inventory_schema import EnvironmentInventory as E; E.model_validate_json(open('live-test/s1/inventory.json').read())"`.
+- Ground truth: the VPC, IAM role and S3 bucket counts in the inventory equal what the same role sees:
+  `aws ec2 describe-vpcs --region <REGION> --profile acquired-a-readonly --query 'length(Vpcs)'`,
+  `aws iam list-roles --profile acquired-a-readonly --query 'length(Roles)'`, `aws s3api list-buckets --profile acquired-a-readonly --query 'length(Buckets)'`.
+- The scorecard, conflict report and merge plan each open without error and name the account ID.
+- `inventory.json` and the reports contain no Lambda environment variable value (they show `[REDACTED]`) and no ExternalId: `grep -c "$EXTERNAL_ID_A" -r live-test/s1` prints 0 for every file.
+- A person who knows the account reads `merge_plan.md` and rates it useful and accurate. Note what is wrong.
+
+**Optional, deployed agent.** After the parent stacks are deployed (no Docker: see [QUICKSTART.md](QUICKSTART.md), Part 3), store the ExternalId as the secret `acquirekit/external-id/<ACCOUNT_ALIAS>` and run `acquirekit agent invoke --prompt "Discover and assess account <ACQUIRED_ACCOUNT_A> using alias <ACCOUNT_ALIAS>"`. Pass: a reply that cites `s3://` report files in the outputs bucket, and the same resource counts as above.
+
+**Cleanup.** Delete `./live-test/s1`. Keep the role for S2 to S7, or remove it as in S7.
+
+---
+
+## S2. Several standalone acquired accounts
+
+**Goal.** Repeat S1 for two or more unrelated accounts and compare results.
+
+**Accounts.** Parent `<PARENT_ACCOUNT_ID>`; acquired `<ACQUIRED_ACCOUNT_A>`, `<ACQUIRED_ACCOUNT_B>` (and more if you have them), each with its own ExternalId.
+
+**Setup.** Common setup steps 3 and 4 in each account.
+
+**Commands.**
+
+```bash
+for pair in "A:<ACQUIRED_ACCOUNT_A>:$EXTERNAL_ID_A" "B:<ACQUIRED_ACCOUNT_B>:$EXTERNAL_ID_B"; do
+  IFS=: read -r name account ext <<<"$pair"
+  mkdir -p "live-test/s2/$name"
+  acquirekit run --target-account "$account" \
+    --role-arn "arn:aws:iam::${account}:role/AcquireKitReadOnlyRole" \
+    --external-id "$ext" --regions <REGION> \
+    --parent-inventory ./live-test/parent/inventory.json \
+    --parent-account-id <PARENT_ACCOUNT_ID> --output-dir "live-test/s2/$name"
+done
+```
+
+**Expected output.** One folder per account with the files from S1. A failure in one account does not stop the loop's next account.
+
+**Pass criteria.**
+
+- Each account passes the S1 criteria on its own.
+- Each report names its own account ID. No inventory contains a resource ID from the other account.
+- Stop one account on purpose (wrong ExternalId for B): B fails with a clear AssumeRole error and A's output is unchanged.
+- The ExternalId for A does not work for B (the role in B rejects it).
+
+**Cleanup.** Delete `./live-test/s2`.
+
+---
+
+## S3. An acquired company with its own Organization
+
+**Goal.** Scan every member account of the acquired company's Organization with the StackSet role and `discover-org`.
+
+**Accounts.** The acquired Organization: management account (or delegated administrator for StackSets and Organizations) `<ACQUIRED_ORG_MANAGEMENT_ACCOUNT>` and at least two members `<ACQUIRED_MEMBER_1>`, `<ACQUIRED_MEMBER_2>`.
+
+**Know this first.** `discover-org` uses one set of credentials to call `organizations:ListAccounts` and to assume the role in each member. The member role trusts one principal in the account named by the `ParentAccountId` parameter. So run `discover-org` as a role in the acquired Organization's management (or delegated administrator) account, and pass that account and role as `ParentAccountId` and `DiscoveryRoleArn` in the StackSet. This is a limit of the current code, not tested live. If your rules do not allow a scan role in the acquired management account, scan the members one by one with `discover` (S2).
+
+**Setup.**
+
+1. In the acquired management account (or delegated administrator), create a service-managed StackSet from `acquirekit/iam/stackset_role.yaml` with `CAPABILITY_NAMED_IAM`. Parameters: `ParentAccountId` = `<ACQUIRED_ORG_MANAGEMENT_ACCOUNT>`, `DiscoveryRoleArn` = `<ORG_OPERATOR_ROLE_ARN>` (a role without a path in that account), `ExternalId` = one value for all members. Target the OU with the member accounts.
+2. The management account is not a StackSet target. Deploy the single-account template there (`deploy/scripts/setup_cross_account_role.sh`) if you want it scanned.
+3. Confirm the roles exist: `aws iam get-role --role-name AcquireKitReadOnlyRole` in each member.
+
+**Commands.** With `<ORG_OPERATOR_ROLE_ARN>` credentials:
+
+```bash
+acquirekit discover-org --external-id "$EXTERNAL_ID_ORG" \
+  --regions <REGION> --exclude <ACQUIRED_ACCOUNT_TO_SKIP> \
+  --output-dir ./live-test/s3
+```
+
+**Expected output.** `./live-test/s3/index.md` and `index.json`, and one `./live-test/s3/<account-id>/inventory.json` per scanned member. The index lists each account as `scanned` or `failed` with the error.
+
+**Pass criteria.**
+
+- Every member that has the role is `scanned`, and each inventory passes the S1 validation.
+- The management account shows `failed` (no role) unless you deployed one in step 2. That is expected and does not stop the scan.
+- An account you exclude, or one where you removed the role, is skipped or `failed` while the rest finish. Record the exit code you see when an account fails.
+- The count of `scanned` plus `failed` plus excluded equals the number of active accounts: `aws organizations list-accounts --query "length(Accounts[?Status=='ACTIVE'])"`.
+
+**Cleanup.** Delete the StackSet instances, then the StackSet, then `./live-test/s3`.
+
+---
+
+## S4. Compare against a parent Organization or Control Tower landing zone
+
+**Goal.** Judge how an acquired account fits the parent's landing zone before it is moved into the Organization.
+
+**What AcquireKit can and cannot do here.** It has no built-in Control Tower model. It compares an acquired inventory with a parent inventory you scan from a representative landing-zone account, and it scores the acquired account against a security baseline file you edit to mirror the landing zone's rules. It does not read Service Control Policies, OU placement or Control Tower controls. Record those as manual checks.
+
+**Accounts.** Parent Organization: `<PARENT_ORG_MANAGEMENT_ACCOUNT>` and one member that represents the landing zone, such as the shared network or a standard workload account `<PARENT_LZ_ACCOUNT>`. Acquired `<ACQUIRED_ACCOUNT_A>` (from S1).
+
+**Setup.**
+
+1. In `<PARENT_LZ_ACCOUNT>`, deploy the read-only role with the single-account template (Common setup step 3, run with that account's credentials).
+2. For the shared-network case, also scan the account that owns the Transit Gateway and IP plan. CIDR conflicts are only visible against VPCs you scan, so scan every account whose address space the acquired VPCs must not overlap, and run S4 once per parent account. Merge the findings by hand.
+3. Copy `acquirekit/baselines/security_baseline.json` to `./live-test/lz_baseline.json` and change the required settings to the landing zone's: the Organization trail, AWS Config in all Regions, required tags, encryption defaults, and so on.
+
+**Commands.**
+
+```bash
+mkdir -p live-test/s4
+acquirekit discover --target-account <PARENT_LZ_ACCOUNT> \
+  --role-arn arn:aws:iam::<PARENT_LZ_ACCOUNT>:role/AcquireKitReadOnlyRole \
+  --external-id "$EXTERNAL_ID_LZ" --output-dir ./live-test/s4/parent
+acquirekit run --inventory ./live-test/s1/inventory.json \
+  --parent-inventory ./live-test/s4/parent/inventory.json \
+  --parent-account-id <PARENT_LZ_ACCOUNT> \
+  --baseline ./live-test/lz_baseline.json --output-dir ./live-test/s4/result
+```
+
+**Expected output.** A scorecard measured against the landing-zone baseline, a conflict report against the landing-zone account, and a merge plan phased by risk.
+
+**Pass criteria.**
+
+- The scorecard findings change when you tighten `lz_baseline.json` (for example require a rule the acquired account lacks) and disappear when you relax it. This shows the baseline file drives the result.
+- A VPC CIDR you know overlaps with the landing-zone account appears as `CIDR_OVERLAP` and one you know does not overlap does not.
+- The merge plan lists the manual checks above as open items, or you add them to your own notes. Nothing in the plan claims SCP or Control Tower coverage it cannot have.
+- A landing-zone architect reviews the plan and says whether the order of steps is workable.
+
+**Cleanup.** Remove the role from `<PARENT_LZ_ACCOUNT>` as in S7. Delete `./live-test/s4`.
+
+---
+
+## S5. Conflict case: overlapping CIDR, naming collision, IAM conflict
+
+**Goal.** Prove that known, seeded conflicts are found. The acquired account is a sandbox where you create the seeds.
+
+**Accounts.** Acquired sandbox `<ACQUIRED_ACCOUNT_A>` (or a dedicated `<ACQUIRED_SANDBOX>`), and the parent account or landing-zone account whose inventory you use from S1 or S4.
+
+**Setup.** Look at the parent inventory first and note one VPC CIDR, one IAM role name and one Lambda function name with its Region. Then create these in the acquired account, using an administrator profile (this scenario writes to the sandbox, not by AcquireKit):
+
+| Seed | What to create | Expected finding |
+|------|---------------|------------------|
+| CIDR overlap | A VPC in `<REGION>` with the same CIDR as the parent VPC (for example the parent's `<PARENT_VPC_CIDR>`), plus a second VPC with a CIDR inside it | `CIDR_OVERLAP`. `CRITICAL` for VPC-level overlap, `HIGH` for subnet-level |
+| Naming collision, IAM role | An IAM role with the same name as a parent role (case-sensitive) | `NAMING_COLLISION`, `HIGH` |
+| Naming collision, Lambda | A Lambda function with the same name as a parent function in the same Region (a one-line no-op function) | `NAMING_COLLISION`, `MEDIUM` |
+| IAM, wildcard trust | A role whose trust policy allows `"Principal": "*"` with a condition that blocks use (for example `aws:PrincipalOrgID` of a non-existing Organization ID) | `IAM_CONTRADICTION`, `CRITICAL` |
+| IAM, external account | A role trusting `arn:aws:iam::<UNRELATED_ACCOUNT_ID>:root` | `IAM_CONTRADICTION`, `HIGH` |
+| IAM, broad policy | A role with `AdministratorAccess` attached | `IAM_CONTRADICTION`, `HIGH` |
+
+S3 bucket names are global, so two accounts cannot hold the same bucket name. The S3 naming check cannot be seeded live; it is covered by the unit tests.
+
+**Commands.**
+
+```bash
+mkdir -p live-test/s5
+acquirekit discover --target-account <ACQUIRED_ACCOUNT_A> \
+  --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_A>:role/AcquireKitReadOnlyRole \
+  --external-id "$EXTERNAL_ID_A" --regions <REGION> --output-dir ./live-test/s5
+acquirekit conflicts --acquired ./live-test/s5/inventory.json \
+  --parent ./live-test/parent/inventory.json --output-dir ./live-test/s5
+```
+
+**Expected output.** `conflict_report.json` and `.md` with one entry per seed, each with a severity, both sides' IDs and a `recommended_resolution`.
+
+**Pass criteria.**
+
+- Every seed in the table appears exactly once with the stated type and severity.
+- No seed is missed and no entry names a resource that does not exist (compare each entry's resource ID with the console).
+- The summary counts in the report equal the number of entries.
+- Delete one seed, re-run, and its entry disappears (no stale result).
+- Run `acquirekit run ...` on the same inventory. The merge plan puts the `CRITICAL` conflicts in the first phase.
+
+**Cleanup.** Delete every seed you created: the VPCs (and their subnets), the roles, the Lambda function. Confirm with `aws ec2 describe-vpcs`, `aws iam list-roles` and `aws lambda list-functions` that only your original resources remain.
+
+---
+
+## S6. Least privilege and denied permissions
+
+**Goal.** Show that a scan with missing permissions degrades gracefully: it records each denied call and carries on. Show that a wrong ExternalId fails cleanly.
+
+**Accounts.** A sandbox acquired account `<ACQUIRED_ACCOUNT_A>`. Admin access to change its role stack.
+
+**Setup.**
+
+1. Create a managed policy `AcquireKitS6Boundary` in the acquired account:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {"Effect": "Allow", "Action": "*", "Resource": "*"},
+       {"Effect": "Deny", "Action": ["rds:Describe*", "elasticache:Describe*", "lambda:List*"], "Resource": "*"}
+     ]
+   }
+   ```
+
+   A permissions boundary only limits; it never adds access, so the role keeps its read-only Deny statements.
+2. Update the role stack with the boundary (parameter `PermissionsBoundaryArn`), using `PERMISSIONS_BOUNDARY_ARN` with `deploy/scripts/setup_cross_account_role.sh`, run with the acquired account's credentials.
+3. Have a baseline run from S1 for the same account so you can compare.
+
+**Commands.**
+
+```bash
+mkdir -p live-test/s6
+acquirekit discover --target-account <ACQUIRED_ACCOUNT_A> \
+  --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_A>:role/AcquireKitReadOnlyRole \
+  --external-id "$EXTERNAL_ID_A" --output-dir ./live-test/s6
+acquirekit assess --inventory ./live-test/s6/inventory.json \
+  --baseline acquirekit/baselines/security_baseline.json --output-dir ./live-test/s6
+# wrong ExternalId:
+acquirekit discover --target-account <ACQUIRED_ACCOUNT_A> \
+  --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_A>:role/AcquireKitReadOnlyRole \
+  --external-id "wrong-external-id-0123456789" --output-dir ./live-test/s6-bad
+```
+
+**Expected output.** The first command finishes. `inventory.json` has `warnings` entries with `error_code` `AccessDenied` for RDS, ElastiCache and Lambda, and lists everything else. The scorecard renders. The last command fails at AssumeRole.
+
+**Pass criteria.**
+
+- Exit code 0 for the first two commands, no traceback.
+- Every service you denied has a warning. Services you did not deny have the same resource counts as the S1 run.
+- The inventory does not claim "no RDS instances"; it says the data is partial.
+- The wrong-ExternalId run exits non-zero with a message that names the AssumeRole failure. The ExternalId value you typed does not appear in the output or logs.
+- The Deny statements are unchanged: `aws iam get-role-policy --role-name AcquireKitReadOnlyRole --policy-name AcquireKitMutationDeny` still shows `DenyAllExceptReadOnly` and `DenySensitiveDataReads`.
+
+**Cleanup.** Update the stack again without `PERMISSIONS_BOUNDARY_ARN`, then delete the policy `AcquireKitS6Boundary`. Delete `./live-test/s6` and `./live-test/s6-bad`.
+
+---
+
+## S7. Teardown and read-only proof
+
+**Goal.** Prove from CloudTrail that AcquireKit made no write call in any acquired account, then remove everything.
+
+**Accounts.** Every acquired account used in S1 to S6, and the parent account if you deployed stacks.
+
+**Setup.** CloudTrail event history (management events, 90 days) is on by default in every account; you do not need a trail. Note the start and end times of the scenarios, in UTC.
+
+**Commands.** Run for each acquired account, with that account's credentials. The scan sessions are named `AcquireKitDiscovery`.
+
+```bash
+START=<START_TIME_UTC>   # for example 2026-12-20T09:00:00Z
+END=<END_TIME_UTC>
+# 1. Everything the role did that was not read-only. Expect only sts:AssumeRole.
+aws cloudtrail lookup-events --region <REGION> --start-time "$START" --end-time "$END" \
+  --lookup-attributes AttributeKey=ReadOnly,AttributeValue=false \
+  --query 'Events[].[EventName,EventSource,Username]' --output text | sort | uniq -c
+# 2. The same for the scan session name.
+aws cloudtrail lookup-events --region <REGION> --start-time "$START" --end-time "$END" \
+  --lookup-attributes AttributeKey=Username,AttributeValue=AcquireKitDiscovery \
+  --query "Events[?ReadOnly=='false'].EventName" --output text
+```
+
+Event history is per Region. Repeat for each Region the scan covered (all enabled Regions unless you used `--regions`), and for `us-east-1`, where global IAM and STS events appear. S5 and S6 seeds were written by you, not by AcquireKit; their events carry your administrator's user name and are excluded by the second command.
+
+**Expected output.** Query 1 lists `AssumeRole` from `sts.amazonaws.com`, made by the parent operator role each time a scan session starts, and your own S5 and S6 administrator actions. Query 2 prints nothing.
+
+**Pass criteria.**
+
+- No event with `Username` `AcquireKitDiscovery` has `ReadOnly` false. In query 1, the only event by the parent operator role is `AssumeRole`; every other line is your own administrator.
+- No `AccessDenied` events for write actions by that session (a denied write would mean AcquireKit tried one). If there are any, stop and report.
+- In the parent account: no event from `AcquireKitAgentCoreRuntimeRole` calls `sts:AssumeRole`.
+- The number of `AssumeRole` events matches the number of scans you ran, plus renewals of sessions longer than 1 hour.
+
+**Teardown.**
+
+1. Acquired accounts: delete the stack `AcquireKitReadOnlyRole` (`aws cloudformation delete-stack --stack-name AcquireKitReadOnlyRole`), or the StackSet instances and StackSet from S3. Confirm `aws iam get-role --role-name AcquireKitReadOnlyRole` returns `NoSuchEntity`.
+2. Parent landing-zone account (S4): the same.
+3. Parent account, if you deployed: `cd deploy/cdk && npx --yes aws-cdk@2 destroy --all -c acquired_account_ids=<ACQUIRED_ACCOUNT_A>`. The outputs bucket and the KMS key are retained by design; empty and delete the bucket and schedule the key for deletion if you are done. Delete the secrets `acquirekit/external-id/`. Delete the CDK asset objects for the agent package in the bootstrap bucket if you want the zip gone.
+4. Delete the S5 and S6 seeds if you have not yet, and the `./live-test` folder.
+5. Confirm nothing is left: `aws cloudformation list-stacks --stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE --query "StackSummaries[?starts_with(StackName, 'AcquireKit')]"` returns an empty list in each account.
+
+---
+
+## Results sheet
+
+Record per scenario: date, accounts (as aliases, not IDs), command, exit code, pass or fail for each criterion, the surprises, and the fixes to the code or documents. Send the findings back as issues. Open items to confirm during these runs are in [DEPLOYMENT_AGENT_GUIDE.md](DEPLOYMENT_AGENT_GUIDE.md), section 11.

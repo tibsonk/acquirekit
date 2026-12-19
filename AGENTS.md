@@ -51,3 +51,7 @@ Architecture diagrams use official AWS Architecture Icons only, from source, ren
 ## Deploying
 
 Read [docs/DEPLOYMENT_AGENT_GUIDE.md](docs/DEPLOYMENT_AGENT_GUIDE.md) first. It lists the roles, prerequisites, steps, checks and rollback.
+
+- Deploying needs no Docker or Finch. The AgentCore Runtime agent is a zip built by `deploy/cdk/stacks/agent_package.py` (pip, arm64 wheels, 250 MB limit). The container is opt-in: `-c agentRuntimeMode=container`. Keep the default synth free of Docker; a test checks it.
+- `deploy/scripts/deploy_cloudshell.sh` deploys from AWS CloudShell. Keep it shellcheck clean and keep its error messages plain.
+- Scenarios for the first live run are in [docs/LIVE_TEST_PLAN.md](docs/LIVE_TEST_PLAN.md).

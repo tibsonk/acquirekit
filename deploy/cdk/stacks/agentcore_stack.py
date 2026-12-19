@@ -6,13 +6,20 @@ Resources (CloudFormation ``AWS::BedrockAgentCore::*``, CDK L1 in ``aws_bedrocka
   call it (``bedrock-agentcore:InvokeGateway`` on this gateway).
 * ``GatewayTarget`` x5: the tool Lambdas. The tool schemas come from
   ``acquirekit/agent/gateway_tools.json``. None carries an ``external_id``.
-* ``Runtime``: the container in ``acquirekit/agent/runtime``, built as an arm64 image asset,
-  with its own least-privilege role. The role has no ``sts:AssumeRole``: it cannot
-  reach an acquired account. Only the Lambda tools can.
+* ``Runtime``: the agent in ``acquirekit/agent/runtime`` with its own least-privilege role.
+  The role has no ``sts:AssumeRole``: it cannot reach an acquired account. Only the Lambda
+  tools can. Two ways to ship the code, chosen with the CDK context ``agentRuntimeMode``:
+
+  * ``zip`` (default): direct code deployment. ``agent_package.py`` builds a .zip with pip
+    (arm64 wheels, no Docker), CDK uploads it to the bootstrap bucket, and the Runtime
+    reads it from there (``CodeConfiguration``, ``PYTHON_3_13``).
+  * ``container``: the arm64 image from the Dockerfile as an image asset. Needs Docker.
 * Optional JWT (for example Cognito) on the Runtime's inbound auth, with the CDK
   context values ``runtime_jwt_discovery_url`` and ``runtime_jwt_allowed_clients``.
 
-Docs checked for this design: docs/architecture/agentcore.md.
+Docs checked for this design: docs/architecture/agentcore.md, the AgentCore "Direct code
+deployment for Python" guide and the CloudFormation ``AWS::BedrockAgentCore::Runtime``
+``CodeConfiguration`` reference.
 """
 
 from __future__ import annotations
@@ -37,8 +44,10 @@ from aws_cdk import aws_cloudwatch_actions as cw_actions
 from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_s3_assets as s3_assets
 from aws_cdk import aws_sns as sns
 from constructs import Construct
+from stacks import agent_package
 from stacks.iam_stack import GATEWAY_NAME, invoke_model_statement
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -47,6 +56,8 @@ DOCKERFILE = "acquirekit/agent/runtime/Dockerfile"
 # Runtime names allow letters, digits and underscores only.
 RUNTIME_NAME = "acquirekit_agent"
 RUNTIME_ROLE_NAME = "AcquireKitAgentCoreRuntimeRole"
+RUNTIME_MODES = ("zip", "container")
+DEFAULT_RUNTIME_MODE = "zip"
 
 # Docker-ignore rules: the image build context is only what the Dockerfile copies.
 IMAGE_CONTEXT = [
@@ -92,11 +103,16 @@ class AgentCoreStack(Stack):
         guardrail_version: str,
         model_id: str,
         alarm_topic: sns.ITopic,
+        runtime_mode: str = DEFAULT_RUNTIME_MODE,
         runtime_jwt_discovery_url: str | None = None,
         runtime_jwt_allowed_clients: Sequence[str] = (),
         **kwargs: Any,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
+        if runtime_mode not in RUNTIME_MODES:
+            raise ValueError(
+                f"agentRuntimeMode must be one of {RUNTIME_MODES}, got {runtime_mode!r}"
+            )
         if bool(runtime_jwt_discovery_url) != bool(runtime_jwt_allowed_clients):
             raise ValueError(
                 "Set both runtime_jwt_discovery_url and runtime_jwt_allowed_clients, or neither."
@@ -144,15 +160,21 @@ class AgentCoreStack(Stack):
             )
 
         # ---- Runtime role ----------------------------------------------------------------
-        image = ecr_assets.DockerImageAsset(
-            self,
-            "AgentImage",
-            directory=str(REPO_ROOT),
-            file=DOCKERFILE,
-            platform=ecr_assets.Platform.LINUX_ARM64,
-            exclude=IMAGE_CONTEXT,
-            ignore_mode=IgnoreMode.DOCKER,
-        )
+        image: ecr_assets.DockerImageAsset | None = None
+        package: s3_assets.Asset | None = None
+        if runtime_mode == "container":
+            image = ecr_assets.DockerImageAsset(
+                self,
+                "AgentImage",
+                directory=str(REPO_ROOT),
+                file=DOCKERFILE,
+                platform=ecr_assets.Platform.LINUX_ARM64,
+                exclude=IMAGE_CONTEXT,
+                ignore_mode=IgnoreMode.DOCKER,
+            )
+        else:
+            # Pure Python: pip and zipfile build it, CDK uploads the file.
+            package = s3_assets.Asset(self, "AgentPackage", path=str(agent_package.build()))
         arn_prefix = f"arn:aws:bedrock-agentcore:{self.region}:{self.account}"
         log_groups = f"arn:aws:logs:{self.region}:{self.account}:log-group"
         self.runtime_role = iam.Role(
@@ -170,15 +192,30 @@ class AgentCoreStack(Stack):
                 },
             ),
         )
+        source_statements: list[iam.PolicyStatement]
+        if image is not None:
+            source_statements = [
+                iam.PolicyStatement(
+                    sid="PullImage",
+                    actions=["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"],
+                    resources=[image.repository.repository_arn],
+                ),
+                iam.PolicyStatement(
+                    sid="EcrAuthToken", actions=["ecr:GetAuthorizationToken"], resources=["*"]
+                ),
+            ]
+        else:
+            assert package is not None
+            # One object, read only. The role cannot list the bootstrap bucket.
+            source_statements = [
+                iam.PolicyStatement(
+                    sid="ReadCodePackage",
+                    actions=["s3:GetObject"],
+                    resources=[package.bucket.arn_for_objects(package.s3_object_key)],
+                )
+            ]
         for statement in (
-            iam.PolicyStatement(
-                sid="PullImage",
-                actions=["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"],
-                resources=[image.repository.repository_arn],
-            ),
-            iam.PolicyStatement(
-                sid="EcrAuthToken", actions=["ecr:GetAuthorizationToken"], resources=["*"]
-            ),
+            *source_statements,
             iam.PolicyStatement(
                 sid="RuntimeLogGroups",
                 actions=["logs:CreateLogGroup", "logs:DescribeLogStreams"],
@@ -285,17 +322,33 @@ class AgentCoreStack(Stack):
                     allowed_clients=list(runtime_jwt_allowed_clients),
                 )
             )
+        artifact: agentcore.CfnRuntime.AgentRuntimeArtifactProperty
+        if image is not None:
+            artifact = agentcore.CfnRuntime.AgentRuntimeArtifactProperty(
+                container_configuration=agentcore.CfnRuntime.ContainerConfigurationProperty(
+                    container_uri=image.image_uri
+                )
+            )
+        else:
+            assert package is not None
+            artifact = agentcore.CfnRuntime.AgentRuntimeArtifactProperty(
+                code_configuration=agentcore.CfnRuntime.CodeConfigurationProperty(
+                    code=agentcore.CfnRuntime.CodeProperty(
+                        s3=agentcore.CfnRuntime.S3LocationProperty(
+                            bucket=package.s3_bucket_name, prefix=package.s3_object_key
+                        )
+                    ),
+                    runtime=agent_package.RUNTIME_ID,
+                    entry_point=list(agent_package.ENTRY_POINT),
+                )
+            )
         self.runtime = agentcore.CfnRuntime(
             self,
             "Runtime",
             agent_runtime_name=RUNTIME_NAME,
             description="AcquireKit assessment agent (Strands on Claude, tools through the Gateway).",
             role_arn=self.runtime_role.role_arn,
-            agent_runtime_artifact=agentcore.CfnRuntime.AgentRuntimeArtifactProperty(
-                container_configuration=agentcore.CfnRuntime.ContainerConfigurationProperty(
-                    container_uri=image.image_uri
-                )
-            ),
+            agent_runtime_artifact=artifact,
             network_configuration=agentcore.CfnRuntime.NetworkConfigurationProperty(
                 network_mode="PUBLIC"
             ),
@@ -303,7 +356,7 @@ class AgentCoreStack(Stack):
             authorizer_configuration=authorizer,
             environment_variables=environment,
         )
-        # The role's policy must exist before AgentCore validates the image pull.
+        # The role's policy must exist before AgentCore reads the image or the code package.
         self.runtime.node.add_dependency(self.runtime_role)
 
         # ---- Alarms ----------------------------------------------------------------------

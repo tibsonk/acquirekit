@@ -22,7 +22,7 @@ with Diagram(
 ):
     operator = User("Operator")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
-        runtime = Bedrock("AgentCore Runtime\n(agent container)")
+        runtime = Bedrock("AgentCore Runtime\n(agent code)")
         gateway = Bedrock("AgentCore Gateway\n(IAM auth)")
         with Cluster("Lambda tools (Gateway targets)"):
             tools = [

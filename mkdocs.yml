@@ -46,6 +46,7 @@ nav:
       - Customer guide: CUSTOMER_GUIDE.md
       - Operator playbook: OPERATOR_PLAYBOOK.md
       - Deployment agent guide: DEPLOYMENT_AGENT_GUIDE.md
+      - Live test plan: LIVE_TEST_PLAN.md
   - Architecture:
       - Overview: ARCHITECTURE.md
       - Data flow: architecture/data-flow.md

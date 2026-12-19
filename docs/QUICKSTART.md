@@ -133,6 +133,26 @@ leave accounts out.
 | `acquirekit role-link` | Builds a one-click CloudFormation "create stack" link for the customer |
 | `acquirekit --version` | Prints the installed version |
 
+## Part 3: deploy the agent with no local tools
+
+The CLI in Part 2 needs no deployment. To run the AgentCore agent and the Lambda tools in the
+parent account, use AWS CloudShell: a browser tab, nothing installed on your computer, no Docker.
+
+1. Sign in to the **parent** account in the Region you want and open CloudShell.
+2. Run:
+
+```bash
+git clone https://github.com/<OWNER>/acquirekit.git && cd acquirekit
+export ACQUIREKIT_ACQUIRED_ACCOUNT_IDS=222222222222
+deploy/scripts/deploy_cloudshell.sh --check   # checks Python, Node.js, disk, credentials; changes nothing
+deploy/scripts/deploy_cloudshell.sh           # venv, pip install, CDK bootstrap if needed, deploy
+```
+
+The agent is built as a zip with pip (arm64 wheels) and uploaded by CDK. The script prints a plain
+error if something is missing. On your own machine the same deploy is `deploy/scripts/deploy_agent.sh`
+(Python 3.11+ and Node.js; Docker only with `ACQUIREKIT_AGENT_RUNTIME_MODE=container`).
+Details: [Deployment agent guide](DEPLOYMENT_AGENT_GUIDE.md). Test scenarios: [Live test plan](LIVE_TEST_PLAN.md).
+
 ## Troubleshooting
 
 | Symptom | Likely cause |

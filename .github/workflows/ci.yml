@@ -111,6 +111,13 @@ jobs:
       - name: Run the cfn-guard tests
         run: pytest tests/unit/test_guard_rules.py -o addopts="" -q
 
+      # Builds the real AgentCore direct code deployment zip (pip, Linux arm64 wheels, no
+      # Docker) and fails if it is over the 250 MB limit.
+      - name: Build the agent zip and check its size
+        env:
+          ACQUIREKIT_TEST_BUILD_ZIP: "1"
+        run: pytest tests/unit/test_agent_package.py -o addopts="" -q
+
   docs:
     runs-on: ubuntu-latest
     steps:

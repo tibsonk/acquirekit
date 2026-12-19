@@ -24,7 +24,8 @@ Your first live run is the first one anyone has done. Go slowly, use a test acqu
 | Python 3.11 or newer (tested on 3.11 to 3.15) | Runs the CLI, tests and CDK app | `python3 --version` |
 | Node.js and the AWS CDK CLI | `npx aws-cdk@2` is enough | `node --version && npx --yes aws-cdk@2 --version` |
 | AWS CLI v2 | Credentials and verification | `aws --version` |
-| Docker | Builds the arm64 agent image during `cdk deploy`. On an x86_64 machine enable multi-platform builds (Docker Desktop, or `docker buildx` with QEMU) | `docker --version && docker buildx ls` |
+| Docker or Finch | **Not needed.** The default deploy builds the agent as a zip with pip. Only `-c agentRuntimeMode=container` needs Docker (with arm64 support: Docker Desktop, or `docker buildx` with QEMU) | `docker --version && docker buildx ls` |
+| No local tools | Use AWS CloudShell instead of your own machine (section 6, "Deploy from AWS CloudShell") | A browser tab signed in to the parent account |
 | A parent account | Hosts the AgentCore Runtime and Gateway, the Lambda tools and roles | `aws sts get-caller-identity` |
 | An acquired test account | Gets the read-only role. Use a non-production account first | |
 | Bedrock model access | Claude Sonnet enabled in the Bedrock console of the parent account, in the chosen region | `aws bedrock list-foundation-models --region <REGION> --query "modelSummaries[?contains(modelId,'claude-sonnet')].modelId"` |
@@ -41,7 +42,7 @@ Their definitions live in `acquirekit/iam/` (CloudFormation JSON and YAML, custo
 
 | Role | Account | Trust (who may assume) | Permissions | Why |
 |------|---------|------------------------|-------------|-----|
-| `AcquireKitAgentCoreRuntimeRole` | Parent | `bedrock-agentcore.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` (AgentCore resources in this account and region) | Pull the agent image, write its own logs, X-Ray, `cloudwatch:PutMetricData` (namespace `bedrock-agentcore`), `bedrock:InvokeModel*` on the one Claude model and its inference profile, `bedrock:ApplyGuardrail` on the AcquireKit Guardrail, `bedrock-agentcore:InvokeGateway` on the AcquireKit Gateway. No `sts:AssumeRole` | Runs the agent. It cannot reach an acquired account |
+| `AcquireKitAgentCoreRuntimeRole` | Parent | `bedrock-agentcore.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` (AgentCore resources in this account and region) | Read its code package (zip mode: `s3:GetObject` on the one object) or pull its image (container mode), write its own logs, X-Ray, `cloudwatch:PutMetricData` (namespace `bedrock-agentcore`), `bedrock:InvokeModel*` on the one Claude model and its inference profile, `bedrock:ApplyGuardrail` on the AcquireKit Guardrail, `bedrock-agentcore:InvokeGateway` on the AcquireKit Gateway. No `sts:AssumeRole` | Runs the agent. It cannot reach an acquired account |
 | `AcquireKitGatewayRole` | Parent | `bedrock-agentcore.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` of `gateway/acquirekit-gateway-*` | `lambda:InvokeFunction` on the five tool functions only | Lets the Gateway call the tools |
 | `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` and three more | Parent | `lambda.amazonaws.com` | One role per tool Lambda. Only discovery and tracker may `sts:AssumeRole`, only into `AcquireKitReadOnlyRole` of the listed accounts | The tools do the cross-account work |
 | `AcquireKitParentReaderRole` | Parent | The discovery Lambda role | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Reads the parent account to build the baseline inventory without write access |
@@ -61,11 +62,11 @@ You, the person or agent running the commands, need these. Use the least that wo
 **Parent account, to run `cdk bootstrap` and `cdk deploy`:**
 
 - Permission to assume the CDK bootstrap roles (`sts:AssumeRole` on `cdk-*` roles of the bootstrap qualifier). With the default bootstrap, deployments run through the bootstrap roles, and the CloudFormation execution role is `AdministratorAccess` unless you bootstrap with `--cloudformation-execution-policies` set to a narrower policy. A narrower policy must cover: `iam:*Role*`, `iam:*RolePolicy*`, `iam:PassRole`, `iam:TagRole`, `lambda:*` (functions, layers, permissions), `bedrock-agentcore:*` on the Runtime, Gateway and targets (create, update, delete, tag, `GetWorkloadAccessToken` setup), `bedrock:CreateGuardrail*`, `bedrock:DeleteGuardrail`, `kms:*` on the project key, `sns:*`, `sqs:*`, `logs:*` and `cloudwatch:*` on AcquireKit resources, `ecr:*` on the CDK asset repository, and `cloudformation:*` on the four stacks.
-- Docker access to build the image, and `ecr:GetAuthorizationToken` plus push rights on the bootstrap asset repository (the bootstrap image-publishing role has them).
+- Container mode only: Docker access to build the image, and `ecr:GetAuthorizationToken` plus push rights on the bootstrap asset repository (the bootstrap image-publishing role has them). The default zip mode needs only the bootstrap file-publishing role (S3 upload to the bootstrap bucket).
 - For first-time bootstrap: permission to create the bootstrap stack, an S3 bucket, an ECR repository and IAM roles.
 - `bedrock:ListFoundationModels` for the model check.
 
-**Quotas to check before the first deploy** ([AgentCore quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html)): agents per account (1,000), active session workloads (2,500 to 5,000 by region), container image size (2 GB on platform V1), synchronous request timeout (15 minutes, fixed). Lambda concurrency: leave `reserved_concurrency` unset unless the account has headroom, because reserved concurrency is taken from the account limit. A low Bedrock tokens-per-minute quota for the model slows `assess` and `plan`; request an increase if you see throttling.
+**Quotas to check before the first deploy** ([AgentCore quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html)): agents per account (1,000), active session workloads (2,500 to 5,000 by region), code package size (250 MB zipped, 750 MB unzipped, direct code deployment), container image size (2 GB on platform V1), synchronous request timeout (15 minutes, fixed). Lambda concurrency: leave `reserved_concurrency` unset unless the account has headroom, because reserved concurrency is taken from the account limit. A low Bedrock tokens-per-minute quota for the model slows `assess` and `plan`; request an increase if you see throttling.
 
 **Model access:** Anthropic models on Bedrock need model access in the region (Bedrock console, Model access), and the runtime and tool roles call an inference profile, so the profile and the foundation model in every region it routes to must be allowed. The Runtime role and the two Bedrock Lambda roles already allow `arn:aws:bedrock:*::foundation-model/<model>*` and `inference-profile/*<model>*` for the one configured model.
 
@@ -86,11 +87,13 @@ The customer's own administrator normally deploys the acquired-account stack. Yo
 | `deploy/cdk/stacks/iam_stack.py` | CDK: per-Lambda roles, Gateway role, parent reader role |
 | `deploy/cdk/stacks/agent_stack.py` | CDK: five Lambda tools, dependency layer, Guardrail, alarms and SNS topic |
 | `deploy/cdk/stacks/agentcore_stack.py` | CDK: AgentCore Gateway, five targets, Runtime and its role |
-| `deploy/scripts/deploy_agent.sh` | Builds the Lambda layer and runs `cdk deploy --all` |
+| `deploy/scripts/deploy_agent.sh` | Builds the Lambda layer and the agent zip with pip and runs `cdk deploy --all` |
+| `deploy/scripts/deploy_cloudshell.sh` | Checks prerequisites, installs into a venv, bootstraps CDK if needed and calls `deploy_agent.sh`. For AWS CloudShell |
+| `deploy/cdk/stacks/agent_package.py` | Builds the agent zip with pip and `zipfile`: arm64 Linux wheels, reproducible, fails over 250 MB |
 | `deploy/scripts/setup_cross_account_role.sh` | Deploys the customer stack in the acquired account |
 | `deploy/scripts/run_assessment.sh` | Runs modules 1 to 4 against one acquired account from the CLI |
 | `acquirekit/agent/tools/` | One entry per module (also the Lambda handlers). Modules 1 to 3 are packages: `discovery/` (one collector file per AWS service in `collectors/`), `security/` (one rule file per dimension in `rules/`) and `conflicts/` (one analyzer file per conflict family in `analyzers/`) |
-| `acquirekit/agent/runtime/` | The agent app for AgentCore Runtime (Strands), its Dockerfile and pinned requirements |
+| `acquirekit/agent/runtime/` | The agent app for AgentCore Runtime (Strands), pinned requirements and an optional Dockerfile (container mode) |
 | `acquirekit/agent/gateway_tools.json` | Gateway tool schemas, generated by `python -m acquirekit.agent.tool_schemas` |
 | `acquirekit/agent/lambda_utils.py` | Adapter for the Gateway Lambda event and the S3 hand-over between tools |
 | `acquirekit/agent/prompts/` | Claude prompt templates |
@@ -100,7 +103,7 @@ The customer's own administrator normally deploys the acquired-account stack. Yo
 | `acquirekit/demo_data/`, `tests/fixtures/` | Sample inventories for the offline demo and tests |
 | `examples/sample-output/` | Reports from the offline demo |
 | `docs/images/`, `docs/architecture/sources/` | Rendered diagrams and their sources |
-| `.dockerignore` | Docker build context for the Runtime image: only the files its Dockerfile copies |
+| `.dockerignore` | Container mode only: Docker build context for the Runtime image |
 | `docs/specs/` | Per-module requirements, design and tasks |
 | `.env.example` | Environment variable template |
 
@@ -112,7 +115,8 @@ CDK stages every asset under `deploy/cdk/cdk.out/asset.<hash>/`. Each one holds 
 |-------|-----------|----------|
 | Lambda code (all five tools share it) | `deploy/cdk/stacks/agent_stack.py` (`_CODE_EXCLUDES`) | `acquirekit/` only, without `acquirekit/agent/runtime/`, `acquirekit/demo_data/`, `acquirekit/iam/guard/` and caches. Handlers are `acquirekit.agent.tools.<module>.lambda_handler` |
 | Dependency layer | `deploy/cdk/stacks/agent_stack.py` (`LAYER_REQUIREMENTS`) | `python/` with boto3, pydantic, rich, jinja2 and networkx for arm64 |
-| Runtime image | `acquirekit/agent/runtime/Dockerfile`, `.dockerignore`, `IMAGE_CONTEXT` in `deploy/cdk/stacks/agentcore_stack.py` | The agent app and the few shared files it imports. No tools, tests or docs |
+| Runtime package (default, zip) | `deploy/cdk/stacks/agent_package.py` (`AGENT_FILES`, `acquirekit/agent/runtime/requirements.txt`) | `main.py`, the agent app and the few shared files it imports, plus the pinned dependencies as Python 3.13 arm64 wheels. About 50 MB zipped. Cached in `.agent-package/` under `deploy/cdk` (git-ignored). No tools, tests or docs |
+| Runtime image (container mode) | `acquirekit/agent/runtime/Dockerfile`, `.dockerignore`, `IMAGE_CONTEXT` in `deploy/cdk/stacks/agentcore_stack.py` | The same files as the zip. Built only with `-c agentRuntimeMode=container` |
 
 Tests, docs, `site/`, `.git`, `cdk.out` and caches never enter an asset.
 
@@ -167,7 +171,32 @@ Read the IAM changes. Stop if you see any Allow beyond section 3. Pass `-c acqui
 deploy/scripts/deploy_agent.sh
 ```
 
-It builds the Lambda layer and the arm64 agent image, and runs `cdk deploy --all --require-approval broadening`. Note the outputs `DiscoveryRoleArn`, `TrackerRoleArn`, `ParentReaderRoleArn`, `OutputBucketName`, `AgentRuntimeArn` and `GatewayUrl`.
+It builds the Lambda layer and the agent zip with the local pip (no Docker), and runs `cdk deploy --all --require-approval broadening`. Note the outputs `DiscoveryRoleArn`, `TrackerRoleArn`, `ParentReaderRoleArn`, `OutputBucketName`, `AgentRuntimeArn` and `GatewayUrl`.
+
+**Runtime modes.** The agent ships as an AgentCore direct code deployment package by default (`agentRuntimeMode=zip`): `agent_package.py` runs `pip install --platform manylinux2014_aarch64 --python-version 3.13 --only-binary=:all:` for the pinned set in `acquirekit/agent/runtime/requirements.txt`, adds the agent code and `main.py`, and writes a reproducible zip (files 644, scripts 755, no `__pycache__`). CDK uploads it to the bootstrap bucket and the Runtime uses `CodeConfiguration` with `PYTHON_3_13` and the entry point `opentelemetry-instrument main.py`. The build fails if the zip is over 250 MB or unzips to over 750 MB. For the container instead, set `ACQUIREKIT_AGENT_RUNTIME_MODE=container` (or pass `-c agentRuntimeMode=container` to `cdk`); that needs Docker and builds the arm64 image from the Dockerfile. Switching mode replaces the Runtime's artifact; it does not change the role, Gateway or tools except that the role's image pull statement becomes the code read statement.
+
+### Deploy from AWS CloudShell
+
+Nothing is installed on your computer. CloudShell has Python, Node.js, git and the AWS CLI, and it signs you in with the console identity.
+
+1. Sign in to the **parent** account in the Region you want, and open CloudShell (the terminal icon in the console toolbar).
+2. Python 3.11 or newer is needed. If `python3 --version` is older, run `sudo dnf install -y python3.12`.
+3. Clone and run:
+
+```bash
+git clone <REPOSITORY_URL> acquirekit && cd acquirekit
+export ACQUIREKIT_ACQUIRED_ACCOUNT_IDS=<ACQUIRED_ACCOUNT_ID>   # comma-separated for several
+deploy/scripts/deploy_cloudshell.sh --check     # prerequisites only, changes nothing
+deploy/scripts/deploy_cloudshell.sh             # install, bootstrap if needed, deploy
+```
+
+The script makes a venv in `~/.acquirekit-venv`, runs `pip install -e ".[deploy]"`, checks for the `CDKToolkit` stack and runs `npx aws-cdk@2 bootstrap` when it is missing, then calls `deploy_agent.sh`. It stops with a plain message when Python, Node.js, the AWS CLI, 800 MB of free space in `$HOME`, credentials or the inputs are missing. `--yes` skips the IAM-change approval prompt. The CloudShell identity needs the permissions in section 4. CloudShell keeps `$HOME` (1 GB) between sessions and deletes inactive sessions' other files; re-run the script after a restart.
+
+```text
+ browser ─> CloudShell ─ git clone ─> venv (pip install) ─> npx aws-cdk bootstrap / deploy
+                                         │                        │
+                                         └─ pip (arm64 wheels) ─> agent zip + Lambda layer ─> CDK bootstrap bucket ─> AgentCore Runtime
+```
 
 **Step 7. Create the customer stack in the acquired account.** Use credentials for the acquired account (not the parent). Generate an ExternalId of at least 16 characters and keep it out of files:
 
@@ -266,5 +295,5 @@ From `.env.example`:
 - No live Bedrock call has been made. Model access, the inference profile and the response format are unverified.
 - Discovery runs as one Lambda invocation of up to 900 seconds. Scan fewer regions per call if a scan times out.
 - Repository URLs contain `<OWNER>` placeholders. Replace them before publishing.
-- The AgentCore resources have never been created in a real account. Not proven: the `aws:SourceArn` trust conditions of the Runtime and Gateway roles, the Gateway alarm dimension, the SigV4 MCP connection from the container to the Gateway, and the image build on this host (Docker was not available). See `docs/architecture/agentcore.md`.
+- The AgentCore resources have never been created in a real account. Not proven: the `aws:SourceArn` trust conditions of the Runtime and Gateway roles, the Gateway alarm dimension, the SigV4 MCP connection from the container to the Gateway, and the Runtime's read of the code zip (the role grants `s3:GetObject` on the one object; the docs do not say whether AgentCore reads it with the role or with the caller's credentials), and the container image build on this host (Docker was not available). See `docs/architecture/agentcore.md`.
 - The diagrams use the icon set bundled in the `diagrams` package. Refresh it against the current AWS Architecture Icons when you update the package.

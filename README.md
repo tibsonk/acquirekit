@@ -63,7 +63,7 @@ Any tool works, or none. All rules are in [AGENTS.md](AGENTS.md). Pointer files 
 | 4. Merge Plan | Yes | Yes (Bedrock calls mocked) | No |
 | 5. Tracker | Yes | Yes | No |
 
-The CDK stacks and deploy scripts have unit tests only and have not been deployed. Treat all modules as pre-release and review the IAM templates before use.
+The CDK stacks and deploy scripts have unit tests only and have not been deployed. Deploying needs no Docker: the agent ships as an AgentCore direct code deployment zip built with pip, and [AWS CloudShell](docs/DEPLOYMENT_AGENT_GUIDE.md) works as the deploy host (`deploy/scripts/deploy_cloudshell.sh`). Treat all modules as pre-release and review the IAM templates before use.
 
 ## Architecture
 

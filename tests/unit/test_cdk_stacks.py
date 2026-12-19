@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import sys
+import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +26,17 @@ STACKS = ("AcquireKitStorage", "AcquireKitIam", "AcquireKitAgent", "AcquireKitAg
 
 
 ASSEMBLY_DIRS: dict[str, Path] = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def stub_agent_zip(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    """Use a tiny stand-in for the agent zip, so synth does not run pip."""
+    path = tmp_path_factory.mktemp("agentzip") / "agent.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("main.py", "")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("ACQUIREKIT_AGENT_ZIP", str(path))
+        yield path
 
 
 def synth(tmp: Path, context: dict[str, Any] | None = None) -> dict[str, dict[str, Any]]:
@@ -250,12 +263,16 @@ def test_lambdas_are_invokable_only_by_the_gateway_role(
         assert "GatewayRole" in json.dumps(p["Properties"]["Principal"])
 
 
-def test_runtime_is_an_arm64_container_with_a_least_privilege_role(
-    templates: dict[str, dict[str, Any]], synth_dir: Path
-) -> None:
-    t = templates["AcquireKitAgentCore"]
+def _runtime_props(t: dict[str, Any]) -> dict[str, Any]:
     runtime = next(iter(_resources(t, "AWS::BedrockAgentCore::Runtime").values()))
-    props = runtime["Properties"]
+    props: dict[str, Any] = runtime["Properties"]
+    return props
+
+
+def _check_runtime_common(templates: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Checks that hold in both modes. Returns the runtime role's statements."""
+    t = templates["AcquireKitAgentCore"]
+    props = _runtime_props(t)
     assert props["AgentRuntimeName"] == "acquirekit_agent"
     assert props["ProtocolConfiguration"] == "HTTP"
     assert props["NetworkConfiguration"] == {"NetworkMode": "PUBLIC"}
@@ -263,19 +280,13 @@ def test_runtime_is_an_arm64_container_with_a_least_privilege_role(
     env = props["EnvironmentVariables"]
     assert {"ACQUIREKIT_GATEWAY_URL", "ACQUIREKIT_GUARDRAIL_ID", "ACQUIREKIT_REGION"} <= set(env)
     assert "EXTERNAL_ID" not in json.dumps(env).upper()
-    assets = json.loads(
-        (ASSEMBLY_DIRS[str(synth_dir)] / "AcquireKitAgentCore.assets.json").read_text()
-    )["dockerImages"]
-    image = next(iter(assets.values()))["source"]
-    assert image["platform"] == "linux/arm64"
-    assert image["dockerFile"] == "acquirekit/agent/runtime/Dockerfile"
 
     stmts = _role_statements(templates, "AcquireKitAgentCoreRuntimeRole")
     acts = _actions(stmts)
     assert "sts:AssumeRole" not in acts
     assert "bedrock-agentcore:InvokeGateway" in acts
     assert {"bedrock:InvokeModel", "bedrock:ApplyGuardrail"} <= acts
-    assert not {a for a in acts if a.startswith(("s3:", "secretsmanager:", "lambda:", "iam:"))}
+    assert not {a for a in acts if a.startswith(("secretsmanager:", "lambda:", "iam:"))}
     invoke_gw = [s for s in stmts if s.get("Sid") == "CallToolGateway"][0]
     assert "Gateway" in json.dumps(invoke_gw["Resource"])
     trust = _resources(t, "AWS::IAM::Role")[
@@ -284,6 +295,63 @@ def test_runtime_is_an_arm64_container_with_a_least_privilege_role(
     assert trust["Principal"] == {"Service": "bedrock-agentcore.amazonaws.com"}
     cond = json.dumps(trust["Condition"])
     assert "aws:SourceAccount" in cond and "aws:SourceArn" in cond
+    return stmts
+
+
+def test_runtime_defaults_to_a_zip_with_a_least_privilege_role(
+    templates: dict[str, dict[str, Any]], synth_dir: Path
+) -> None:
+    stmts = _check_runtime_common(templates)
+    artifact = _runtime_props(templates["AcquireKitAgentCore"])["AgentRuntimeArtifact"]
+    assert "ContainerConfiguration" not in artifact
+    code = artifact["CodeConfiguration"]
+    assert code["Runtime"] == "PYTHON_3_13"
+    assert code["EntryPoint"] == ["opentelemetry-instrument", "main.py"]
+    assert set(code["Code"]["S3"]) == {"Bucket", "Prefix"}
+    # No image, no ECR: nothing here needs Docker.
+    assets = json.loads(
+        (ASSEMBLY_DIRS[str(synth_dir)] / "AcquireKitAgentCore.assets.json").read_text()
+    )
+    assert not assets.get("dockerImages")
+    acts = _actions(stmts)
+    assert not {a for a in acts if a.startswith("ecr:")}
+    # The only S3 permission is to read the one package object.
+    s3_stmts = [s for s in stmts if any(a.startswith("s3:") for a in _actions([s]))]
+    assert [s["Action"] for s in s3_stmts] == ["s3:GetObject"]
+    assert "*" not in json.dumps(s3_stmts[0]["Resource"])
+
+
+def test_container_mode_is_an_arm64_image_with_a_least_privilege_role(tmp_path: Path) -> None:
+    out = synth(tmp_path, {"agentRuntimeMode": "container"})
+    stmts = _check_runtime_common(out)
+    artifact = _runtime_props(out["AcquireKitAgentCore"])["AgentRuntimeArtifact"]
+    assert "CodeConfiguration" not in artifact
+    assert "ContainerConfiguration" in artifact
+    image = next(
+        iter(
+            json.loads(
+                (ASSEMBLY_DIRS[str(tmp_path)] / "AcquireKitAgentCore.assets.json").read_text()
+            )["dockerImages"].values()
+        )
+    )["source"]
+    assert image["platform"] == "linux/arm64"
+    assert image["dockerFile"] == "acquirekit/agent/runtime/Dockerfile"
+    assert not {a for a in _actions(stmts) if a.startswith("s3:")}
+
+
+def test_unknown_runtime_mode_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="agentRuntimeMode"):
+        synth(tmp_path, {"agentRuntimeMode": "vm"})
+
+
+def test_default_synth_needs_no_docker(tmp_path: Path) -> None:
+    """With no docker on PATH the default (zip) mode synthesizes; no image is staged."""
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("PATH", str(tmp_path / "empty"))
+        out = synth(tmp_path)
+    assert "AWS::BedrockAgentCore::Runtime" in json.dumps(out["AcquireKitAgentCore"])
+    manifest = (ASSEMBLY_DIRS[str(tmp_path)] / "AcquireKitAgentCore.assets.json").read_text()
+    assert "dockerImages" not in json.loads(manifest) or not json.loads(manifest)["dockerImages"]
 
 
 def test_runtime_jwt_context_switches_inbound_auth(tmp_path: Path) -> None:
@@ -434,10 +502,9 @@ def test_lambda_code_asset_handlers_import(
         assert result.returncode == 0, (handler, result.stderr)
 
 
-def test_docker_context_is_only_what_the_dockerfile_copies(
-    synth_dir: Path, templates: dict[str, dict[str, Any]]
-) -> None:
-    _, images = _asset_dirs(ASSEMBLY_DIRS[str(synth_dir)])
+def test_docker_context_is_only_what_the_dockerfile_copies(tmp_path: Path) -> None:
+    synth(tmp_path, {"agentRuntimeMode": "container"})
+    _, images = _asset_dirs(ASSEMBLY_DIRS[str(tmp_path)])
     assert len(images) == 1
     paths = _all_paths(images[0])
     assert not [p for p in paths if p.parts[0] in _NEVER_SHIPPED or "__pycache__" in p.parts], paths
