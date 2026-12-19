@@ -473,3 +473,21 @@ def test_lambda_collector_redacts_environment_values() -> None:
     env = resources[0].properties["Environment"]["Variables"]
     assert env == {"DB_PASSWORD": "[REDACTED]", "TOKEN": "[REDACTED]"}
     assert "hunter2" not in json.dumps([r.model_dump(mode="json") for r in resources])
+
+
+def test_unreachable_region_endpoint_is_detected() -> None:
+    """Live bug: a Region whose endpoint timed out kept the scan running for hours."""
+    from acquirekit.agent.tools.discovery.scanner import _endpoint_unreachable
+    from acquirekit.outputs.schemas.inventory_schema import PartialDataWarning
+
+    timeout = PartialDataWarning(
+        service="ec2",
+        region="me-south-1",
+        error_code="UnexpectedError",
+        message="ec2.describe_instances unexpected page iteration failure (ConnectTimeoutError): x",
+    )
+    denied = PartialDataWarning(
+        service="ec2", region="us-east-1", error_code="UnauthorizedOperation", message="denied"
+    )
+    assert _endpoint_unreachable([denied, timeout])
+    assert not _endpoint_unreachable([denied])
