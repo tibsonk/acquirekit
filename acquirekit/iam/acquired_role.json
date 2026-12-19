@@ -200,6 +200,20 @@
                 }
               ]
             }
+          },
+          {
+            "PolicyName": "AcquireKitCostRead",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "AllowCostRead",
+                  "Effect": "Allow",
+                  "Action": "ce:GetCostAndUsage",
+                  "Resource": "*"
+                }
+              ]
+            }
           }
         ],
         "Tags": [
