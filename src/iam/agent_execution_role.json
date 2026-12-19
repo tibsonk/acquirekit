@@ -1,11 +1,31 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "AcquireKit agent execution role for the parent account. Trusted by Bedrock (agent) and Lambda (action group tools). May assume AcquireKitReadOnlyRole in acquired accounts and invoke only the Claude Sonnet model.",
+  "Description": "AcquireKit Bedrock agent resource role for the parent account. Trusted by Bedrock only and may invoke only the Claude Sonnet model. The Lambda tools have their own roles (see deploy/cdk/stacks/iam_stack.py). Replaced by the planned Bedrock AgentCore port.",
   "Parameters": {
     "ExpectedModelId": {
       "Type": "String",
       "Default": "anthropic.claude-sonnet-4-20250514",
       "Description": "Bedrock model ID prefix the agent may invoke. Nothing else is allowed."
+    },
+    "PermissionsBoundaryArn": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Optional. ARN of a managed policy to set as the role's permissions boundary. Leave empty for none.",
+      "AllowedPattern": "^$|^arn:aws[a-z-]*:iam::(\\d{12}|aws):policy/[\\w+=,.@/-]+$"
+    }
+  },
+  "Conditions": {
+    "HasPermissionsBoundary": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            ""
+          ]
+        }
+      ]
     }
   },
   "Resources": {
@@ -13,51 +33,45 @@
       "Type": "AWS::IAM::Role",
       "Properties": {
         "RoleName": "AcquireKitAgentExecutionRole",
-        "Description": "Execution role for the AcquireKit agent and its Lambda tools.",
+        "Description": "Bedrock agent resource role for AcquireKit. Invokes the model only.",
         "MaxSessionDuration": 3600,
+        "PermissionsBoundary": {
+          "Fn::If": [
+            "HasPermissionsBoundary",
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            {
+              "Ref": "AWS::NoValue"
+            }
+          ]
+        },
         "AssumeRolePolicyDocument": {
           "Version": "2012-10-17",
           "Statement": [
             {
               "Sid": "AllowBedrockAgent",
               "Effect": "Allow",
-              "Principal": { "Service": "bedrock.amazonaws.com" },
+              "Principal": {
+                "Service": "bedrock.amazonaws.com"
+              },
               "Action": "sts:AssumeRole",
               "Condition": {
-                "StringEquals": { "aws:SourceAccount": { "Ref": "AWS::AccountId" } }
-              }
-            },
-            {
-              "Sid": "AllowLambdaTools",
-              "Effect": "Allow",
-              "Principal": { "Service": "lambda.amazonaws.com" },
-              "Action": "sts:AssumeRole",
-              "Condition": {
-                "StringEquals": { "aws:SourceAccount": { "Ref": "AWS::AccountId" } }
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
               }
             }
           ]
         },
-        "ManagedPolicyArns": [
-          "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-        ],
         "Policies": [
           {
             "PolicyName": "AcquireKitAgentPermissions",
             "PolicyDocument": {
               "Version": "2012-10-17",
               "Statement": [
-                {
-                  "Sid": "AssumeReadOnlyRoles",
-                  "Effect": "Allow",
-                  "Action": "sts:AssumeRole",
-                  "Resource": [
-                    "arn:aws:iam::*:role/AcquireKitReadOnlyRole",
-                    {
-                      "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/AcquireKitParentReaderRole"
-                    }
-                  ]
-                },
                 {
                   "Sid": "InvokeSonnetOnly",
                   "Effect": "Allow",
@@ -79,16 +93,27 @@
           }
         ],
         "Tags": [
-          { "Key": "Project", "Value": "AcquireKit" },
-          { "Key": "acquirekit:purpose", "Value": "agent-execution" }
+          {
+            "Key": "Project",
+            "Value": "AcquireKit"
+          },
+          {
+            "Key": "acquirekit:purpose",
+            "Value": "agent-execution"
+          }
         ]
       }
     }
   },
   "Outputs": {
     "RoleArn": {
-      "Description": "ARN of the agent execution role. Pass it as AgentRoleArn when deploying acquired_role.yaml in an acquired account.",
-      "Value": { "Fn::GetAtt": ["AcquireKitAgentExecutionRole", "Arn"] }
+      "Description": "ARN of the Bedrock agent resource role.",
+      "Value": {
+        "Fn::GetAtt": [
+          "AcquireKitAgentExecutionRole",
+          "Arn"
+        ]
+      }
     }
   }
 }
