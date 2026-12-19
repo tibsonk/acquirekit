@@ -29,6 +29,8 @@ htmlcov/
 
 # AcquireKit outputs (may contain account data)
 /outputs/
+# Offline demo output (committed samples live in examples/)
+/demo-output/
 # CDK
 deploy/cdk/cdk.out/
 deploy/cdk/.cdk.staging/

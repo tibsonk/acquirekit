@@ -1,4 +1,4 @@
-.PHONY: help install test test-unit lint format clean discovery security conflicts merge-plan tracker deploy
+.PHONY: help install test test-unit lint check demo format clean discovery security conflicts merge-plan tracker deploy
 
 PYTHON ?= python3
 
@@ -8,6 +8,8 @@ help:
 	@echo "  test        Run all tests"
 	@echo "  test-unit   Run unit tests only"
 	@echo "  lint        Run ruff and mypy"
+	@echo "  check       Lint, type-check and test (what CI runs)"
+	@echo "  demo        Offline demo on sample data; reports go to ./demo-output/"
 	@echo "  format      Auto-format with ruff"
 	@echo "  clean       Remove caches and build artifacts"
 	@echo "  discovery   Module 1: TARGET_ACCOUNT, ROLE_ARN, EXTERNAL_ID"
@@ -30,6 +32,11 @@ test-unit:
 lint:
 	ruff check src tests
 	mypy src
+
+check: lint test
+
+demo:
+	$(PYTHON) -m src.cli demo --output-dir ./demo-output
 
 format:
 	ruff format src tests
