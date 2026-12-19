@@ -7,7 +7,7 @@ Prices change and differ by region. Check the pages in [Sources](#sources) befor
 
 | Item | How much | Price used | Cost |
 |------|----------|-----------|------|
-| Bedrock input tokens (assess + plan) | about 15,000 for the sample inventory; grows with account size | $3.00 per 1M tokens | about $0.05 |
+| Bedrock input tokens (assess + plan) | about 57,000 per plan call for real accounts (measured in a live test with a parent of 1,857 resources and two small acquired accounts); about 15,000 for the sample inventory. Grows with account size | $3.00 per 1M tokens | about $0.17 per plan call; about $0.05 for the sample |
 | Bedrock output tokens (assess + plan) | up to 24,576 (limits set in the code: 8,192 + 16,384) | $15.00 per 1M tokens | up to about $0.37 |
 | Cost Explorer API | 1 `GetCostAndUsage` call per scan (`--no-cost` skips it) | $0.01 per request | $0.01 |
 | STS, Organizations, EC2/S3/IAM/etc. describe and list calls | thousands of calls | no charge for these API calls | $0.00 |
@@ -15,6 +15,9 @@ Prices change and differ by region. Check the pages in [Sources](#sources) befor
 | Storage of the reports | a few MB | S3 / local disk | negligible |
 
 Total: about **$0.25** per account for the sample size, mostly Bedrock output tokens.
+Measured in a live test with real accounts: a two-account run (assess and plan for each, with two
+failed attempts that were retried) made 14 Claude Sonnet calls with 547,332 input and 96,476 output
+tokens, about **$3** at list price. Plan on about $3 per two-account run, not $0.50.
 A large account has a bigger inventory, so more input tokens. Token counts are estimates
 (about 4 characters per token), not a bill.
 

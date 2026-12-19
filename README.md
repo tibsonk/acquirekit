@@ -39,7 +39,7 @@ acquirekit discover \
 | `acquirekit gen-external-id` | Create a random ExternalId |
 | `acquirekit --version` | Show the version |
 
-What one run costs: [docs/COST.md](docs/COST.md).
+What one run costs: [docs/COST.md](docs/COST.md). A plan call reads about 57,000 input tokens for real accounts, and a two-account run cost about $3 in a live test.
 
 ## Using an AI coding assistant
 

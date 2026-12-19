@@ -233,7 +233,7 @@ def analyze(
             _finding(
                 "LZ-ROOT-002", FindingCategory.ROOT_USER, Severity.HIGH,
                 "Root user has no MFA",
-                "Root MFA is expected before an account joins a governed organization.",
+                "Root MFA is a security baseline for every account. It is not a condition for enrolling the account in Control Tower, so it does not block the move.",
                 "Enable MFA on the root user, or use centralized root access management in "
                 "the parent organization and remove root credentials.",
             )
