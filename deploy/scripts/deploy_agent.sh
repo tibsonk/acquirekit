@@ -12,7 +12,8 @@
 # ACQUIREKIT_RESERVED_CONCURRENCY (per tool Lambda; unset by default),
 # ACQUIREKIT_RUNTIME_JWT_DISCOVERY_URL and ACQUIREKIT_RUNTIME_JWT_ALLOWED_CLIENTS
 # (require a JWT to invoke the agent), ACQUIREKIT_AGENT_RUNTIME_MODE (zip, the
-# default, or container). Extra arguments go to `cdk deploy`.
+# default, or container), ACQUIREKIT_REQUIRE_APPROVAL (broadening by default; never
+# for unattended runs). Extra arguments go to `cdk deploy`.
 # Needs: python3.11+ with pip, Node.js (npx aws-cdk works), and AWS credentials for
 # the parent account in the environment. No Docker: CDK builds the Lambda dependency
 # layer and the agent zip with the local pip (arm64 Linux wheels). Only
@@ -61,4 +62,4 @@ fi
 
 cd "$ROOT/deploy/cdk"
 "$PYTHON" -m pip install --quiet -e "${ROOT}[deploy]"
-npx --yes aws-cdk@2 deploy --all --app "\"$PYTHON\" app.py" --require-approval broadening "${CONTEXT[@]}" "$@"
+npx --yes aws-cdk@2 deploy --all --app "\"$PYTHON\" app.py" --require-approval "${ACQUIREKIT_REQUIRE_APPROVAL:-broadening}" "${CONTEXT[@]}" "$@"
