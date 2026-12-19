@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "account_id": "123456789012",
-  "assessment_timestamp": "2026-12-19T03:40:10.468580Z",
+  "assessment_timestamp": "2026-12-19T04:22:04.742595Z",
   "inventory_path": "inventory.json",
   "baseline_path": "security_baseline.json",
   "gaps": [

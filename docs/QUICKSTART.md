@@ -98,6 +98,41 @@ acquirekit run --target-account 222222222222 \
 Each step is also its own command: `acquirekit assess`, `conflicts`, `plan`, `track`.
 Add `--help` to any of them.
 
+`run` also writes `report.html`, one self-contained page with every report (no network needed,
+prints cleanly). Rebuild it any time with `acquirekit report --input-dir ./outputs`.
+
+### Check cost first
+
+```bash
+acquirekit run --dry-run --target-account 222222222222 --parent-inventory p.json \
+  --parent-account-id 111111111111
+```
+
+This calls nothing. It prints the planned API calls and a worst-case Bedrock token estimate.
+Add `--token-budget 50000` to a real run to refuse it when the worst case is over that number.
+`run` ends with a cost summary line. See [COST.md](COST.md).
+
+### Many accounts (AWS Organizations)
+
+Deploy `src/iam/stackset_role.yaml` as a StackSet to the member accounts, with the same
+ExternalId everywhere. Then, with credentials for the Organizations management account:
+
+```bash
+acquirekit discover-org --external-id "$EXTERNAL_ID" --output-dir ./org-outputs
+```
+
+You get one inventory per account in `./org-outputs/<account-id>/` and an `index.md`.
+An account that fails (no role, wrong ExternalId) is logged and skipped. Use `--exclude` to
+leave accounts out.
+
+### Helpers
+
+| Command | What it does |
+|---------|--------------|
+| `acquirekit gen-external-id` | Prints a random ExternalId (43 characters by default) |
+| `acquirekit role-link` | Builds a one-click CloudFormation "create stack" link for the customer |
+| `acquirekit --version` | Prints the installed version |
+
 ## Troubleshooting
 
 | Symptom | Likely cause |

@@ -42,3 +42,50 @@ def test_demo_writes_all_reports(tmp_path: Path) -> None:
         assert (tmp_path / f"{name}.md").exists()
     plan = json.loads((tmp_path / "merge_plan.json").read_text())
     assert plan["metadata"]["source_conflict_count"] == 14
+
+
+def test_version(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["--version"]) == 0
+    assert capsys.readouterr().out.startswith("acquirekit ")
+
+
+def test_gen_external_id_is_long_and_random(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["gen-external-id"]) == 0
+    first = capsys.readouterr().out.strip()
+    assert cli.main(["gen-external-id"]) == 0
+    assert len(first) >= 32 and first != capsys.readouterr().out.strip()
+    assert cli.main(["gen-external-id", "--length", "8"]) == 2
+
+
+def test_role_link_builds_quick_create_url(capsys: pytest.CaptureFixture[str]) -> None:
+    argv = ["role-link", "--template-url", "https://b.s3.amazonaws.com/r.yaml"]
+    assert cli.main([*argv, "--parent-account", "111111111111"]) == 0
+    url = capsys.readouterr().out.strip()
+    assert "#/stacks/quickcreate?templateURL=https%3A%2F%2Fb.s3.amazonaws.com%2Fr.yaml" in url
+    assert "param_ParentAccountId=111111111111" in url
+    assert "ExternalId" not in url
+    assert cli.main([*argv, "--parent-account", "abc"]) == 2
+    assert cli.main(["role-link", "--template-url", "http://x", "--parent-account", "1" * 12]) == 2
+
+
+def test_run_dry_run_calls_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    argv = ["run", "--dry-run", "--target-account", "111111111111", "--parent-inventory", "p.json"]
+    rest = ["--parent-account-id", "222222222222", "--output-dir", str(tmp_path)]
+    assert cli.main([*argv, *rest]) == 0
+    out = capsys.readouterr().out
+    assert "Dry run" in out and "Cost Explorer: 1" in out
+    assert not list(tmp_path.iterdir())
+
+
+def test_token_budget_refuses_before_running(tmp_path: Path) -> None:
+    argv = ["run", "--inventory", "i.json", "--parent-inventory", "p.json", "--parent-account-id"]
+    assert cli.main([*argv, "1", "--token-budget", "100", "--output-dir", str(tmp_path)]) == 2
+
+
+def test_report_command_and_demo_report(tmp_path: Path) -> None:
+    assert cli.main(["demo", "--output-dir", str(tmp_path)]) == 0
+    assert (tmp_path / "report.html").exists()
+    target = tmp_path / "x" / "r.html"
+    assert cli.main(["report", "--input-dir", str(tmp_path), "--output", str(target)]) == 0
+    assert target.exists()
+    assert cli.main(["report", "--input-dir", str(tmp_path / "none")]) == 1

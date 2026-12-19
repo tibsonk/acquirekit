@@ -9,10 +9,14 @@ them. Modules are imported lazily and never import each other.
 from __future__ import annotations
 
 import argparse
+import re
+import secrets
 import sys
 from collections.abc import Callable, Sequence
 from importlib import import_module
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from urllib.parse import quote
 
 _BASELINE = Path(__file__).resolve().parent / "baselines" / "security_baseline.json"
 
@@ -27,6 +31,28 @@ _MODULES: dict[str, tuple[str, str, str]] = {
 
 # Entry points that take an explicit argv; the others read sys.argv.
 _TAKES_ARGV = frozenset({"discover", "conflicts"})
+
+
+# Bedrock call limits set inside the modules (merge_plan.py, security.py).
+_PLAN_MAX_OUTPUT_TOKENS = 8192
+_ASSESS_MAX_OUTPUT_TOKENS = 4096
+# shortcut: list prices for Claude Sonnet on Bedrock (USD per 1M tokens), hard-coded;
+# check docs/COST.md sources and update when prices change.
+_USD_PER_M_INPUT = 3.0
+_USD_PER_M_OUTPUT = 15.0
+_CE_USD_PER_REQUEST = 0.01
+_CORE_SERVICES, _FULL_SERVICES = 13, 27
+_DEFAULT_REGION_COUNT = 17  # rough count of enabled regions when --regions is not given
+
+
+def get_version() -> str:
+    """Installed package version, or the in-tree value when not installed."""
+    try:
+        return version("acquirekit")
+    except PackageNotFoundError:
+        from src import __version__
+
+        return __version__
 
 
 def _exit_code(code: object) -> int:
@@ -74,14 +100,102 @@ def _build_run_parser() -> argparse.ArgumentParser:
     p.add_argument("--regions", nargs="*", default=None, help="Regions to scan.")
     p.add_argument("--no-cost", action="store_true", help="Skip Cost Explorer.")
     p.add_argument("--scan-profile", choices=["core", "full"], default="core")
+    p.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print planned API calls and a Bedrock token estimate, then exit. Calls nothing.",
+    )
+    p.add_argument(
+        "--token-budget",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Refuse to run if the worst-case Bedrock tokens (input + output) exceed N.",
+    )
     return p
 
 
-def run_pipeline(argv: Sequence[str]) -> int:
+def _file_tokens(path: Path | None) -> int:
+    """Rough token count of a file (about 4 characters per token); 0 if unreadable."""
+    try:
+        return path.stat().st_size // 4 if path else 0
+    except OSError:
+        return 0
+
+
+def estimate_run(args: argparse.Namespace, out: Path) -> dict[str, float]:
+    """Worst-case Bedrock tokens and cost for one ``run``. An estimate, not a bill.
+
+    Input size is taken from the files on disk (about 4 characters per token).
+    Output is the ``max_tokens`` limit each module sets. Real use is usually lower.
+    """
+    inv = Path(args.inventory) if args.inventory else out / "inventory.json"
+    inv_t = _file_tokens(inv)
+    # Assess sends the inventory; plan sends inventory + conflicts + scorecard.
+    extra = _file_tokens(out / "conflict_report.json") + _file_tokens(out / "scorecard.json")
+    tokens_in = inv_t + (inv_t + max(extra, inv_t // 2))
+    tokens_out = _ASSESS_MAX_OUTPUT_TOKENS + _PLAN_MAX_OUTPUT_TOKENS
+    ce_calls = 0 if args.no_cost or args.inventory else 1
+    cost = (
+        tokens_in * _USD_PER_M_INPUT / 1e6
+        + tokens_out * _USD_PER_M_OUTPUT / 1e6
+        + ce_calls * _CE_USD_PER_REQUEST
+    )
+    return {
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
+        "ce_calls": ce_calls,
+        "usd": round(cost, 2),
+    }
+
+
+def _print_dry_run(args: argparse.Namespace, est: dict[str, float]) -> None:
+    services = _FULL_SERVICES if args.scan_profile == "full" else _CORE_SERVICES
+    regions = len(args.regions) if args.regions else _DEFAULT_REGION_COUNT
+    print("Dry run: nothing is called. Estimates only.")
+    if args.inventory:
+        print(f"  Discovery: skipped (reusing {args.inventory})")
+    else:
+        print("  STS: 1 AssumeRole, 1 GetCallerIdentity")
+        print(
+            f"  Discovery: about {services} services x {regions} region(s); "
+            f"Describe/List/Get calls, several pages each (read-only)"
+        )
+        print(f"  Cost Explorer: {int(est['ce_calls'])} GetCostAndUsage call(s)")
+    print("  Bedrock: 2 InvokeModel calls (assess, plan)")
+    print(
+        f"  Tokens, worst case: ~{int(est['tokens_in'])} in, up to {int(est['tokens_out'])} out; "
+        f"about ${est['usd']:.2f}"
+    )
+    print("  See docs/COST.md for what this is based on.")
+
+
+def _cost_summary_line(est: dict[str, float]) -> str:
+    return (
+        f"Cost summary (estimate): Bedrock up to ~{int(est['tokens_in'])} in / "
+        f"{int(est['tokens_out'])} out tokens, Cost Explorer {int(est['ce_calls'])} call(s), "
+        f"about ${est['usd']:.2f} in total. See docs/COST.md."
+    )
+
+
+def run_pipeline(argv: Sequence[str], show_cost: bool = True) -> int:
     """Run the five modules in order; stop at the first failing step."""
     args = _build_run_parser().parse_args(argv)
     out = Path(args.output_dir)
     steps: list[tuple[str, list[str]]] = []
+
+    if args.dry_run or args.token_budget is not None:
+        est = estimate_run(args, out)
+        if args.dry_run:
+            _print_dry_run(args, est)
+            return 0
+        if est["tokens_in"] + est["tokens_out"] > args.token_budget:
+            print(
+                f"error: worst-case Bedrock tokens ~{int(est['tokens_in'] + est['tokens_out'])} "
+                f"exceed --token-budget {args.token_budget}; nothing was run",
+                file=sys.stderr,
+            )
+            return 2
 
     if args.inventory:
         inventory = Path(args.inventory)
@@ -144,7 +258,156 @@ def run_pipeline(argv: Sequence[str]) -> int:
         if code != 0:
             print(f"error: '{name}' failed with exit code {code}", file=sys.stderr)
             return code
+    try:
+        from src.report import build_report
+
+        print(f"Combined report: {build_report(out)}")
+    except Exception as exc:  # the five module reports are already written
+        print(f"warning: combined report not written: {exc}", file=sys.stderr)
+    if show_cost:
+        print(_cost_summary_line(estimate_run(args, out)))
     print(f"Done. Reports are in {out.resolve()}")
+    return 0
+
+
+def report_command(argv: Sequence[str]) -> int:
+    """``acquirekit report``: one HTML file from the module outputs."""
+    p = argparse.ArgumentParser(prog="acquirekit report", description=report_command.__doc__)
+    p.add_argument("--input-dir", default="./outputs", help="Folder with the module JSON files.")
+    p.add_argument("--output", help="HTML file to write (default: <input-dir>/report.html).")
+    ns = p.parse_args(argv)
+    from src.report import build_report
+
+    try:
+        path = build_report(Path(ns.input_dir), Path(ns.output) if ns.output else None)
+    except FileNotFoundError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"Wrote {path}")
+    return 0
+
+
+def discover_org_command(argv: Sequence[str]) -> int:
+    """``acquirekit discover-org``: scan every member account of the organization."""
+    p = argparse.ArgumentParser(
+        prog="acquirekit discover-org", description=discover_org_command.__doc__
+    )
+    p.add_argument(
+        "--external-id", required=True, help="ExternalId used by the role in every account."
+    )
+    p.add_argument("--role-name", default="AcquireKitReadOnlyRole")
+    p.add_argument("--output-dir", default="./org-outputs")
+    p.add_argument(
+        "--exclude", nargs="*", default=[], metavar="ACCOUNT_ID", help="Accounts to skip."
+    )
+    p.add_argument("--regions", nargs="*", default=None)
+    p.add_argument("--no-cost", action="store_true")
+    p.add_argument("--scan-profile", choices=["core", "full"], default="core")
+    ns = p.parse_args(argv)
+
+    import boto3
+
+    from src.org_scan import list_member_accounts, scan_accounts
+
+    accounts = [
+        a
+        for a in list_member_accounts(boto3.client("organizations"))
+        if a.account_id not in ns.exclude
+    ]
+
+    def scan(account_id: str, role_arn: str, out: Path) -> int:
+        args = [
+            "--target-account", account_id, "--role-arn", role_arn,
+            "--external-id", ns.external_id, "--output-dir", str(out),
+            "--scan-profile", ns.scan_profile,
+        ]  # fmt: skip
+        if ns.regions:
+            args += ["--regions", *ns.regions]
+        if ns.no_cost:
+            args.append("--no-cost")
+        return invoke("discover", args)
+
+    index = scan_accounts(accounts, scan, Path(ns.output_dir), ns.role_name)
+    print(f"Scanned {len(index.accounts) - index.failed} of {len(index.accounts)} accounts.")
+    print(f"Index: {Path(ns.output_dir).resolve() / 'index.md'}")
+    return 0 if index.failed == 0 else 1
+
+
+def build_role_link(
+    template_url: str,
+    parent_account: str,
+    agent_role_arn: str | None = None,
+    region: str = "us-east-1",
+    external_id: str | None = None,
+) -> str:
+    """Build a CloudFormation quick-create URL for the read-only role."""
+    if not template_url.startswith("https://"):
+        raise ValueError("--template-url must start with https://")
+    if not re.fullmatch(r"\d{12}", parent_account):
+        raise ValueError("--parent-account must be 12 digits")
+    if not re.fullmatch(r"[a-z]{2}(-[a-z]+)+-\d", region):
+        raise ValueError("--region looks wrong")
+    role = agent_role_arn or f"arn:aws:iam::{parent_account}:role/AcquireKitAgentExecutionRole"
+    params = {"ParentAccountId": parent_account, "AgentRoleArn": role}
+    if external_id:
+        params["ExternalId"] = external_id
+    query = "&".join(
+        [
+            f"templateURL={quote(template_url, safe='')}",
+            "stackName=AcquireKitReadOnlyRole",
+            *(f"param_{k}={quote(v, safe='')}" for k, v in params.items()),
+        ]
+    )
+    return (
+        f"https://{region}.console.aws.amazon.com/cloudformation/home?region={region}"
+        f"#/stacks/quickcreate?{query}"
+    )
+
+
+def role_link_command(argv: Sequence[str]) -> int:
+    """``acquirekit role-link``: print a one-click "create stack" link for the customer."""
+    p = argparse.ArgumentParser(prog="acquirekit role-link", description=role_link_command.__doc__)
+    p.add_argument(
+        "--template-url", required=True, help="https URL of acquired_role.yaml in YOUR S3 bucket."
+    )
+    p.add_argument("--parent-account", required=True, help="12-digit parent account ID.")
+    p.add_argument(
+        "--agent-role-arn", help="Default: AcquireKitAgentExecutionRole in the parent account."
+    )
+    p.add_argument("--region", default="us-east-1")
+    p.add_argument(
+        "--external-id",
+        help="Prefill the ExternalId. Not advised: the secret then sits in the link.",
+    )
+    ns = p.parse_args(argv)
+    try:
+        url = build_role_link(
+            ns.template_url, ns.parent_account, ns.agent_role_arn, ns.region, ns.external_id
+        )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if ns.external_id:
+        print(
+            "warning: this link contains the ExternalId. Share it only over a private channel.",
+            file=sys.stderr,
+        )
+    print(url)
+    return 0
+
+
+def gen_external_id_command(argv: Sequence[str]) -> int:
+    """``acquirekit gen-external-id``: print a random ExternalId."""
+    p = argparse.ArgumentParser(
+        prog="acquirekit gen-external-id", description=gen_external_id_command.__doc__
+    )
+    p.add_argument("--length", type=int, default=43, help="Characters, 32 to 128 (default 43).")
+    ns = p.parse_args(argv)
+    if not 32 <= ns.length <= 128:
+        print("error: --length must be between 32 and 128", file=sys.stderr)
+        return 2
+    # token_urlsafe uses A-Z a-z 0-9 - _ , all valid in an ExternalId.
+    print(secrets.token_urlsafe(ns.length)[: ns.length])
     return 0
 
 
@@ -153,10 +416,15 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="acquirekit",
         description="Read-only AWS M&A assessment. Pass --help after a subcommand for its options.",
     )
+    p.add_argument("--version", action="version", version=f"acquirekit {get_version()}")
     sub = p.add_subparsers(dest="command", metavar="<command>")
     for name, (_, _, helptext) in _MODULES.items():
         sub.add_parser(name, help=helptext, add_help=False)
     sub.add_parser("run", help="Chain all modules end to end", add_help=False)
+    sub.add_parser("report", help="Combine module outputs into one HTML file", add_help=False)
+    sub.add_parser("discover-org", help="Scan all accounts of an AWS Organization", add_help=False)
+    sub.add_parser("role-link", help="Build a CloudFormation quick-create link", add_help=False)
+    sub.add_parser("gen-external-id", help="Print a random ExternalId", add_help=False)
     demo = sub.add_parser("demo", help="Run everything offline on bundled sample data")
     demo.add_argument("--output-dir", default="./demo-output", help="Default: ./demo-output")
     return p
@@ -169,11 +437,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args_list or args_list[0] in ("-h", "--help"):
         parser.print_help()
         return 0
+    if args_list[0] == "--version":
+        print(f"acquirekit {get_version()}")
+        return 0
     command, rest = args_list[0], args_list[1:]
     if command in _MODULES:
         return invoke(command, rest)
     if command == "run":
         return run_pipeline(rest)
+    extra = {
+        "report": report_command,
+        "discover-org": discover_org_command,
+        "role-link": role_link_command,
+        "gen-external-id": gen_external_id_command,
+    }
+    if command in extra:
+        return extra[command](rest)
     if command == "demo":
         from src.demo import run_demo
 

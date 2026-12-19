@@ -147,7 +147,8 @@ def run_demo(output_dir: Path) -> int:
                 _PARENT_ACCOUNT_ID,
                 "--output-dir",
                 str(output_dir),
-            ]
+            ],
+            show_cost=False,  # the demo makes no Bedrock calls
         )
     if code == 0:
         print(f"Demo reports written to {output_dir}/ (open merge_plan.md first).")
