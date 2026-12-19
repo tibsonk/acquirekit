@@ -6,25 +6,29 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
-  lint-and-test:
+  check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
           cache: "pip"
 
-      - name: Install dependencies
-        run: pip install ".[dev]"
+      - name: Install dependencies (dev + deploy, so the CDK tests run)
+        run: pip install -e ".[dev,deploy]"
 
-      - name: Lint (ruff)
-        run: ruff check src tests
+      - name: Lint, type-check and test
+        run: make check
 
-      - name: Type check (mypy)
-        run: mypy src
-
-      - name: Test (pytest)
-        run: pytest tests/ -v --tb=short --timeout=120
+      - name: Offline demo
+        run: make demo
