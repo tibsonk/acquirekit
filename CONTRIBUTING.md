@@ -38,7 +38,7 @@ Thank you for your interest in contributing to AcquireKit! This guide covers eve
 2. **Install the package with dev dependencies:**
 
    ```bash
-   pip install -e ".[dev]"    # use ".[dev,deploy]" to also run the CDK stack tests
+   pip install -e ".[dev,deploy]"    # "deploy" is needed for the CDK stack tests
    ```
 
    A devcontainer with Python 3.11 is available in `.devcontainer/`.
@@ -51,6 +51,18 @@ Thank you for your interest in contributing to AcquireKit! This guide covers eve
    make check   # Lint, type-check and test; should pass
    make demo    # Offline demo; writes ./demo-output/
    ```
+
+## AI coding assistants
+
+Use any tool you like, or none. The rules for tools and people are in [AGENTS.md](AGENTS.md). Pointer files for common tools only say "read AGENTS.md"; change rules in AGENTS.md, nowhere else.
+
+## Architecture diagrams
+
+Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`.
+
+- Edit or add a Python source in `docs/architecture/src/`, run `pip install -e ".[docs]"` and `make diagrams` (Graphviz is required: `brew install graphviz` or `apt-get install graphviz`), and commit the source and the PNG in `docs/images/`.
+- Icons come from the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) and are used under AWS's terms for architecture diagrams.
+- `make check` runs `scripts/check_diagrams.py` and fails on non-AWS icons or shapes.
 
 ## Coding Standards
 

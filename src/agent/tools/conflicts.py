@@ -33,7 +33,7 @@ concrete analyzers, the ``BaselineLoader``, the ``ConflictDetector``
 orchestrator, the renderer, and the CLI entry point are out of scope for this
 task and are added in tasks 3.2-3.3, 4-8, 10, 11, 13, and 14.
 
-See ``.kiro/specs/conflict-detection/design.md`` §"Components and Interfaces"
+See ``docs/specs/conflict-detection/design.md`` §"Components and Interfaces"
 and §"Error Handling" for the full contracts these definitions satisfy.
 """
 

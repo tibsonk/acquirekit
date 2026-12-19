@@ -2149,7 +2149,7 @@ def test_scanner_survives_endpoint_connection_error_for_one_region(
 # regions are scanned, EVERY AWS API operation invoked during a scan
 # must begin with a read-only verb prefix. Any mutating call would
 # violate AcquireKit's READ-ONLY core principle (see
-# ``.kiro/steering/product.md``) — and in customer accounts the inline
+# ``docs/project/product.md``) — and in customer accounts the inline
 # ``Deny`` policy on ``AcquireKitReadOnlyRole`` would refuse the call,
 # but in pre-prod (e.g., the moto fixture) there is no such firewall, so
 # this test is the canonical pre-deploy guard.

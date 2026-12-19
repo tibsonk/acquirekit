@@ -24,7 +24,7 @@ The shared ``Severity`` enum is **imported and reused** from
 ``inventory_schema`` rather than redefined, keeping the severity contract
 identical across modules (Requirement 6.7).
 
-See ``.kiro/specs/security-posture-assessment/design.md`` for the full
+See ``docs/specs/security-posture-assessment/design.md`` for the full
 schema definition and ``requirements.md`` §Requirement 6 for the EARS
 criteria these models satisfy.
 """

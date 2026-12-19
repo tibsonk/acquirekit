@@ -86,4 +86,4 @@ ACQUIREKIT_OUTPUT_PATH=./outputs/
 - Error handling: catch per-resource failures, log them, continue scanning. A single resource error must never abort the full scan.
 - Logging via `logging` stdlib (no print). Structured fields where possible.
 - No secrets in code or fixtures. ExternalId values come from environment or AgentCore session.
-- Inclusive language per Amazon standards (allowlist/denylist, primary/replica, etc.)
+- Inclusive language per inclusive-language standards (allowlist/denylist, primary/replica, etc.)

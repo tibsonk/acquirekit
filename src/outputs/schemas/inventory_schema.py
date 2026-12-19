@@ -35,7 +35,7 @@ Modules 2 and 3 do not need to reach into ``ResourceEntry.properties``:
 * ``CrossAccountReference`` — foreign-account principals discovered in S3
   bucket policies and IAM trust policies (Requirement 4).
 
-See ``.kiro/specs/module-1-discovery/design.md`` §"Data Models" for the full
+See ``docs/specs/module-1-discovery/design.md`` §"Data Models" for the full
 schema definition. Validation rules (regex constraints on ``resource_type`` and
 ``region``, non-empty ``resource_id``) come straight from that section and from
 the EARS criteria in ``requirements.md`` (3.8, 3.9, 4.3, 5.1, 5.4, 5.5, 5.6,

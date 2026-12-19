@@ -3,7 +3,7 @@
 All AWS API calls in AcquireKit Module 1 (Discovery) flow through this
 module so that role assumption, ExternalId handling, session expiry, and
 client construction are centralized in one place. See the design document
-(`.kiro/specs/module-1-discovery/design.md` §"Component 1") and EARS
+(`docs/specs/module-1-discovery/design.md` §"Component 1") and EARS
 Requirements 1.1–1.9 / 10.3 for the full contract.
 
 Key invariants enforced here:

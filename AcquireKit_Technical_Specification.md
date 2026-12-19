@@ -1,6 +1,6 @@
 # AcquireKit — Full Technical Specification
 
-**Purpose:** This document provides everything needed to set up, configure, and build the AcquireKit project in Kiro. Hand this to Kiro as the project context.
+**Purpose:** This document provides everything needed to set up, configure, and build the AcquireKit project with any AI coding tool or by hand. Give it to your tool as project context; the short rules live in `AGENTS.md`.
 
 ---
 
@@ -57,15 +57,10 @@
 
 ```
 acquirekit/
-├── .kiro/
-│   ├── steering.md              # Kiro project context and conventions
-│   ├── specs/
-│   │   ├── discovery.md         # Module 1 spec
-│   │   ├── security.md          # Module 2 spec
-│   │   ├── conflicts.md         # Module 3 spec
-│   │   ├── merge_plan.md        # Module 4 spec
-│   │   └── tracker.md           # Module 5 spec
-│   └── product.md               # Product requirements
+├── AGENTS.md                    # Rules for any AI coding tool
+├── docs/
+│   ├── specs/                   # Per-module requirements, design, tasks
+│   └── project/                 # Product, structure and tech context
 ├── src/
 │   ├── agent/
 │   │   ├── agent_config.json    # AgentCore agent definition
@@ -556,9 +551,9 @@ moto>=5.0  # for AWS mocking in tests
 
 ---
 
-## 9. Kiro Steering File
+## 9. Project Context File
 
-Save this as `.kiro/steering.md`:
+Save this as `AGENTS.md` (read by most AI coding tools):
 
 ```markdown
 # AcquireKit Project
@@ -606,7 +601,7 @@ Module 5 comes in Phase 3.
 
 ---
 
-## 10. Kiro Product Requirements (`.kiro/product.md`)
+## 10. Product Requirements (`docs/project/product.md`)
 
 ```markdown
 # AcquireKit Product Requirements
@@ -838,7 +833,7 @@ Outputs:
 
 ## Summary
 
-This specification provides everything Kiro needs to:
+This specification provides everything a developer or coding agent needs to:
 1. Scaffold the project structure
 2. Understand the architecture and data flow
 3. Implement each module with the correct API calls

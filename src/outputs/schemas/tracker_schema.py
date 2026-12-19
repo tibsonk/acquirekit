@@ -23,7 +23,7 @@ This file defines, per ``design.md`` §"Components and Interfaces":
   2. Partition completeness — status counts sum to total_tasks.
   3. Percentage accuracy — completion_percentage matches formula.
 
-See ``.kiro/specs/integration-tracker/design.md`` for the full schema
+See ``docs/specs/integration-tracker/design.md`` for the full schema
 definition and ``requirements.md`` §Requirement 6 and §Requirement 12
 for the EARS criteria these models satisfy.
 """

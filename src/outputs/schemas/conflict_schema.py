@@ -24,7 +24,7 @@ The shared ``Severity`` enum is **imported and reused** from
 ``inventory_schema`` rather than redefined, keeping the severity contract
 identical across modules.
 
-See ``.kiro/specs/conflict-detection/design.md`` §"Data Models" for the full
+See ``docs/specs/conflict-detection/design.md`` §"Data Models" for the full
 schema definition and ``requirements.md`` §Requirement 7 / 12 for the EARS
 criteria these models satisfy.
 """

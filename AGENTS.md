@@ -1,0 +1,51 @@
+# AGENTS.md
+
+Rules for any AI coding tool (or person) working in this repository. This file is the single source of agent rules. Tool-specific files (`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/acquirekit.mdc`, `.kiro/steering/agents.md`) only point here.
+
+## What this is
+
+AcquireKit assesses an acquired company's AWS account and plans its merge into a parent company's AWS setup. Five modules: Discovery, Security posture, Conflict detection, Merge plan (Claude on Bedrock), Integration tracker. It only reads; it never changes an account. Status: all modules built and tested with moto or mocks; none tested live against AWS; nothing deployed.
+
+Read next: [docs/project/product.md](docs/project/product.md) (goals and principles), [docs/project/structure.md](docs/project/structure.md) (layout and module boundaries), [docs/project/tech.md](docs/project/tech.md) (stack and conventions), [docs/specs/](docs/specs/) (per-module requirements, design, tasks).
+
+## Safety rules (never break)
+
+1. **Read-only.** Never add an Allow or remove a Deny so that AcquireKit can write, create, delete or read secrets in any account. Never edit the IAM Deny lists in `src/iam/` or `deploy/cdk/` to widen access. Change both the JSON and YAML templates and the CDK stack together if a Deny must change for another reason, and have a person review it.
+2. **Defensive.** One failed resource or missing permission is logged and skipped. It never aborts a scan.
+3. **Customer-safe.** Data stays in the customer's account. Only assessment outputs leave it. No secrets, ExternalIds or real account IDs in code, fixtures, docs or reports. Use placeholders such as `123456789012`.
+4. **Actionable.** Every finding has a severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`) and a recommended fix.
+5. **No live AWS calls in tests.** Use moto or mocks. Do not run deploy commands or write to an AWS account unless a person asked for it.
+
+## Structure and boundaries
+
+- `src/agent/tools/<module>.py`: one file per module. Modules never import each other. They exchange the Pydantic models in `src/outputs/schemas/`.
+- `src/agent/session.py`: the only place that calls `sts:AssumeRole`.
+- `src/iam/`: IAM templates (JSON and YAML must stay equal; a test checks this). `deploy/cdk/`: CDK stacks. `deploy/scripts/`: shell helpers.
+- `src/baselines/`, `src/agent/prompts/`, `src/outputs/templates/`, `src/demo_data/`: data files loaded at run time. Resolve them from `Path(__file__)`, never from the working directory. They are listed in `pyproject.toml` package-data.
+- New data type that crosses modules: a Pydantic model in `src/outputs/schemas/`. New report: a Jinja2 template. New Claude prompt: a text file in `src/agent/prompts/`.
+- Reports must not contain local file paths.
+
+## Conventions
+
+- Python 3.11+, type hints on every function, Pydantic v2, boto3, `logging` (no `print` in library code).
+- Inclusive language: allowlist/denylist, primary/replica.
+- Tests: pytest, moto, hypothesis. Fixtures in `tests/fixtures/`.
+- Before you finish: `make check` must pass (ruff, mypy, diagram check, pytest). `make demo` must work offline.
+
+## Commands
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev,deploy]"     # add ,docs to render diagrams
+make check        # lint, type-check, diagram check, tests
+make demo         # offline demo into ./demo-output/
+make diagrams     # render architecture diagrams (needs Graphviz)
+```
+
+## Diagrams
+
+Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`. See [docs/architecture/README.md](docs/architecture/README.md). Icons come from the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) and are used under AWS's terms for architecture diagrams. `make check` fails if a diagram source uses non-AWS icons or shapes.
+
+## Deploying
+
+Read [docs/DEPLOYMENT_AGENT_GUIDE.md](docs/DEPLOYMENT_AGENT_GUIDE.md) first. It lists the roles, prerequisites, steps, checks and rollback.

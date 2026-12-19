@@ -23,6 +23,10 @@ acquirekit discover \
   --external-id <YOUR_EXTERNAL_ID>
 ```
 
+## Using an AI coding assistant
+
+Any tool works, or none. All rules are in [AGENTS.md](AGENTS.md). Pointer files for specific tools: [CLAUDE.md](CLAUDE.md) (Claude Code), [GEMINI.md](GEMINI.md) (Gemini), [.github/copilot-instructions.md](.github/copilot-instructions.md) (GitHub Copilot), [.cursor/rules/acquirekit.mdc](.cursor/rules/acquirekit.mdc) (Cursor), [.kiro/steering/agents.md](.kiro/steering/agents.md) (Kiro). Codex reads AGENTS.md directly. To deploy, start with [docs/DEPLOYMENT_AGENT_GUIDE.md](docs/DEPLOYMENT_AGENT_GUIDE.md).
+
 ## Modules
 
 | Module | Command | Purpose | Output |

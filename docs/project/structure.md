@@ -3,7 +3,9 @@
 ## Top-Level Layout
 ```
 acquirekit/
-├── .kiro/                # Steering files and specs (this folder)
+├── AGENTS.md             # Rules for any AI coding tool (single source)
+├── docs/specs/           # Per-module requirements, design, tasks
+├── docs/project/         # Product, structure and tech context (this folder)
 ├── src/                  # All application source
 ├── tests/                # Unit, integration, and fixtures
 ├── deploy/               # CDK and deployment scripts
@@ -139,7 +141,7 @@ Build in this exact order to keep dependencies clean:
 - **Cross-cutting utility** (logging, config, errors) → `src/agent/` root, not inside `tools/`
 
 ## Spec Files (when created)
-Each module gets its own spec under `.kiro/specs/<module-name>/`:
+Each module gets its own spec under `docs/specs/<module-name>/`:
 - `requirements.md` — what the module must do, EARS-formatted criteria
 - `design.md` — technical approach, API choices, edge cases
 - `tasks.md` — implementation task list

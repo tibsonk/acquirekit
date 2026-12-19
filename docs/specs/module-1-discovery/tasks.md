@@ -3,11 +3,11 @@
 ## Overview
 
 This plan converts the Module 1 Discovery design into discrete, isolation-executable coding
-tasks. The execution order follows the Phase 1 MVP build order from `.kiro/steering/structure.md`:
+tasks. The execution order follows the Phase 1 MVP build order from `docs/project/structure.md`:
 schema first, then session manager, then scanner core, then collectors, then renderer/template,
 then entry points (Lambda + CLI), then tests and customer-facing CloudFormation.
 
-Language: Python 3.11+ (Pydantic v2, boto3, Jinja2, hypothesis, moto). See `.kiro/steering/tech.md`
+Language: Python 3.11+ (Pydantic v2, boto3, Jinja2, hypothesis, moto). See `docs/project/tech.md`
 for the full dependency list, all already pinned in `requirements.txt`.
 
 Each task lists the files it touches, the EARS requirements it satisfies, and (where relevant) the
@@ -18,7 +18,7 @@ and the files declared as inputs.
 ## Tasks
 
 - [x] 1. Pre-flight: annotate design correctness properties with requirement back-references
-  - Files: `.kiro/specs/module-1-discovery/design.md`
+  - Files: `docs/specs/module-1-discovery/design.md`
   - For each of the 9 entries in the `## Correctness Properties` section, add a `**Validates:
     Requirements X.Y**` line directly under the property title using the cross-reference table
     at the bottom of `requirements.md` (Property 1 → 6.1, 6.2, 6.3, 6.4; Property 2 → 7.4; etc.).

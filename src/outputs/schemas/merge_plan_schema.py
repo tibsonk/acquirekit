@@ -23,7 +23,7 @@ This file defines, per ``design.md`` §"Data Models":
   4. Aggregate consistency — total_estimated_weeks == sum of phase durations.
   5. Task ID uniqueness — no duplicate task_ids across the plan.
 
-See ``.kiro/specs/merge-plan-generation/design.md`` for the full schema
+See ``docs/specs/merge-plan-generation/design.md`` for the full schema
 definition and ``requirements.md`` §Requirement 4 and §Requirement 11
 for the EARS criteria these models satisfy.
 """
