@@ -114,7 +114,7 @@ class AgentCoreStack(Stack):
         )
         for entry in tools:
             definition = entry["tool"]
-            target = agentcore.CfnGatewayTarget(
+            agentcore.CfnGatewayTarget(
                 self,
                 f"Target{entry['target'].title().replace('-', '')}",
                 name=entry["target"],
@@ -142,7 +142,6 @@ class AgentCoreStack(Stack):
                     )
                 ),
             )
-            target.node.add_dependency(self.gateway)
 
         # ---- Runtime role ----------------------------------------------------------------
         image = ecr_assets.DockerImageAsset(
