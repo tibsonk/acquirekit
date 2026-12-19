@@ -37,6 +37,7 @@ deploy = [
 ]
 
 [project.scripts]
+acquirekit = "src.cli:main"
 acquirekit-discover = "src.agent.tools.discovery:cli_main"
 acquirekit-assess = "src.agent.tools.security:main"
 acquirekit-conflicts = "src.agent.tools.conflicts:main"
