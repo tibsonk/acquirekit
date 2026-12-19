@@ -3338,8 +3338,8 @@ class SecurityAssessor:
             schema_version="1.0",
             account_id=inventory.account_id,
             assessment_timestamp=datetime.now(UTC),
-            inventory_path=str(inventory_path),
-            baseline_path=str(baseline_path),
+            inventory_path=inventory_path.name,  # file name only: reports must not leak local paths
+            baseline_path=baseline_path.name,
             gaps=deduped_gaps,
             summary=summary,
             warnings=all_warnings,
