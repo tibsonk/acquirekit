@@ -1229,7 +1229,7 @@ class TestEnumSerialization:
 # Requirements: 2.8, 2.10, 10.6
 # ---------------------------------------------------------------------------
 
-from acquirekit.agent.tools.conflicts import _cidrs_overlap, _make_conflict_id
+from acquirekit.agent.tools.conflicts.common import _cidrs_overlap, _make_conflict_id
 
 
 class TestMakeConflictId:
