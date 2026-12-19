@@ -1,74 +1,77 @@
-# AcquireKit Operator Playbook
+# AcquireKit Operator Runbook
 
-## Positioning
+Steps for an operator who runs AcquireKit against an acquired AWS account. For first-time setup see [QUICKSTART.md](QUICKSTART.md).
 
-- **Target users**: Teams that acquire companies regularly and must fold the acquired AWS accounts into a parent environment
-- **Trigger signals**: M&A activity, cloud consolidation, account merger, "we just acquired a company"
-- **Ideal profile**: Several acquisitions per year, AWS-first infrastructure, a goal to standardize post-acquisition environments
+## Before you start
 
-## Demo Workflow
+- Python 3.11 or newer, with `pip install -e .` done.
+- Credentials for the parent (assessing) account, with permission to assume the read-only role and to invoke the Bedrock model.
+- The `AcquireKitReadOnlyRole` stack deployed in the acquired account (and in the parent account, to scan it).
+- The ExternalId, kept in a secrets manager. Do not paste it in tickets or chat.
+- STS sessions last one hour. Refresh credentials before a long scan.
 
-Step-by-step for running a live demo with a sandbox account:
+## Procedure
 
-1. **Pre-demo prep**: Ensure sandbox account has `AcquireKitReadOnlyRole` deployed, verify credentials are fresh (STS sessions last 1 hour)
+1. **Deploy the role.** Run `deploy/scripts/setup_cross_account_role.sh` with acquired-account credentials. Note the role ARN it prints.
 
-2. **Run discovery**:
+2. **Scan the acquired account.**
    ```bash
-   acquirekit-discover --target-account <sandbox> --role-arn <role> --external-id <eid>
+   acquirekit discover --target-account <ACQUIRED_ACCOUNT_ID> \
+     --role-arn <ROLE_ARN> --external-id <EXTERNAL_ID> --output-dir ./outputs
+   ```
+   Check `outputs/inventory.md`: resource count, VPCs, IAM roles, and the warnings section. Warnings list resources the role could not read.
+
+3. **Scan the parent account** the same way, with `--output-dir ./parent-outputs`.
+
+4. **Assess security posture.**
+   ```bash
+   acquirekit assess --inventory ./outputs/inventory.json \
+     --baseline src/baselines/security_baseline.json --output-dir ./outputs
    ```
 
-3. **Show inventory output**: Point out resource count, VPC topology, IAM role list
-
-4. **Run conflicts**:
+5. **Detect conflicts.**
    ```bash
-   acquirekit-conflicts --acquired-inventory ./outputs/inventory.json --parent-account <parent>
+   acquirekit conflicts --acquired ./outputs/inventory.json \
+     --parent ./parent-outputs/inventory.json --output-dir ./outputs
    ```
+   Review CRITICAL items first (CIDR overlaps, IAM contradictions).
 
-5. **Walk through conflict report**: Highlight CRITICAL CIDR overlap, IAM contradictions
+6. **Generate the merge plan.**
+   ```bash
+   acquirekit plan --inventory ./outputs/inventory.json \
+     --conflicts ./outputs/conflict_report.json \
+     --scorecard ./outputs/scorecard.json \
+     --parent-account-id <PARENT_ACCOUNT_ID> --output-dir ./outputs
+   ```
+   The plan is a draft. A person who knows the environment must review it.
 
-6. **Show merge plan output**: Highlight quick wins, phased approach, dependency graph
+7. **Track progress.**
+   ```bash
+   acquirekit track --plan ./outputs/merge_plan.json --output-dir ./outputs
+   ```
+   Add `--live --role-arn <ROLE_ARN> --external-id <EXTERNAL_ID>` to read AWS Config compliance.
 
-7. **Discuss next steps**: Customer deploys read-only role, operator runs against their real account
+Steps 4 to 7 can be chained with `acquirekit run`.
 
-## Talking Points
+## Verify the run
 
-- **Time reduction**: "What typically takes 4-12 weeks of manual spreadsheet work, AcquireKit compresses to hours"
-- **Safety**: "It's strictly read-only. The IAM role has an explicit Deny on every mutating action. It cannot change anything in your environment."
-- **Modular**: "You don't have to use everything. Start with Discovery to understand what you have, then add Security and Conflicts as you plan integration."
-- **AI-powered**: "The merge plan isn't a generic template. Claude analyzes your specific environment and generates a customized integration roadmap."
-- **Zero install**: "Your team deploys one CloudFormation template in under 30 minutes. That's it. No agents, no software, no persistent access."
+- Every report exists: `inventory`, `scorecard`, `conflict_report`, `merge_plan`, `tracker_status` (JSON and Markdown).
+- The inventory account ID matches the account you meant to scan.
+- Warnings in each report are understood or recorded.
 
-## Common Objections
+## Troubleshooting
 
-### "We're concerned about giving read access to our acquired account"
+| Symptom | Check |
+|---------|-------|
+| `AccessDenied` on AssumeRole | ExternalId, role ARN, and that your caller matches the role's trusted principal |
+| Many "permission" warnings | The role stack is current and the managed policies are attached |
+| No AI findings in the scorecard | Bedrock access in the region and `ACQUIREKIT_MODEL_ID`. The rule-based findings are still valid |
+| Plan generation fails | Bedrock access and quotas. The command retries up to three times |
+| Session expired mid-scan | Refresh credentials and rerun |
 
-**Response:** The IAM role uses AWS managed policies (SecurityAudit + ViewOnlyAccess) with an explicit Deny inline policy that blocks all mutating actions. STS sessions last only 1 hour. The ExternalId prevents confused-deputy attacks. We can walk through the CloudFormation template together — it's a single file, fully auditable.
+## Safety notes
 
-### "We already have our own integration process"
-
-**Response:** AcquireKit complements existing processes. The Environment Inventory and Conflict Report save your team weeks of manual discovery work. You can feed the outputs directly into your existing runbooks.
-
-### "How accurate is the AI-generated merge plan?"
-
-**Response:** The merge plan is a starting point, not a final deliverable. It's generated by Claude with full context of your environment, security posture, and conflicts. Your team reviews and refines it. Think of it as an experienced architect's first draft — hours of work compressed into minutes.
-
-### "What's the cost?"
-
-**Response:** AcquireKit is open source. There is no licensing or per-scan cost. The only AWS cost is standard Bedrock API usage for the merge plan generation (typically under $5 per assessment).
-
-### "What about non-AWS resources?"
-
-**Response:** Phase 1 covers AWS resources only. For hybrid or multi-cloud environments, the Discovery module still provides value by documenting the AWS portion. Professional services can handle the non-AWS assessment in parallel.
-
-## Handoff to Professional Services
-
-- **When to hand off**: Complex multi-region migrations with regulatory constraints, environments requiring custom tooling (e.g., mainframe connectors), customers needing hands-on implementation beyond planning
-- **How to hand off**: Share the MergePlan output as input to the professional services SOW. The phased roadmap, dependency graph, and priority ordering give professional services a head start on scoping. Position AcquireKit as "the assessment that would take weeks of manual work, now available in hours."
-- **Ongoing relationship**: The implementation team uses the Integration Tracker to monitor progress. The operator stays engaged as the technical advisor.
-
-## Suggested Rollout
-
-- **Stage 1**: Try the tool against 1-2 sandbox accounts and confirm the outputs are useful
-- **Stage 2**: Run it against real acquired accounts and produce first merge plans
-- **Stage 3**: Measure time savings and collect feedback from the integration team
-- **Stage 4**: Expand to more accounts; bring in a professional services team for implementation if needed
+- AcquireKit only reads. The role denies every action that changes a resource.
+- Reports can contain account IDs and resource names. Store them with the same care as the account itself.
+- When finished, delete the CloudFormation stack in the acquired account to remove access.
+- Limits: AWS only. The tool plans changes and does not make them.
