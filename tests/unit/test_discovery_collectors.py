@@ -251,6 +251,21 @@ def test_iam_role_enrichment_makes_no_unknown_api_call(scan: Any) -> None:
     assert bad == []
 
 
+def test_external_id_in_trust_policy_is_redacted() -> None:
+    """Live bug: the scanned role's own trust policy put its ExternalId into inventory.json."""
+    from acquirekit.agent.tools.discovery.collectors.iam import _redact_external_ids
+
+    trust = {
+        "Statement": [
+            {"Condition": {"StringEquals": {"sts:ExternalId": "s3cret-value-0123456789"}}}
+        ]
+    }
+    out = _redact_external_ids(trust)
+    assert "s3cret" not in json.dumps(out)
+    assert "sts:ExternalId" in out["Statement"][0]["Condition"]["StringEquals"]
+    assert "s3cret" in json.dumps(trust)  # the input is not changed
+
+
 def test_s3_bucket_details_are_collected(scan: Any) -> None:
     bucket = next(r for r in scan.inventory.resources if r.resource_id == "ak-bucket-one")
     assert bucket.region == _REGION

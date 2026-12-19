@@ -21,6 +21,30 @@ from acquirekit.outputs.schemas.inventory_schema import (
     ResourceEntry,
 )
 
+_REDACTED = "[REDACTED]"
+
+
+def _redact_external_ids(value: Any) -> Any:
+    """Return a copy of a trust policy with every ``sts:ExternalId`` value replaced.
+
+    An ExternalId is a shared secret. The role AcquireKit assumes carries it in its own
+    trust policy, and other roles may carry one for a third party. The condition key stays,
+    so the analyzers still see that the role requires an ExternalId.
+    """
+    if isinstance(value, dict):
+        return {
+            key: (
+                _REDACTED
+                if isinstance(key, str) and key.lower() == "sts:externalid"
+                else _redact_external_ids(item)
+            )
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_external_ids(item) for item in value]
+    return value
+
+
 # ---------------------------------------------------------------------------
 # IAM collector (task 7.1)
 # (design.md §"Component 3" — Collector Catalog;
@@ -183,6 +207,13 @@ class IamCollector:
             last_used_at: datetime | None = None
             last_used_region: str | None = None
             tags: dict[str, str] = _flatten_aws_tags(raw_role.get("Tags"))
+            if "AssumeRolePolicyDocument" in raw_role:
+                raw_role = {
+                    **raw_role,
+                    "AssumeRolePolicyDocument": _redact_external_ids(
+                        raw_role["AssumeRolePolicyDocument"]
+                    ),
+                }
 
             # 2a. get_role → decoded AssumeRolePolicyDocument + tags.
             #
@@ -203,7 +234,7 @@ class IamCollector:
                 if isinstance(role_block, dict):
                     candidate_doc = role_block.get("AssumeRolePolicyDocument")
                     if isinstance(candidate_doc, dict):
-                        trust_policy = candidate_doc
+                        trust_policy = _redact_external_ids(candidate_doc)
                     # ``get_role`` may return a fresher tag list than
                     # ``list_roles``; prefer it when present.
                     fresh_tags = role_block.get("Tags")
