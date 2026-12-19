@@ -92,3 +92,19 @@ def test_report_command_and_demo_report(tmp_path: Path) -> None:
     assert cli.main(["report", "--input-dir", str(tmp_path), "--output", str(target)]) == 0
     assert target.exists()
     assert cli.main(["report", "--input-dir", str(tmp_path / "none")]) == 1
+
+
+def test_assume_role_failure_is_an_error_line_not_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Live bug: a wrong ExternalId ended in a Python traceback."""
+    cli_mod = cli
+    from acquirekit.agent.errors import STSAssumeRoleError
+
+    def boom(_argv: list[str]) -> int:
+        raise STSAssumeRoleError("sts:AssumeRole failed (code=AccessDenied)")
+
+    monkeypatch.setattr(cli_mod, "import_module", lambda _name: type("M", (), {"cli_main": boom}))
+    monkeypatch.setitem(cli_mod._MODULES, "discover", ("x", "cli_main", ""))
+    assert cli.invoke("discover", []) == 1
+    assert "AccessDenied" in capsys.readouterr().err
