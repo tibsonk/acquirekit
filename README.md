@@ -1,5 +1,7 @@
 # AcquireKit
 
+> **New here? Start with the [Quickstart](docs/QUICKSTART.md).** Run `acquirekit demo` for a full offline example in a few minutes. No AWS account needed. Sample output is in [`examples/sample-output/`](examples/sample-output/).
+
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)
 
@@ -10,8 +12,9 @@ AcquireKit is an open-source tool for teams doing M&A AWS integrations. It autom
 ## Quick Start
 
 ```bash
-pip install .
-acquirekit-discover \
+pip install -e .
+acquirekit demo        # offline demo, writes ./demo-output/
+acquirekit discover \
   --target-account <ACQUIRED_ACCOUNT_ID> \
   --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_ID>:role/AcquireKitReadOnlyRole \
   --external-id <YOUR_EXTERNAL_ID>

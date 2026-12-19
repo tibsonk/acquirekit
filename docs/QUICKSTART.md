@@ -1,0 +1,112 @@
+# Quickstart
+
+From install to your first report in about 10 minutes. Part 1 needs no AWS account.
+
+## Part 1: offline demo (about 3 minutes)
+
+You need Python 3.11 or newer and git.
+
+```bash
+git clone https://github.com/<OWNER>/acquirekit.git
+cd acquirekit
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+acquirekit demo
+```
+
+`make demo` does the same. Reports appear in `./demo-output/`. Open `merge_plan.md` first.
+
+| File | What it is |
+|------|------------|
+| `inventory.md` / `.json` | Sample acquired-account inventory |
+| `scorecard.md` / `.json` | Security gaps against the baseline |
+| `conflict_report.md` / `.json` | CIDR overlaps, naming collisions, IAM contradictions |
+| `merge_plan.md` / `.json` | Phased roadmap (plus `.mmd` and `.dot` graphs) |
+| `tracker_status.md` / `.json` | Remediation progress |
+
+The demo uses fictional sample data and makes no AWS calls. It skips Module 1 (that needs a
+real account) and replaces both Bedrock calls with canned answers. Modules 2 to 5 are the real code.
+To preview output without installing, see [`examples/sample-output/`](../examples/sample-output/).
+
+## Part 2: your own accounts (about 7 minutes plus Bedrock setup)
+
+AcquireKit only reads. It never changes the acquired account.
+
+### What you need
+
+- An AWS CLI profile for the parent (assessing) account.
+- Amazon Bedrock model access for Claude Sonnet in that account (needed by `assess` and `plan`).
+- Permission to deploy a CloudFormation stack in the acquired account.
+
+### 1. Deploy the read-only role in the acquired account
+
+Pick a long random ExternalId (at least 16 characters) and keep it secret.
+
+```bash
+export PARENT_ACCOUNT_ID=111111111111
+export AGENT_ROLE_ARN=arn:aws:iam::111111111111:role/AcquireKitAgentExecutionRole
+export EXTERNAL_ID="$(openssl rand -hex 16)"
+# Run with credentials for the ACQUIRED account:
+deploy/scripts/setup_cross_account_role.sh
+```
+
+The script prints the role ARN. The template is `src/iam/acquired_role.yaml`. Read it before you deploy.
+`AGENT_ROLE_ARN` is the principal in the parent account that is allowed to assume the role. If you
+run from your own CLI session, use the ARN of that role instead.
+
+### 2. Scan the acquired account
+
+Run with parent-account credentials. Set `ACQUIREKIT_REGION` if you do not use `us-east-1`
+(see `.env.example`).
+
+```bash
+acquirekit discover \
+  --target-account 222222222222 \
+  --role-arn arn:aws:iam::222222222222:role/AcquireKitReadOnlyRole \
+  --external-id "$EXTERNAL_ID" \
+  --output-dir ./outputs
+```
+
+### 3. Scan the parent account the same way
+
+Deploy the role there too and run `discover` with `--output-dir ./parent-outputs`. This gives the
+parent inventory that conflict detection compares against.
+
+### 4. Run the rest
+
+```bash
+acquirekit run \
+  --inventory ./outputs/inventory.json \
+  --parent-inventory ./parent-outputs/inventory.json \
+  --parent-account-id 111111111111 \
+  --output-dir ./outputs
+```
+
+Or do it all at once, scan included:
+
+```bash
+acquirekit run --target-account 222222222222 \
+  --role-arn arn:aws:iam::222222222222:role/AcquireKitReadOnlyRole \
+  --external-id "$EXTERNAL_ID" \
+  --parent-inventory ./parent-outputs/inventory.json \
+  --parent-account-id 111111111111
+```
+
+Each step is also its own command: `acquirekit assess`, `conflicts`, `plan`, `track`.
+Add `--help` to any of them.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---------|--------------|
+| `AccessDenied` on AssumeRole | Wrong ExternalId, wrong role ARN, or your caller is not the trusted principal |
+| `AccessDenied` on `bedrock:InvokeModel` | Model access is not enabled in the region, or the caller lacks Bedrock permission |
+| `assess` reports no AI findings | Bedrock failed. The scorecard still has the rule-based findings and a warning |
+| `acquirekit: command not found` | Activate the virtualenv, or run `python -m src.cli` |
+| Python version error | AcquireKit needs Python 3.11 or newer |
+
+## Next steps
+
+- [SETUP.md](SETUP.md) for the full setup and prerequisite checks
+- [ARCHITECTURE.md](ARCHITECTURE.md) for design and the IAM trust model
+- [CONTRIBUTING.md](../CONTRIBUTING.md) to help improve the project
