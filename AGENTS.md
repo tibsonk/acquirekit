@@ -42,12 +42,21 @@ pip install -e ".[dev,deploy]"     # add ,docs to render diagrams
 make check        # lint, type-check, diagram check, tests
 make demo         # offline demo into ./demo-output/
 make check-docs   # mkdocs strict build and the doc path check
-make diagrams     # render architecture diagrams (needs Graphviz)
+make diagrams     # render architecture diagrams (needs Pillow; downloads the AWS icon package once)
 ```
 
 ## Diagrams
 
-Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`. See [docs/architecture/README.md](docs/architecture/README.md). Icons come from the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) and are used under AWS's terms for architecture diagrams. `make check` fails if a diagram source uses non-AWS icons or shapes.
+Architecture diagrams use official AWS Architecture Icons only, with straight or right-angle (orthogonal) arrows only. No curved lines. Sources are in `docs/architecture/sources/`, rendered with `make diagrams`. Style rules:
+
+- Arrows start and end on the icon edge, never in empty space, and never cross a label. Plain arrowheads.
+- Service names in full under each icon (for example "AWS Lambda", "Amazon S3").
+- AWS group boxes with the group icon at the top-left corner: AWS Cloud, account, Region (dashed), VPC, and dashed boxes for logical groups.
+- Numbered black circles beside the arrows for the main flow, and a short numbered legend under the diagram.
+- White background, dark text, grid alignment, readable at 100% zoom.
+- Each diagram shows the current architecture. Update it when the CDK stacks or the data flow change.
+
+See [docs/architecture/README.md](docs/architecture/README.md). `make check` runs `scripts/check_diagrams.py`, which fails on non-AWS icons and on curved or diagonal arrows. Do not commit AWS icon files; the build downloads the official package.
 
 ## Deploying
 

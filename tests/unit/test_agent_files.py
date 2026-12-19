@@ -37,7 +37,7 @@ def test_agents_md_has_diagram_rule_and_guide_link() -> None:
     text = (REPO / "AGENTS.md").read_text(encoding="utf-8")
     assert (
         "Architecture diagrams use official AWS Architecture Icons only, "
-        "from source, rendered with `make diagrams`." in text
+        "with straight or right-angle (orthogonal) arrows only. No curved lines." in text
     )
     assert "docs/DEPLOYMENT_AGENT_GUIDE.md" in text
     assert (REPO / "docs" / "DEPLOYMENT_AGENT_GUIDE.md").exists()

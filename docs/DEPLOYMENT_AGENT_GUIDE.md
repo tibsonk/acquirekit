@@ -32,7 +32,7 @@ Your first live run is the first one anyone has done. Go slowly, use a test acqu
 | AgentCore in the region | Amazon Bedrock AgentCore must be available in `ACQUIREKIT_REGION` ([regions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html)) | `aws bedrock-agentcore-control list-agent-runtimes --region <REGION>` |
 | CloudWatch Transaction Search | Enable once per account to see Runtime spans in CloudWatch ([how](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html)) | CloudWatch console, Application Signals, Transaction search |
 | CDK bootstrap | Once per parent account and region | `npx --yes aws-cdk@2 bootstrap aws://<PARENT_ACCOUNT_ID>/<REGION>` |
-| Graphviz (optional) | Only for `make diagrams` | `dot -V` |
+| Pillow (optional) | Only for `make diagrams` (needs network once for the AWS icon package) | `python -c "import PIL"` |
 
 The code calls Claude Sonnet 4.6 through a cross-region inference profile chosen from `ACQUIREKIT_REGION` (for example `us.anthropic.claude-sonnet-4-6`). Set `ACQUIREKIT_MODEL_ID` to pin another ID. The role's `InvokeSonnetOnly` statement must allow that profile and the foundation model in every region the profile routes to (see docs/SETUP.md, "Model and region").
 

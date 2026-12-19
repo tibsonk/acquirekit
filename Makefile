@@ -9,7 +9,7 @@ help:
 	@echo "  test-unit   Run unit tests only"
 	@echo "  lint        Run ruff and mypy"
 	@echo "  check       Lint, type-check and test (what CI runs)"
-	@echo "  diagrams    Render docs/architecture/sources/*.py to docs/images/ (needs Graphviz; pip install -e .[docs])"
+	@echo "  diagrams    Render docs/architecture/sources/*.py to docs/images/ (needs Pillow: pip install -e .[docs])"
 	@echo "  demo        Offline demo on sample data; reports go to ./demo-output/"
 	@echo "  check-placeholders  Fail if <OWNER> or <REPOSITORY_URL> is still in a file (the release job runs it)"
 	@echo "  check-docs  Check the paths named in the docs, then build the site (strict)"

@@ -1,47 +1,39 @@
 """IAM trust model: who trusts whom, and what the read-only role may do."""
 
-from diagrams import Cluster, Diagram
-from diagrams.aws.compute import Lambda
-from diagrams.aws.management import Cloudformation
-from diagrams.aws.ml import Bedrock
-from diagrams.aws.security import (
-    IAMRole,
-    IdentityAndAccessManagementIamAWSSts,
-    IdentityAndAccessManagementIamPermissions,
-    SecretsManager,
-)
+from _kit import Diagram, save
 
-from _common import ACQUIRED_CLUSTER, EDGE_ATTR, edge, GRAPH_ATTR, NODE_ATTR, OUT_DIR, PARENT_CLUSTER
+d = Diagram("iam-trust-model", 1400, 760)
+d.group("cloud", 170, 20, 1210, 720, "AWS Cloud")
+d.group("account", 195, 70, 680, 650, "Parent account")
+d.group("account", 910, 70, 450, 650, "Acquired account")
 
-with Diagram(
-    "AcquireKit: IAM trust model",
-    filename=str(OUT_DIR / "iam-trust-model"),
-    outformat=["png", "svg"],
-    show=False,
-    direction="LR",
-    graph_attr=GRAPH_ATTR,
-    node_attr=NODE_ATTR,
-    edge_attr=EDGE_ATTR,
-):
-    with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
-        agentcore = Bedrock("bedrock-agentcore\n.amazonaws.com")
-        runtime_role = IAMRole("AcquireKitAgentCore\nRuntimeRole\n(no AssumeRole)")
-        gateway_role = IAMRole("AcquireKit\nGatewayRole\n(invoke 6 Lambdas)")
-        lambda_svc = Lambda("lambda.amazonaws.com")
-        disc_role = IAMRole("AcquireKit DiscoveryRole,\nTrackerRole and\nLandingZoneRole")
-        operator_role = IAMRole("Operator role\n(CLI scans)")
-        sts = IdentityAndAccessManagementIamAWSSts("AWS STS\n(session <= 1 h)")
-    with Cluster("Acquired account", graph_attr=ACQUIRED_CLUSTER):
-        stack = Cloudformation("Customer-deployed\nstack")
-        ro_role = IAMRole("AcquireKitReadOnlyRole\n(ExternalId required)")
-        allow = IdentityAndAccessManagementIamPermissions("SecurityAudit +\nViewOnlyAccess")
-        deny = SecretsManager("Inline Deny:\nwrites and secret reads")
-    agentcore >> edge(label="trusted by") >> runtime_role
-    agentcore >> edge(label="trusted by") >> gateway_role
-    lambda_svc >> edge(label="trusted by") >> disc_role
-    disc_role >> edge(label="AssumeRole") >> sts
-    operator_role >> edge(label="AssumeRole\n(TrustedRoleArns)  ") >> sts
-    sts >> edge(label="  + ExternalId", color="#D13212", penwidth="2") >> ro_role
-    stack >> edge(label="creates") >> ro_role
-    ro_role >> edge(label="allows") >> allow
-    ro_role >> edge(label="denies", color="#D13212") >> deny
+d.node("agc", 330, 190, "agentcore", "Amazon Bedrock AgentCore\nservice principal", above=True)
+d.node("lam", 330, 400, "lambda", "AWS Lambda\nservice principal")
+d.node("opr", 85, 560, "client", "Operator")
+d.node("rr", 560, 150, "iam", "AcquireKit\nAgentCoreRuntimeRole")
+d.node("gr", 560, 270, "iam", "AcquireKit\nGatewayRole")
+d.node("fr", 560, 400, "iam", "Discovery, Tracker and\nLandingZone roles")
+d.node("or", 560, 560, "iam", "Operator role\n(CLI scans)")
+d.node("sts", 780, 480, "sts", "AWS STS\n(session up to 1 hour)")
+d.node("cfn", 1010, 200, "cloudformation", "AWS CloudFormation\ncustomer stack", above=True)
+d.node("ro", 1010, 480, "iam", "AcquireKit\nReadOnlyRole")
+d.node("allow", 1250, 340, "permissions", "SecurityAudit and\nViewOnlyAccess")
+d.node("deny", 1250, 600, "permissions", "Inline policy:\nDeny writes and secret reads")
+
+d.edge("agc", "e", "rr", "w", via=[(445, 150)], a_off=-12, badge=1, badge_at=(445, 120))
+d.edge("agc", "e", "gr", "w", via=[(445, 270)], a_off=12)
+d.edge("lam", "e", "fr", "w")
+d.edge("opr", "e", "or", "w")
+d.edge("fr", "e", "sts", "w", via=[(700, 400), (700, 468)], a_off=0, badge=2, badge_at=(675, 380))
+d.edge("or", "e", "sts", "w", via=[(700, 560), (700, 492)], a_off=0)
+d.edge("sts", "e", "ro", "w", a_off=0, badge=3, badge_at=(880, 456))
+d.edge("cfn", "s", "ro", "n", badge=4, badge_at=(1040, 340))
+d.edge("ro", "e", "allow", "w", via=[(1130, 340)], a_off=-12, badge=5, badge_at=(1100, 458))
+d.edge("ro", "e", "deny", "w", via=[(1130, 600)], a_off=12, badge=6, badge_at=(1100, 580))
+d.step("Only the AgentCore service can assume the Runtime and Gateway roles (account and ARN conditions). The Gateway role may only invoke the six Lambda tools.")
+d.step("The tool roles (Lambda service) and the operator role call sts:AssumeRole. The Runtime role has no AssumeRole.")
+d.step("STS issues a session of at most one hour. The trust policy of the read-only role requires the ExternalId.")
+d.step("The customer deploys one CloudFormation stack that creates the role. No other software is installed.")
+d.step("The role allows only the AWS managed policies SecurityAudit and ViewOnlyAccess.")
+d.step("An inline policy denies every write action and reading secret values.")
+save(d)

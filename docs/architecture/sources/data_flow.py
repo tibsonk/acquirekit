@@ -1,57 +1,48 @@
 """Data flow: modules exchange only typed JSON documents."""
 
-from diagrams import Cluster, Diagram, Edge
-from diagrams.aws.compute import Lambda
-from diagrams.aws.general import User
-from diagrams.aws.management import Cloudtrail, Config, ControlTower, Organizations
-from diagrams.aws.ml import Bedrock
-from diagrams.aws.storage import S3
+from _kit import Diagram, save
 
-from _common import EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR, PARENT_CLUSTER
+d = Diagram("data-flow", 1340, 700)
+d.group("cloud", 170, 20, 1150, 670, "AWS Cloud")
+d.group("account", 195, 70, 830, 610, "Parent account")
+d.group("region", 215, 118, 790, 548, "Region")
+d.group("logical_bottom", 640, 525, 340, 135, "Organization management account")
+d.group("account", 1050, 70, 250, 610, "Acquired account")
 
-with Diagram(
-    "AcquireKit: data flow",
-    filename=str(OUT_DIR / "data-flow"),
-    outformat=["png", "svg"],
-    show=False,
-    direction="LR",
-    graph_attr=GRAPH_ATTR,
-    node_attr=NODE_ATTR,
-    edge_attr=EDGE_ATTR,
-):
-    operator = User("Operator\n(reads JSON + Markdown)")
-    reports = S3("Report files\n(output dir)")
-    with Cluster(
-        "Acquired account (read-only)", graph_attr={"bgcolor": "#E8F3FA", "pencolor": "#147EBA"}
-    ):
-        cfg = Config("Config")
-        trail = Cloudtrail("CloudTrail")
-    with Cluster(
-        "Parent organization (read-only)", graph_attr={"bgcolor": "#E8F3FA", "pencolor": "#147EBA"}
-    ):
-        orgs = Organizations("Organizations\n(OUs, SCPs, RCPs)")
-        ct = ControlTower("Control Tower\n(controls, baselines)")
-    with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
-        lz = Lambda("Landing-zone check")
-        m1 = Lambda("1 Discovery")
-        m3 = Lambda("3 Conflicts")
-        m2 = Lambda("2 Security")
-        m4 = Lambda("4 Merge plan")
-        m5 = Lambda("5 Tracker")
-        model = Bedrock("Claude Sonnet")
-    m1 >> Edge(label="EnvironmentInventory") >> m2
-    m1 >> Edge(label="EnvironmentInventory") >> m3
-    m2 >> Edge(label="SecurityScorecard") >> m4
-    m3 >> Edge(label="ConflictReport") >> m4
-    orgs >> Edge(style="dashed", label="OrganizationSnapshot") >> lz
-    ct >> Edge(style="dashed") >> lz
-    m1 >> Edge(label="EnvironmentInventory") >> lz
-    lz >> Edge(label="LandingZoneReport") >> m4
-    m4 >> Edge(label="MergePlan") >> m5
-    m4 >> Edge(label="prompt / plan", style="dashed", constraint="false") >> model
-    m2 >> Edge(label="prompt / findings", style="dashed", constraint="false") >> model
-    cfg >> Edge(style="dashed") >> m1
-    cfg >> Edge(style="dashed", label="status") >> m5
-    trail >> Edge(style="dashed") >> m5
-    m5 >> Edge(label="TrackerStatus") >> reports
-    reports >> operator
+d.node("op", 85, 350, "client", "Operator")
+d.node("m1", 330, 350, "lambda", "AWS Lambda\n1 Discovery")
+d.node("m2", 530, 226, "lambda", "AWS Lambda\n2 Security")
+d.node("m3", 530, 350, "lambda", "AWS Lambda\n3 Conflicts")
+d.node("lz", 530, 470, "lambda", "AWS Lambda\nlanding-zone")
+d.node("m4", 730, 350, "lambda", "AWS Lambda\n4 Merge plan")
+d.node("m5", 920, 350, "lambda", "AWS Lambda\n5 Tracker")
+d.node("s3", 920, 200, "s3", "Amazon S3\nreport files", above=True)
+d.node("org", 720, 565, "organizations", "AWS Organizations")
+d.node("ct", 880, 565, "control-tower", "AWS Control Tower")
+d.node("cfg", 1175, 250, "config", "AWS Config")
+d.node("trail", 1175, 450, "cloudtrail", "AWS CloudTrail")
+
+d.edge("op", "e", "m1", "w", badge=1, badge_at=(210, 326))
+d.edge("m1", "e", "m2", "w", via=[(440, 226)], a_off=-16, badge=2, badge_at=(440, 290))
+d.edge("m1", "e", "m3", "w")
+d.edge("m1", "e", "lz", "w", via=[(440, 480)], a_off=16)
+d.edge("m2", "e", "m4", "w", via=[(650, 242)], a_off=16, badge=3, badge_at=(650, 300))
+d.edge("m3", "e", "m4", "w", badge=4, badge_at=(620, 326))
+d.edge("lz", "e", "m4", "w", via=[(650, 466)], a_off=-14, badge=5, badge_at=(650, 420))
+d.edge("m4", "e", "m5", "w", badge=6, badge_at=(825, 326))
+d.edge("m5", "n", "s3", "s", badge=7, badge_at=(945, 275))
+d.edge("m2", "e", "m4", "w", via=[(650, 242)], a_off=16, badge=3, badge_at=(650, 300))
+d.edge("org", "w", "lz", "e", via=[(610, 565)], b_off=14, dashed=True, badge=8, badge_at=(610, 548))
+d.edge("ct", "n", "lz", "e", via=[(880, 506)], b_off=26, dashed=True)
+d.edge("m5", "e", "cfg", "w", via=[(1038, 250)], a_off=-16, dashed=True, badge=9, badge_at=(1038, 300))
+d.edge("m5", "e", "trail", "w", via=[(1038, 450)], a_off=16, dashed=True)
+d.step("The operator starts Discovery.")
+d.step("Discovery passes EnvironmentInventory to Security, Conflicts and the landing-zone check.")
+d.step("Security passes SecurityScorecard to Merge plan.")
+d.step("Conflicts passes ConflictReport to Merge plan.")
+d.step("The landing-zone check passes LandingZoneReport to Merge plan.")
+d.step("Merge plan passes MergePlan to the Tracker.")
+d.step("The Tracker writes TrackerStatus (JSON and Markdown) to the output bucket. The operator reads the files there.")
+d.step("The landing-zone check reads OrganizationSnapshot from AWS Organizations and AWS Control Tower (read-only).")
+d.step("The Tracker reads AWS Config and CloudTrail signals in the acquired account (read-only).")
+save(d)

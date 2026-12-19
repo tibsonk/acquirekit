@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- All seven architecture diagrams were redrawn in the AWS reference style: current AWS Architecture Icons, AWS Cloud, account and Region group boxes, straight and right-angle arrows only, numbered step circles and a legend. They show the AgentCore Runtime and Gateway, the six Lambda tools, the two-hop organization scan, the ExternalId in Secrets Manager, the KMS-encrypted output bucket, CloudWatch and X-Ray, and Claude Sonnet 4.6 with a Guardrail. `make diagrams` now needs Pillow only (no Graphviz) and downloads the official icon package once. `scripts/check_diagrams.py` also fails on curved or diagonal arrows.
+
 ### Added
 
 - Landing-zone check as an AgentCore Gateway tool: target `landing-zone`, tool `check`, Lambda `acquirekit-landing-zone` (`acquirekit/agent/tools/landing_zone/handler.py`), with its own role `AcquireKitLandingZoneRole` (Organizations and Control Tower list/get only, `sts:AssumeRole` into `AcquireKitReadOnlyRole` of the listed accounts, the ExternalId secret prefix, and its own output prefix). It has the same log retention, X-Ray, DLQ and alarms as the other tools. The Gateway tool schema, the system prompt, the Gateway role, `setup_cross_account_role.sh` (`LANDING_ZONE_ROLE_ARN`) and `acquirekit role-link --landing-zone-role-arn` know it. The customer role must trust `AcquireKitLandingZoneRole`. Run it from the management account or a delegated administrator to see policy findings. Not tested live

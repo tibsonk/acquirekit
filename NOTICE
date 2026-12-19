@@ -13,8 +13,9 @@ THIRD_PARTY_LICENSES.md.
 
 AWS Architecture Icons
 ----------------------
-The architecture diagrams in docs/images/ are rendered with the "diagrams"
-library (MIT) and use AWS Architecture Icons. The icons are provided by
+The architecture diagrams in docs/images/ are drawn by docs/architecture/sources
+(with Pillow) and show AWS Architecture Icons, unaltered. The icon files are not
+part of this repository; "make diagrams" downloads the official package. The icons are provided by
 Amazon Web Services under the AWS Trademark Guidelines and the AWS
 Architecture Icons terms of use:
   https://aws.amazon.com/architecture/icons/

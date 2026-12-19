@@ -1,49 +1,39 @@
-"""AWS services AcquireKit calls, grouped by module (read-only APIs)."""
+"""AWS services AcquireKit calls, grouped by module (read-only APIs), and what it runs on."""
 
-from diagrams import Cluster, Diagram, Edge
-from diagrams.aws.compute import EC2, ECS, EKS, Lambda
-from diagrams.aws.cost import CostExplorer
-from diagrams.aws.database import RDS
-from diagrams.aws.management import (
-    Cloudformation,
-    Cloudtrail,
-    Config,
-    ControlTower,
-    Organizations,
-)
-from diagrams.aws.ml import Bedrock
-from diagrams.aws.network import VPC
-from diagrams.aws.security import IAM, Guardduty, SecurityHub
-from diagrams.aws.storage import S3
+from _kit import Diagram, save
 
-from _common import EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR, PLAIN_CLUSTER
+d = Diagram("aws-services-map", 1260, 960)
+d.group("cloud", 20, 20, 1220, 920, "AWS Cloud")
 
-with Diagram(
-    "AcquireKit: AWS services used (read-only)",
-    filename=str(OUT_DIR / "aws-services-map"),
-    outformat=["png", "svg"],
-    show=False,
-    direction="TB",
-    graph_attr=GRAPH_ATTR,
-    node_attr=NODE_ATTR,
-    edge_attr=EDGE_ATTR,
-):
-    with Cluster("Module 1: Discovery", graph_attr=PLAIN_CLUSTER):
-        row1 = [EC2("EC2"), VPC("VPC"), S3("S3"), RDS("RDS"), Lambda("Lambda"), ECS("ECS")]
-        row2 = [
-            EKS("EKS"),
-            IAM("IAM"),
-            Cloudformation("CloudFormation"),
-            Config("Config"),
-            CostExplorer("Cost Explorer"),
-        ]
-        for top, bottom in zip(row1, row2):  # invisible edges stack the rows
-            top >> Edge(style="invis") >> bottom
-    with Cluster("Module 2: Security", graph_attr=PLAIN_CLUSTER):
-        [SecurityHub("Security Hub"), Guardduty("GuardDuty"), Cloudtrail("CloudTrail")]
-    with Cluster("Landing-zone check", graph_attr=PLAIN_CLUSTER):
-        [Organizations("Organizations"), ControlTower("Control Tower")]
-    with Cluster("Modules 2 and 4: reasoning", graph_attr=PLAIN_CLUSTER):
-        Bedrock("Amazon Bedrock\n(Claude Sonnet)")
-    with Cluster("Module 5: Tracker", graph_attr=PLAIN_CLUSTER):
-        [Config("AWS Config"), Cloudtrail("CloudTrail")]
+# Module 1: ten collectors
+d.group("logical", 60, 80, 1140, 190, "Module 1 Discovery: read-only calls in the acquired account")
+m1 = [("ec2", "Amazon EC2"), ("vpc", "Amazon VPC"), ("s3", "Amazon S3"), ("rds", "Amazon RDS"),
+      ("lambda", "AWS Lambda"), ("ecs", "Amazon ECS"), ("eks", "Amazon EKS"),
+      ("iam", "AWS IAM"), ("cloudformation", "AWS\nCloudFormation"), ("config", "AWS Config"), ("cost-explorer", "AWS Cost\nExplorer")]
+for i, (icon, label) in enumerate(m1):
+    d.node(f"m1{i}", 130 + 100 * i, 170, icon, label)
+
+d.group("logical", 60, 300, 540, 190, "Module 2 Security")
+d.node("sh", 160, 390, "security-hub", "AWS Security Hub")
+d.node("gd", 320, 390, "guardduty", "Amazon GuardDuty")
+d.node("ct2", 480, 390, "cloudtrail", "AWS CloudTrail")
+
+d.group("logical", 630, 300, 570, 190, "Landing-zone check (parent organization)")
+d.node("org", 760, 390, "organizations", "AWS Organizations")
+d.node("ctw", 960, 390, "control-tower", "AWS Control Tower")
+
+d.group("logical", 60, 520, 540, 190, "Module 5 Tracker")
+d.node("cfg5", 200, 610, "config", "AWS Config")
+d.node("ct5", 420, 610, "cloudtrail", "AWS CloudTrail")
+
+d.group("logical", 630, 520, 570, 190, "Modules 2 and 4 reasoning")
+d.node("br", 760, 610, "bedrock", "Amazon Bedrock\nClaude Sonnet 4.6")
+d.node("sm", 960, 610, "secrets", "AWS Secrets Manager\nExternalId")
+
+d.group("logical", 60, 740, 1140, 190, "AcquireKit's own infrastructure (parent account)")
+own = [("agentcore", "Amazon Bedrock\nAgentCore"), ("lambda", "AWS Lambda"), ("s3", "Amazon S3\noutput bucket"),
+       ("kms", "AWS KMS"), ("cloudwatch", "Amazon CloudWatch"), ("xray", "AWS X-Ray"),
+       ("sns", "Amazon SNS"), ("iam", "AWS IAM")]
+for i, (icon, label) in enumerate(own):
+    d.node(f"own{i}", 150 + 140 * i, 830, icon, label)
+save(d)

@@ -58,11 +58,12 @@ Use any tool you like, or none. The rules for tools and people are in [AGENTS.md
 
 ## Architecture diagrams
 
-Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`.
+Architecture diagrams use official AWS Architecture Icons only, with straight or right-angle arrows only (no curved lines), from source, rendered with `make diagrams`.
 
-- Edit or add a Python source in `docs/architecture/sources/`, run `pip install -e ".[docs]"` and `make diagrams` (Graphviz is required: `brew install graphviz` or `apt-get install graphviz`), and commit the source and the PNG in `docs/images/`.
-- Icons come from the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) and are used under AWS's terms for architecture diagrams.
-- `make check` runs `scripts/check_diagrams.py` and fails on non-AWS icons or shapes.
+- Edit or add a Python source in `docs/architecture/sources/`, run `pip install -e ".[docs]"` and `make diagrams`, and commit the source with the PNG and SVG in `docs/images/`. Only Pillow is needed. The first run downloads the official AWS icon package into `~/.cache/acquirekit` (set `AWS_ICONS_ZIP` to use a local copy).
+- Style: arrows start and end on the icon edge and never cross a label, service names in full under the icons, AWS group boxes (AWS Cloud, account, Region, VPC, dashed logical groups) with the group icon at the top-left, numbered black circles beside the arrows and a numbered legend under the diagram, white background.
+- Icons come from the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) and are used under AWS's terms for architecture diagrams. Do not commit the icon files.
+- `make check` runs `scripts/check_diagrams.py` and fails on non-AWS icons or shapes and on curved or diagonal arrows.
 
 ## Coding Standards
 
