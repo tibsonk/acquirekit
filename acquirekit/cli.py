@@ -104,7 +104,10 @@ def _build_run_parser() -> argparse.ArgumentParser:
     p.add_argument("--inventory", help="Existing acquired inventory JSON (skips discovery).")
     p.add_argument("--target-account", help="Acquired account ID (needed without --inventory).")
     p.add_argument("--role-arn", help="AcquireKitReadOnlyRole ARN (needed without --inventory).")
-    p.add_argument("--external-id", help="Role ExternalId (needed without --inventory).")
+    p.add_argument("--external-id", help="Role ExternalId. Prefer --external-id-file or env.")
+    p.add_argument(
+        "--external-id-file", help="File with the ExternalId (or set ACQUIREKIT_EXTERNAL_ID)."
+    )
     p.add_argument("--regions", nargs="*", default=None, help="Regions to scan.")
     p.add_argument("--no-cost", action="store_true", help="Skip Cost Explorer.")
     p.add_argument("--scan-profile", choices=["core", "full"], default="core")
@@ -208,9 +211,17 @@ def run_pipeline(argv: Sequence[str], show_cost: bool = True) -> int:
     if args.inventory:
         inventory = Path(args.inventory)
     else:
-        if not (args.target_account and args.role_arn and args.external_id):
+        from acquirekit.agent.external_id import ExternalIdLookupError, read_local_external_id
+
+        try:
+            external_id = read_local_external_id(args.external_id, args.external_id_file)
+        except ExternalIdLookupError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if not (args.target_account and args.role_arn and external_id):
             print(
-                "error: give --inventory, or --target-account, --role-arn and --external-id",
+                "error: give --inventory, or --target-account, --role-arn and an ExternalId "
+                "(--external-id-file, ACQUIREKIT_EXTERNAL_ID or --external-id)",
                 file=sys.stderr,
             )
             return 2
@@ -221,7 +232,7 @@ def run_pipeline(argv: Sequence[str], show_cost: bool = True) -> int:
             "--role-arn",
             args.role_arn,
             "--external-id",
-            args.external_id,
+            external_id,
             "--output-dir",
             str(out),
             "--scan-profile",
@@ -296,15 +307,32 @@ def report_command(argv: Sequence[str]) -> int:
 
 
 def discover_org_command(argv: Sequence[str]) -> int:
-    """``acquirekit discover-org``: scan every member account of the organization."""
+    """``acquirekit discover-org``: scan every member account of an organization.
+
+    One-hop mode (default): your credentials call ``organizations:ListAccounts``.
+    Two-hop mode (``--org-account``): first assume ``AcquireKitReadOnlyRole`` in the
+    acquired organization's management (or delegated administrator) account to list
+    the members, then assume the role in each member from your own credentials.
+    """
     p = argparse.ArgumentParser(
         prog="acquirekit discover-org", description=discover_org_command.__doc__
     )
+    p.add_argument("--external-id", help="ExternalId of the role in every member account.")
     p.add_argument(
-        "--external-id", required=True, help="ExternalId used by the role in every account."
+        "--external-id-file", help="File with the ExternalId (or ACQUIREKIT_EXTERNAL_ID)."
     )
     p.add_argument("--role-name", default="AcquireKitReadOnlyRole")
     p.add_argument("--output-dir", default="./org-outputs")
+    p.add_argument(
+        "--org-account",
+        metavar="ACCOUNT_ID",
+        help="Two-hop mode: the acquired organization's management or delegated administrator "
+        "account. Its role is assumed only to list the members.",
+    )
+    p.add_argument(
+        "--org-external-id-file",
+        help="ExternalId file for the role in --org-account (default: same as the members).",
+    )
     p.add_argument(
         "--exclude", nargs="*", default=[], metavar="ACCOUNT_ID", help="Accounts to skip."
     )
@@ -315,18 +343,41 @@ def discover_org_command(argv: Sequence[str]) -> int:
 
     import boto3
 
-    from acquirekit.org_scan import list_member_accounts, scan_accounts
+    from acquirekit.agent.external_id import ExternalIdLookupError, read_local_external_id
+    from acquirekit.org_scan import list_member_accounts, org_client_via_role, scan_accounts
 
-    accounts = [
-        a
-        for a in list_member_accounts(boto3.client("organizations"))
-        if a.account_id not in ns.exclude
-    ]
+    try:
+        external_id = read_local_external_id(ns.external_id, ns.external_id_file)
+        org_external_id = (
+            read_local_external_id(None, ns.org_external_id_file)
+            if ns.org_external_id_file
+            else external_id
+        )
+    except ExternalIdLookupError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if not external_id:
+        print(
+            "error: give --external-id-file, set ACQUIREKIT_EXTERNAL_ID, or use --external-id",
+            file=sys.stderr,
+        )
+        return 2
+
+    if ns.org_account:
+        if not re.fullmatch(r"\d{12}", ns.org_account) or not org_external_id:
+            print("error: --org-account must be 12 digits and needs an ExternalId", file=sys.stderr)
+            return 2
+        org_client = org_client_via_role(
+            f"arn:aws:iam::{ns.org_account}:role/{ns.role_name}", org_external_id
+        )
+    else:
+        org_client = boto3.client("organizations")
+    accounts = [a for a in list_member_accounts(org_client) if a.account_id not in ns.exclude]
 
     def scan(account_id: str, role_arn: str, out: Path) -> int:
         args = [
             "--target-account", account_id, "--role-arn", role_arn,
-            "--external-id", ns.external_id, "--output-dir", str(out),
+            "--external-id", external_id, "--output-dir", str(out),
             "--scan-profile", ns.scan_profile,
         ]  # fmt: skip
         if ns.regions:

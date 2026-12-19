@@ -71,6 +71,21 @@ def list_member_accounts(org_client: Any) -> list[OrgAccount]:
     return accounts
 
 
+def org_client_via_role(role_arn: str, external_id: str) -> Any:
+    """Return an Organizations client that uses the read-only role in the acquired
+    organization's management (or delegated administrator) account.
+
+    Two-hop scan, hop 1: these credentials only list the members. Hop 2 (the scan of
+    each member) uses the caller's own credentials, so the member role must trust
+    the caller, as in one-hop mode.
+    """
+    from acquirekit.agent.session import SessionManager
+
+    session = SessionManager()
+    session.assume(role_arn, external_id, session_name="AcquireKitOrgList")
+    return session.client("organizations", region="us-east-1")
+
+
 def scan_accounts(
     accounts: Iterable[OrgAccount],
     scan: ScanFn,

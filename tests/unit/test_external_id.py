@@ -54,3 +54,23 @@ def test_gateway_tools_have_no_external_id_parameter() -> None:
 
     for entry in tool_schemas.load():
         assert "external_id" not in entry["tool"]["inputSchema"]["properties"], entry["target"]
+
+
+def test_read_local_external_id_prefers_file_then_flag_then_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from acquirekit.agent.external_id import ExternalIdLookupError, read_local_external_id
+
+    f = tmp_path / "eid"
+    f.write_text("from-file-value-123\n")
+    monkeypatch.setenv("ACQUIREKIT_EXTERNAL_ID", "from-env-value-1234")
+    assert read_local_external_id("flag-value-1234567", str(f)) == "from-file-value-123"
+    assert read_local_external_id("flag-value-1234567", None) == "flag-value-1234567"
+    assert read_local_external_id(None, None) == "from-env-value-1234"
+    monkeypatch.delenv("ACQUIREKIT_EXTERNAL_ID")
+    assert read_local_external_id(None, None) is None
+    f.write_text("  \n")
+    with pytest.raises(ExternalIdLookupError):
+        read_local_external_id(None, str(f))
+    with pytest.raises(ExternalIdLookupError):
+        read_local_external_id(None, str(tmp_path / "missing"))

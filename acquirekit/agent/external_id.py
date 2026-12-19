@@ -70,3 +70,32 @@ def resolve_external_id(account_alias: str | None, client: Any | None = None) ->
         raise ExternalIdLookupError(f"secret {secret_id!r} is empty")
     register_secret(value)
     return value
+
+
+# Bandit B105 is a false positive here: an env var name, not a secret
+LOCAL_ENV = "ACQUIREKIT_EXTERNAL_ID"  # nosec B105
+
+
+def read_local_external_id(value: str | None, file: str | None) -> str | None:
+    """Pick the ExternalId for a CLI run: ``--external-id-file``, ``--external-id``, then env.
+
+    A file or the ``ACQUIREKIT_EXTERNAL_ID`` variable keeps the secret out of the
+    process list and the shell history. Returns ``None`` when none is set.
+
+    Raises:
+        ExternalIdLookupError: the file cannot be read or is empty.
+    """
+    if file:
+        try:
+            with open(file, encoding="utf-8") as fh:
+                found = fh.read().strip()
+        except OSError as exc:
+            raise ExternalIdLookupError(f"cannot read --external-id-file {file!r}") from exc
+        if not found:
+            raise ExternalIdLookupError(f"--external-id-file {file!r} is empty")
+    else:
+        found = (value or os.environ.get(LOCAL_ENV, "")).strip()
+    if not found:
+        return None
+    register_secret(found)
+    return found

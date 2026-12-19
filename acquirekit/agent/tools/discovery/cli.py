@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from acquirekit.agent.external_id import ExternalIdLookupError, read_local_external_id
 from acquirekit.agent.session import SessionManager
 from acquirekit.agent.tools.discovery.models import DiscoveryRequest
 from acquirekit.agent.tools.discovery.scanner import DiscoveryScanner
@@ -47,8 +48,14 @@ def _build_cli_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--external-id",
-        required=True,
-        help="ExternalId enforced by the role's trust policy (never logged).",
+        help=(
+            "ExternalId enforced by the role's trust policy (never logged). Prefer "
+            "--external-id-file or the ACQUIREKIT_EXTERNAL_ID variable: a flag value "
+            "shows in the process list."
+        ),
+    )
+    parser.add_argument(
+        "--external-id-file", help="File that holds the ExternalId (one line, never logged)."
     )
     parser.add_argument(
         "--regions",
@@ -136,10 +143,17 @@ def cli_main(argv: list[str] | None = None) -> int:
     # to ``None`` so empty-flag-and-omitted-flag behave identically.
     regions = args.regions if args.regions else None
 
+    try:
+        external_id = read_local_external_id(args.external_id, args.external_id_file)
+    except ExternalIdLookupError as exc:
+        parser.error(str(exc))
+    if not external_id:
+        parser.error("give --external-id-file, set ACQUIREKIT_EXTERNAL_ID, or use --external-id")
+
     request = DiscoveryRequest(
         target_account_id=args.target_account,
         role_arn=args.role_arn,
-        external_id=args.external_id,
+        external_id=external_id,
         regions=regions,
         output_dir=args.output_dir,
         include_cost_data=not args.no_cost,
