@@ -1551,6 +1551,7 @@ class LambdaCollector:
                     arn_field="FunctionArn",
                 )
                 entry.properties["_source"] = "core"
+                _redact_lambda_environment(entry.properties)
                 captured.append((entry, raw))
                 return entry
 
@@ -1621,6 +1622,7 @@ class LambdaCollector:
                         **entry.properties,
                         **config_payload,
                     }
+                    _redact_lambda_environment(merged_properties)
                     # ``ResourceEntry`` is a Pydantic BaseModel without
                     # ``frozen=True``, so direct field assignment is
                     # permitted; the model_config only forbids extra fields.
@@ -1638,6 +1640,26 @@ class LambdaCollector:
                     )
                 ],
             )
+
+
+_REDACTED = "[REDACTED]"
+
+
+def _redact_lambda_environment(properties: dict[str, Any]) -> None:
+    """Replace every Lambda environment variable value with a marker, in place.
+
+    Variable names stay (they show what a function is configured with); values
+    are often secrets and must not reach the inventory, the report or the model.
+    """
+    environment = properties.get("Environment")
+    if not isinstance(environment, dict):
+        return
+    variables = environment.get("Variables")
+    if isinstance(variables, dict):
+        properties["Environment"] = {
+            **environment,
+            "Variables": {str(name): _REDACTED for name in variables},
+        }
 
 
 def _lambda_has_vpc_config(raw: dict[str, Any]) -> bool:

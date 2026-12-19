@@ -76,7 +76,8 @@ _PARENT_READ_ACTIONS = [
 
 # Keep in step with DenySensitiveDataReads in src/iam/*.json and acquired_role.yaml.
 # lambda:GetFunctionConfiguration is NOT here: discovery.py calls it for
-# VPC-attached functions (LambdaCollector).
+# VPC-attached functions (LambdaCollector). The collector redacts environment
+# variable values, so they never reach the inventory.
 SENSITIVE_DATA_READS = [
     "s3:GetObject*",
     "ec2:GetPasswordData",

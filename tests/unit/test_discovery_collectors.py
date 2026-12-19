@@ -416,3 +416,39 @@ def test_cost_errors_become_one_warning(error: Exception) -> None:
     assert summary is None
     assert len(warnings) == 1
     assert warnings[0].service == "ce"
+
+
+def test_lambda_collector_redacts_environment_values() -> None:
+    """Environment variable values never reach the inventory (names do)."""
+
+    class _Client:
+        def get_paginator(self, name: str) -> Any:
+            assert name == "list_functions"
+
+            class _Pager:
+                def paginate(self, **_: Any) -> list[dict[str, Any]]:
+                    fn = {
+                        "FunctionName": "api",
+                        "FunctionArn": f"arn:aws:lambda:{_REGION}:{_ACCOUNT_ID}:function:api",
+                        "Environment": {"Variables": {"DB_PASSWORD": "hunter2"}},
+                        "VpcConfig": {"SubnetIds": ["subnet-1"], "SecurityGroupIds": ["sg-1"]},
+                    }
+                    return [{"Functions": [fn]}]
+
+            return _Pager()
+
+        def get_function_configuration(self, **kw: Any) -> dict[str, Any]:
+            return {
+                "FunctionName": kw["FunctionName"],
+                "Environment": {"Variables": {"DB_PASSWORD": "hunter2", "TOKEN": "t"}},
+            }
+
+    class _Session:
+        def client(self, service: str, region: str) -> _Client:
+            return _Client()
+
+    resources, warnings = discovery.LambdaCollector(_Session()).collect(_REGION)  # type: ignore[arg-type]
+    assert not warnings
+    env = resources[0].properties["Environment"]["Variables"]
+    assert env == {"DB_PASSWORD": "[REDACTED]", "TOKEN": "[REDACTED]"}
+    assert "hunter2" not in json.dumps([r.model_dump(mode="json") for r in resources])
