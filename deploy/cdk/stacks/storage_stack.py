@@ -37,9 +37,40 @@ class StorageStack(Stack):
             self,
             "OutputsKey",
             alias="alias/acquirekit-outputs",
-            description="Encrypts AcquireKit assessment outputs.",
+            description="Encrypts AcquireKit outputs, Lambda log groups and alarm notifications.",
             enable_key_rotation=True,
             removal_policy=RemovalPolicy.RETAIN,
+        )
+        # CloudWatch Logs encrypts the tool log groups with this key.
+        self.key.add_to_resource_policy(
+            iam.PolicyStatement(
+                sid="AllowCloudWatchLogs",
+                principals=[iam.ServicePrincipal(f"logs.{self.region}.amazonaws.com")],
+                actions=[
+                    "kms:Encrypt*",
+                    "kms:Decrypt*",
+                    "kms:ReEncrypt*",
+                    "kms:GenerateDataKey*",
+                    "kms:Describe*",
+                ],
+                resources=["*"],
+                conditions={
+                    "ArnLike": {
+                        "kms:EncryptionContext:aws:logs:arn": f"arn:aws:logs:{self.region}:"
+                        f"{self.account}:log-group:*"
+                    }
+                },
+            )
+        )
+        # CloudWatch alarms publish to an SNS topic encrypted with this key.
+        self.key.add_to_resource_policy(
+            iam.PolicyStatement(
+                sid="AllowCloudWatchAlarmsToPublishEncrypted",
+                principals=[iam.ServicePrincipal("cloudwatch.amazonaws.com")],
+                actions=["kms:Decrypt", "kms:GenerateDataKey*"],
+                resources=["*"],
+                conditions={"StringEquals": {"aws:SourceAccount": self.account}},
+            )
         )
 
         self.access_logs_bucket = s3.Bucket(

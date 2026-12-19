@@ -45,8 +45,8 @@ def test_requires_prefix_and_valid_alias(monkeypatch: pytest.MonkeyPatch) -> Non
             resolve_external_id(bad)
 
 
-def test_agent_config_has_no_external_id_parameter() -> None:
-    config = json.loads((ROOT / "src" / "agent" / "agent_config.json").read_text())
-    for group in config["actionGroups"]:
-        for fn in group["functionSchema"]["functions"]:
-            assert "external_id" not in fn["parameters"], fn["name"]
+def test_gateway_tools_have_no_external_id_parameter() -> None:
+    from src.agent import tool_schemas
+
+    for entry in tool_schemas.load():
+        assert "external_id" not in entry["tool"]["inputSchema"]["properties"], entry["target"]

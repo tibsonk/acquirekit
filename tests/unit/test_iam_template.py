@@ -81,26 +81,6 @@ def test_deny_covers_every_discovery_client(acquired: dict[str, Any]) -> None:
     assert not missing, f"deny allow-list lacks services: {sorted(missing)}"
 
 
-def test_agent_role_is_bedrock_only_and_limited_to_sonnet() -> None:
-    template = json.loads((IAM_DIR / "agent_execution_role.json").read_text())
-    props = _role(template, "AcquireKitAgentExecutionRole")
-    principals = [s["Principal"]["Service"] for s in props["AssumeRolePolicyDocument"]["Statement"]]
-    assert principals == ["bedrock.amazonaws.com"]
-    statements = {s["Sid"]: s for s in props["Policies"][0]["PolicyDocument"]["Statement"]}
-    assert set(statements) == {"InvokeSonnetOnly"}
-    bedrock = statements["InvokeSonnetOnly"]
-    assert sorted(bedrock["Action"]) == [
-        "bedrock:InvokeModel",
-        "bedrock:InvokeModelWithResponseStream",
-    ]
-    assert all(
-        "claude-sonnet" in json.dumps(r) or "ExpectedModelId" in json.dumps(r)
-        for r in bedrock["Resource"]
-    )
-    assert "claude-sonnet" in template["Parameters"]["ExpectedModelId"]["Default"]
-    assert "ManagedPolicyArns" not in props
-
-
 def test_parent_role_trusts_discovery_only() -> None:
     template = json.loads((IAM_DIR / "parent_role.json").read_text())
     props = _role(template, "AcquireKitParentReaderRole")
@@ -170,9 +150,7 @@ def test_cdk_sensitive_deny_matches_templates() -> None:
     assert set(SENSITIVE_DATA_READS) == _SENSITIVE_DENY
 
 
-@pytest.mark.parametrize(
-    "name", ["acquired_role.json", "parent_role.json", "agent_execution_role.json"]
-)
+@pytest.mark.parametrize("name", ["acquired_role.json", "parent_role.json"])
 def test_optional_permissions_boundary(name: str) -> None:
     template = json.loads((IAM_DIR / name).read_text())
     assert template["Parameters"]["PermissionsBoundaryArn"]["Default"] == ""
@@ -195,10 +173,3 @@ def test_no_new_allow_in_customer_role(acquired: dict[str, Any]) -> None:
 
 def test_external_id_min_length_16(acquired: dict[str, Any]) -> None:
     assert acquired["Parameters"]["ExternalId"]["MinLength"] == 16
-
-
-def test_bedrock_trust_is_scoped_to_account() -> None:
-    template = json.loads((IAM_DIR / "agent_execution_role.json").read_text())
-    props = _role(template, "AcquireKitAgentExecutionRole")
-    (stmt,) = props["AssumeRolePolicyDocument"]["Statement"]
-    assert stmt["Condition"]["StringEquals"]["aws:SourceAccount"] == {"Ref": "AWS::AccountId"}

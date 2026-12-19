@@ -61,7 +61,6 @@ TOOLS: dict[str, dict[str, Any]] = {
                     "scan_profile": {
                         "type": "string",
                         "description": "core (13 services) or full (core plus 14 extended).",
-                        "enum": ["core", "full"],
                     },
                 },
                 ["target_account_id", "role_arn", "account_alias"],

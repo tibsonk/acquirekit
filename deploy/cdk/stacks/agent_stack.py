@@ -1,12 +1,13 @@
-"""Bedrock agent plus Lambda-backed action group tools.
+"""The five Lambda tools behind the AgentCore Gateway, and their guardrail.
 
-The ``bedrock.CfnAgent`` resource is kept as it was; a later change ports the
-agent to Amazon Bedrock AgentCore (Runtime + Gateway) and the Lambdas become
-Gateway targets. Everything else here is meant to carry over:
+``agentcore_stack.py`` creates the Gateway and the Runtime and points the
+Gateway at these functions. Here:
 
 * one IAM role per Lambda (created in ``IamStack``),
-* per-function log group with retention, X-Ray tracing, an SQS DLQ,
-  reserved concurrency, arm64, and error/duration alarms,
+* per-function log group (encrypted with the project key) with retention, X-Ray
+  tracing, an SQS DLQ, optional reserved concurrency, arm64, and error/duration
+  alarms that publish to an encrypted SNS topic,
+* a resource policy that lets only the Gateway role invoke each function,
 * least-privilege access to the outputs bucket (``StorageStack``),
 * a standalone Bedrock Guardrail with a prompt-attack filter, used by
   ``invoke_model`` in the security and merge-plan tools.
@@ -36,17 +37,17 @@ from aws_cdk import (
 )
 from aws_cdk import aws_bedrock as bedrock
 from aws_cdk import aws_cloudwatch as cloudwatch
+from aws_cdk import aws_cloudwatch_actions as cw_actions
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sqs as sqs
 from constructs import Construct
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-AGENT_CONFIG = REPO_ROOT / "src" / "agent" / "agent_config.json"
-SYSTEM_PROMPT = REPO_ROOT / "src" / "agent" / "prompts" / "system_prompt.txt"
 # Optional prebuilt layer directory (must contain python/). Unset: CDK bundles it.
 LAYER_DIR_ENV = "ACQUIREKIT_LAYER_DIR"
 
@@ -65,15 +66,18 @@ LAYER_REQUIREMENTS = [
 ]
 
 DEFAULT_LOG_RETENTION = logs.RetentionDays.THREE_MONTHS
-DEFAULT_RESERVED_CONCURRENCY = 5
+# Reserved concurrency is off unless the ``reserved_concurrency`` context value is set:
+# it is carved out of the account's concurrency limit and fails in low-limit accounts.
+DEFAULT_RESERVED_CONCURRENCY: int | None = None
 
-# action group name -> (lambda function name, handler module, timeout s, memory MB)
+# Gateway target name -> (lambda function name, handler module, timeout s, memory MB).
+# Keep in step with src/agent/tool_schemas.py (a test compares them).
 TOOLS: dict[str, tuple[str, str, int, int]] = {
-    "DiscoveryTools": ("acquirekit-discovery", "discovery", 900, 2048),
-    "SecurityAssessment": ("acquirekit-security", "security", 300, 512),
-    "ConflictDetection": ("acquirekit-conflicts", "conflicts", 300, 512),
-    "MergePlan": ("acquirekit-merge-plan", "merge_plan", 600, 512),
-    "IntegrationTracker": ("acquirekit-tracker", "tracker", 300, 512),
+    "discovery": ("acquirekit-discovery", "discovery", 900, 2048),
+    "security": ("acquirekit-security", "security", 300, 512),
+    "conflicts": ("acquirekit-conflicts", "conflicts", 300, 512),
+    "merge-plan": ("acquirekit-merge-plan", "merge_plan", 600, 512),
+    "tracker": ("acquirekit-tracker", "tracker", 300, 512),
 }
 
 # module -> (S3 key prefixes it reads, prefix it writes). Keys are
@@ -152,24 +156,22 @@ def _layer_code() -> lambda_.Code:
 
 
 class AgentStack(Stack):
-    """Lambda tools, a dependency layer, a guardrail, and the Bedrock agent."""
+    """Lambda tools, a dependency layer, a guardrail, alarms."""
 
     def __init__(
         self,
         scope: Construct,
         construct_id: str,
         *,
-        agent_role: iam.IRole,
+        gateway_role: iam.IRole,
         function_roles: dict[str, iam.IRole],
         output_bucket: s3.IBucket,
         output_key: kms.IKey,
         log_retention: logs.RetentionDays = DEFAULT_LOG_RETENTION,
-        reserved_concurrency: int = DEFAULT_RESERVED_CONCURRENCY,
+        reserved_concurrency: int | None = DEFAULT_RESERVED_CONCURRENCY,
         **kwargs: Any,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
-
-        config = json.loads(AGENT_CONFIG.read_text(encoding="utf-8"))
 
         self.guardrail = bedrock.CfnGuardrail(
             self,
@@ -214,8 +216,22 @@ class AgentStack(Stack):
             Acknowledgment(id="AwsSolutions-SQS3", reason="This queue is the Lambda DLQ.")
         )
 
-        functions: dict[str, lambda_.Function] = {}
-        for group, (fn_name, module, timeout, memory) in TOOLS.items():
+        self.alarm_topic = sns.Topic(
+            self,
+            "AlarmTopic",
+            display_name="AcquireKit alarms",
+            master_key=output_key,
+            enforce_ssl=True,
+        )
+        Validations.of(self.alarm_topic).acknowledge(
+            Acknowledgment(
+                id="AwsSolutions-SNS2",
+                reason="The topic is encrypted with the project key (master_key).",
+            )
+        )
+
+        self.functions: dict[str, lambda_.Function] = {}
+        for target, (fn_name, module, timeout, memory) in TOOLS.items():
             name = module.title().replace("_", "")
             # Import the role (mutable) so grants CDK adds here (X-Ray, DLQ)
             # become a policy in this stack, not a cycle back to IamStack.
@@ -233,6 +249,7 @@ class AgentStack(Stack):
                 self,
                 f"{name}Logs",
                 retention=log_retention,
+                encryption_key=output_key,
                 removal_policy=RemovalPolicy.RETAIN,
             )
             environment = {
@@ -263,11 +280,12 @@ class AgentStack(Stack):
                 dead_letter_queue=self.dlq,
                 reserved_concurrent_executions=reserved_concurrency or None,
             )
+            # Only the Gateway service role may invoke the function. (A role principal
+            # carries no aws:SourceArn, so there is no source_arn condition here.)
             fn.add_permission(
                 f"Invoke{module}",
-                principal=iam.ServicePrincipal("bedrock.amazonaws.com"),
+                principal=iam.ArnPrincipal(gateway_role.role_arn),
                 action="lambda:InvokeFunction",
-                source_account=self.account,
             )
             self._grant_outputs(name, module, role, output_bucket, output_key)
             if module in BEDROCK_MODULES:
@@ -284,63 +302,13 @@ class AgentStack(Stack):
                     ],
                 )
             self._alarms(name, fn, timeout)
-            functions[group] = fn
-
-        # Unchanged: the AgentCore port replaces this resource.
-        action_groups = [
-            bedrock.CfnAgent.AgentActionGroupProperty(
-                action_group_name=g["actionGroupName"],
-                description=g["description"],
-                action_group_state="ENABLED",
-                action_group_executor=bedrock.CfnAgent.ActionGroupExecutorProperty(
-                    lambda_=functions[g["actionGroupName"]].function_arn
-                ),
-                function_schema=bedrock.CfnAgent.FunctionSchemaProperty(
-                    functions=[
-                        bedrock.CfnAgent.FunctionProperty(
-                            name=f["name"],
-                            description=f["description"],
-                            parameters={
-                                k: bedrock.CfnAgent.ParameterDetailProperty(
-                                    type=v["type"],
-                                    required=v["required"],
-                                    description=v["description"],
-                                )
-                                for k, v in f["parameters"].items()
-                            },
-                        )
-                        for f in g["functionSchema"]["functions"]
-                    ]
-                ),
-            )
-            for g in config["actionGroups"]
-        ]
-
-        self.agent = bedrock.CfnAgent(
-            self,
-            "Agent",
-            agent_name=config["agentName"],
-            description=config["description"],
-            agent_resource_role_arn=agent_role.role_arn,
-            foundation_model=config["foundationModel"],
-            instruction=SYSTEM_PROMPT.read_text(encoding="utf-8"),
-            idle_session_ttl_in_seconds=config["idleSessionTTLInSeconds"],
-            action_groups=action_groups,
-            auto_prepare=True,
-        )
-
-        Validations.of(self.agent).acknowledge(
-            Acknowledgment(
-                id="CloudFormation-Validate::W3697",
-                reason="Bedrock Agents is kept until the planned port to Bedrock AgentCore.",
-            )
-        )
+            self.functions[target] = fn
 
         Tags.of(self).add("Project", "AcquireKit")
-        CfnOutput(self, "AgentId", value=self.agent.attr_agent_id)
         CfnOutput(self, "GuardrailIdOutput", value=self.guardrail.attr_guardrail_id)
         CfnOutput(self, "GuardrailVersionNumber", value=self.guardrail_version.attr_version)
         CfnOutput(self, "DlqUrl", value=self.dlq.queue_url)
+        CfnOutput(self, "AlarmTopicArn", value=self.alarm_topic.topic_arn)
 
     def _grant_outputs(
         self,
@@ -394,7 +362,8 @@ class AgentStack(Stack):
 
     def _alarms(self, name: str, fn: lambda_.Function, timeout: int) -> None:
         """Alarm on any error, and on p99 duration above 80% of the timeout."""
-        cloudwatch.Alarm(
+        action = cw_actions.SnsAction(self.alarm_topic)
+        errors = cloudwatch.Alarm(
             self,
             f"{name}ErrorsAlarm",
             alarm_description=f"{fn.function_name} returned errors.",
@@ -404,7 +373,7 @@ class AgentStack(Stack):
             comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
             treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
         )
-        cloudwatch.Alarm(
+        duration = cloudwatch.Alarm(
             self,
             f"{name}DurationAlarm",
             alarm_description=f"{fn.function_name} p99 duration is near its timeout.",
@@ -414,3 +383,5 @@ class AgentStack(Stack):
             comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
             treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
         )
+        errors.add_alarm_action(action)
+        duration.add_alarm_action(action)

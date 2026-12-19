@@ -1,4 +1,4 @@
-"""Parent-account IAM: one role per Lambda tool, the agent role, the parent reader.
+"""Parent-account IAM: one role per Lambda tool, the Gateway role, the parent reader.
 
 Least privilege (Well-Architected SEC03):
 
@@ -8,6 +8,10 @@ Least privilege (Well-Architected SEC03):
 * Only ``security`` and ``merge_plan`` may invoke Bedrock, and only the one
   Claude Sonnet model.
 * ``conflicts`` makes no AWS calls, so its role has logging only.
+
+The AgentCore Gateway role may invoke only the five tool functions. The AgentCore
+Runtime role is created next to the Runtime (``agentcore_stack.py``) because it
+needs the image repository and the Gateway ARN.
 
 S3 output and guardrail permissions are added by the agent stack, which owns
 those resources, as separate ``AWS::IAM::Policy`` resources (no stack cycle).
@@ -23,7 +27,9 @@ from aws_cdk import Acknowledgment, CfnOutput, Duration, Stack, Tags, Token, Val
 from aws_cdk import aws_iam as iam
 from constructs import Construct
 
-AGENT_ROLE_NAME = "AcquireKitAgentExecutionRole"
+GATEWAY_ROLE_NAME = "AcquireKitGatewayRole"
+# Gateway names get a generated suffix: the gateway ARN is gateway/<name>-<10 chars>.
+GATEWAY_NAME = "acquirekit-gateway"
 PARENT_READER_ROLE_NAME = "AcquireKitParentReaderRole"
 READ_ONLY_ROLE_NAME = "AcquireKitReadOnlyRole"
 DEFAULT_MODEL_ID = "anthropic.claude-sonnet-4-6"
@@ -39,6 +45,15 @@ FUNCTION_ROLE_NAMES: dict[str, str] = {
     "conflicts": "AcquireKitConflictsRole",
     "merge_plan": "AcquireKitMergePlanRole",
     "tracker": "AcquireKitTrackerRole",
+}
+# Lambda function name per tool module (the Gateway targets). Keep in step with
+# src/agent/tool_schemas.py (a test compares them).
+FUNCTION_NAMES: dict[str, str] = {
+    "discovery": "acquirekit-discovery",
+    "security": "acquirekit-security",
+    "conflicts": "acquirekit-conflicts",
+    "merge_plan": "acquirekit-merge-plan",
+    "tracker": "acquirekit-tracker",
 }
 ASSUME_ROLE_MODULES = ("discovery", "tracker")
 BEDROCK_MODULES = ("security", "merge_plan")
@@ -94,6 +109,18 @@ SENSITIVE_DATA_READS = [
 ]
 
 
+def invoke_model_statement(model_id: str, account: str) -> iam.PolicyStatement:
+    """Invoke one Claude model, directly or through an inference profile."""
+    return iam.PolicyStatement(
+        sid="InvokeSonnetOnly",
+        actions=["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+        resources=[
+            f"arn:aws:bedrock:*::foundation-model/{model_id}*",
+            f"arn:aws:bedrock:*:{account}:inference-profile/*{model_id}*",
+        ],
+    )
+
+
 def parse_account_ids(value: str | Sequence[str] | None) -> list[str]:
     """Return the validated 12-digit account IDs from a list or comma string."""
     if value is None:
@@ -107,7 +134,7 @@ def parse_account_ids(value: str | Sequence[str] | None) -> list[str]:
 
 
 class IamStack(Stack):
-    """Parent-account roles: per-Lambda roles, Bedrock agent role, parent reader."""
+    """Parent-account roles: per-Lambda roles, AgentCore Gateway role, parent reader."""
 
     def __init__(
         self,
@@ -130,29 +157,8 @@ class IamStack(Stack):
         if acquired_org_id and not _ORG_ID.match(acquired_org_id):
             raise ValueError(f"acquired_org_id is not an Organizations ID: {acquired_org_id}")
 
-        invoke_model = iam.PolicyStatement(
-            sid="InvokeSonnetOnly",
-            actions=["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
-            resources=[
-                f"arn:aws:bedrock:*::foundation-model/{model_id}*",
-                f"arn:aws:bedrock:*:{self.account}:inference-profile/*{model_id}*",
-            ],
-        )
+        invoke_model = invoke_model_statement(model_id, self.account)
 
-        # Bedrock agent resource role. Left for the AgentCore port to replace;
-        # it now only invokes the model (no Lambda trust, no AssumeRole).
-        self.agent_role = iam.Role(
-            self,
-            "AgentExecutionRole",
-            role_name=AGENT_ROLE_NAME,
-            description="Bedrock agent resource role for AcquireKit. Invokes the model only.",
-            max_session_duration=Duration.hours(1),
-            assumed_by=iam.ServicePrincipal(
-                "bedrock.amazonaws.com",
-                conditions={"StringEquals": {"aws:SourceAccount": self.account}},
-            ),
-        )
-        self.agent_role.add_to_policy(invoke_model)
         # cdk-nag names an unresolved account as <AWS::AccountId>.
         account = "<AWS::AccountId>" if Token.is_unresolved(self.account) else self.account
         bedrock_acks = [
@@ -166,7 +172,6 @@ class IamStack(Stack):
                 f"arn:aws:bedrock:*:{account}:inference-profile/*{model_id}*",
             )
         ]
-        Validations.of(self.agent_role).acknowledge(*bedrock_acks)
         lambda_basic = Acknowledgment(
             id="AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/"
             "service-role/AWSLambdaBasicExecutionRole]",
@@ -274,8 +279,39 @@ class IamStack(Stack):
             )
         )
 
+        # AgentCore Gateway service role. It invokes the five tool functions and nothing else.
+        # The trust names the gateway by its name prefix because the ARN is not known yet.
+        self.gateway_role = iam.Role(
+            self,
+            "GatewayRole",
+            role_name=GATEWAY_ROLE_NAME,
+            description="AgentCore Gateway service role for AcquireKit. Invokes the tool Lambdas.",
+            max_session_duration=Duration.hours(1),
+            assumed_by=iam.ServicePrincipal(
+                "bedrock-agentcore.amazonaws.com",
+                conditions={
+                    "StringEquals": {"aws:SourceAccount": self.account},
+                    "ArnLike": {
+                        "aws:SourceArn": f"arn:aws:bedrock-agentcore:{self.region}:{self.account}"
+                        f":gateway/{GATEWAY_NAME}-*"
+                    },
+                },
+            ),
+        )
+        function_arns = [
+            f"arn:aws:lambda:{self.region}:{self.account}:function:{name}"
+            for name in FUNCTION_NAMES.values()
+        ]
+        self.gateway_role.add_to_policy(
+            iam.PolicyStatement(
+                sid="InvokeToolFunctions",
+                actions=["lambda:InvokeFunction"],
+                resources=function_arns,
+            )
+        )
+
         Tags.of(self).add("Project", "AcquireKit")
-        CfnOutput(self, "AgentRoleArn", value=self.agent_role.role_arn)
+        CfnOutput(self, "GatewayRoleArn", value=self.gateway_role.role_arn)
         CfnOutput(self, "DiscoveryRoleArn", value=self.function_roles["discovery"].role_arn)
         CfnOutput(self, "TrackerRoleArn", value=self.function_roles["tracker"].role_arn)
         CfnOutput(self, "ParentReaderRoleArn", value=self.parent_reader_role.role_arn)

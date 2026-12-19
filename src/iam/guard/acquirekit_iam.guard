@@ -2,8 +2,7 @@
 # cfn-guard rules for the AcquireKit IAM templates in src/iam/.
 #
 #   cfn-guard validate --rules src/iam/guard/acquirekit_iam.guard \
-#     --data src/iam/acquired_role.yaml --data src/iam/parent_role.json \
-#     --data src/iam/agent_execution_role.json
+#     --data src/iam/acquired_role.yaml --data src/iam/parent_role.json
 #   cfn-guard test --rules-file src/iam/guard/acquirekit_iam.guard \
 #     --test-data src/iam/guard/acquirekit_iam_tests.yaml
 #

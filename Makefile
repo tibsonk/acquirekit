@@ -70,7 +70,7 @@ report:
 check-iac:
 	cfn-lint src/iam/*.json src/iam/*.yaml
 	cfn-guard test --rules-file src/iam/guard/acquirekit_iam.guard --test-data src/iam/guard/acquirekit_iam_tests.yaml
-	cfn-guard validate --rules src/iam/guard/acquirekit_iam.guard --data src/iam/acquired_role.yaml --data src/iam/acquired_role.json --data src/iam/parent_role.json --data src/iam/agent_execution_role.json
+	cfn-guard validate --rules src/iam/guard/acquirekit_iam.guard --data src/iam/acquired_role.yaml --data src/iam/acquired_role.json --data src/iam/parent_role.json
 	cd deploy/cdk && npx --yes aws-cdk@2 synth -q -c acquired_account_ids=111111111111
 
 format:

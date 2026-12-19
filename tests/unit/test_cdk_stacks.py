@@ -20,7 +20,10 @@ ROOT = Path(__file__).parents[2]
 sys.path.insert(0, str(ROOT / "deploy" / "cdk"))
 
 ACQUIRED = ["222222222222", "333333333333"]
-STACKS = ("AcquireKitStorage", "AcquireKitIam", "AcquireKitAgent")
+STACKS = ("AcquireKitStorage", "AcquireKitIam", "AcquireKitAgent", "AcquireKitAgentCore")
+
+
+ASSEMBLY_DIRS: dict[str, Path] = {}
 
 
 def synth(tmp: Path, context: dict[str, Any] | None = None) -> dict[str, dict[str, Any]]:
@@ -36,26 +39,35 @@ def synth(tmp: Path, context: dict[str, Any] | None = None) -> dict[str, dict[st
 
         ctx = {"acquired_account_ids": ",".join(ACQUIRED), **(context or {})}
         assembly = build_app(ctx).synth()
+    ASSEMBLY_DIRS[str(tmp)] = Path(assembly.directory)
     return {name: assembly.get_stack_by_name(name).template for name in STACKS}
 
 
 @pytest.fixture(scope="module")
-def templates(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, Any]]:
-    return synth(tmp_path_factory.mktemp("synth"))
+def synth_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return tmp_path_factory.mktemp("synth")
+
+
+@pytest.fixture(scope="module")
+def templates(synth_dir: Path) -> dict[str, dict[str, Any]]:
+    return synth(synth_dir)
 
 
 def _resources(template: dict[str, Any], rtype: str) -> dict[str, dict[str, Any]]:
     return {k: r for k, r in template["Resources"].items() if r["Type"] == rtype}
 
 
+def _role_logical_id(templates: dict[str, dict[str, Any]], role_name: str) -> str:
+    for template in templates.values():
+        for key, role in _resources(template, "AWS::IAM::Role").items():
+            if role["Properties"].get("RoleName") == role_name:
+                return key
+    raise KeyError(role_name)
+
+
 def _role_statements(templates: dict[str, dict[str, Any]], role_name: str) -> list[dict[str, Any]]:
     """Every Allow statement attached to the named role, across stacks."""
-    iam_t = templates["AcquireKitIam"]
-    logical = next(
-        k
-        for k, r in _resources(iam_t, "AWS::IAM::Role").items()
-        if r["Properties"].get("RoleName") == role_name
-    )
+    logical = _role_logical_id(templates, role_name)
     out: list[dict[str, Any]] = []
     for stack in templates.values():
         for policy in _resources(stack, "AWS::IAM::Policy").values():
@@ -72,7 +84,7 @@ def _actions(statements: list[dict[str, Any]]) -> set[str]:
     return acts
 
 
-def test_bedrock_only_for_security_merge_plan_and_agent(
+def test_bedrock_only_for_security_merge_plan_and_runtime(
     templates: dict[str, dict[str, Any]],
 ) -> None:
     has_bedrock = {
@@ -83,14 +95,15 @@ def test_bedrock_only_for_security_merge_plan_and_agent(
             "AcquireKitConflictsRole",
             "AcquireKitMergePlanRole",
             "AcquireKitTrackerRole",
-            "AcquireKitAgentExecutionRole",
+            "AcquireKitGatewayRole",
+            "AcquireKitAgentCoreRuntimeRole",
         )
         if "bedrock:InvokeModel" in _actions(_role_statements(templates, name))
     }
     assert has_bedrock == {
         "AcquireKitSecurityRole",
         "AcquireKitMergePlanRole",
-        "AcquireKitAgentExecutionRole",
+        "AcquireKitAgentCoreRuntimeRole",
     }
     stmts = _role_statements(templates, "AcquireKitMergePlanRole")
     invoke = [s for s in stmts if s.get("Sid") == "InvokeSonnetOnly"][0]
@@ -100,7 +113,14 @@ def test_bedrock_only_for_security_merge_plan_and_agent(
 def test_assume_role_only_discovery_and_tracker_scoped_to_accounts(
     templates: dict[str, dict[str, Any]],
 ) -> None:
-    for name in ("AcquireKitSecurityRole", "AcquireKitConflictsRole", "AcquireKitMergePlanRole"):
+    no_assume = (
+        "AcquireKitSecurityRole",
+        "AcquireKitConflictsRole",
+        "AcquireKitMergePlanRole",
+        "AcquireKitGatewayRole",
+        "AcquireKitAgentCoreRuntimeRole",
+    )
+    for name in no_assume:
         assert "sts:AssumeRole" not in _actions(_role_statements(templates, name))
     for name in ("AcquireKitDiscoveryRole", "AcquireKitTrackerRole"):
         stmts = _role_statements(templates, name)
@@ -134,14 +154,16 @@ def test_lambda_hardening(templates: dict[str, dict[str, Any]]) -> None:
         assert p["Runtime"] == "python3.15"
         assert p["TracingConfig"] == {"Mode": "Active"}
         assert "DeadLetterConfig" in p
-        assert p["ReservedConcurrentExecutions"] == 5
+        assert "ReservedConcurrentExecutions" not in p
         assert p["LoggingConfig"]["LogGroup"]["Ref"] in log_groups
         assert p["Environment"]["Variables"]["ACQUIREKIT_OUTPUT_BUCKET"]
-        # One role per function, never the agent role.
-        assert "AgentExecutionRole" not in json.dumps(p["Role"])
+        # One role per function, never the Gateway or Runtime role.
+        assert "GatewayRole" not in json.dumps(p["Role"])
+        assert "RuntimeRole" not in json.dumps(p["Role"])
     assert len({json.dumps(f["Properties"]["Role"]) for f in functions}) == 5
     for lg in log_groups.values():
         assert lg["Properties"]["RetentionInDays"] == 90
+        assert "KmsKeyId" in lg["Properties"]
         assert lg["DeletionPolicy"] == "Retain"
     queue = next(iter(_resources(template, "AWS::SQS::Queue").values()))
     assert queue["Properties"]["SqsManagedSseEnabled"] is True
@@ -151,6 +173,16 @@ def test_alarms_on_errors_and_duration(templates: dict[str, dict[str, Any]]) -> 
     alarms = _resources(templates["AcquireKitAgent"], "AWS::CloudWatch::Alarm").values()
     metrics = sorted(a["Properties"]["MetricName"] for a in alarms)
     assert metrics == ["Duration"] * 5 + ["Errors"] * 5
+    topic = next(iter(_resources(templates["AcquireKitAgent"], "AWS::SNS::Topic").values()))
+    assert "KmsMasterKeyId" in topic["Properties"]
+    for a in alarms:
+        assert len(a["Properties"]["AlarmActions"]) == 1
+
+
+def test_reserved_concurrency_is_a_context_value(tmp_path: Path) -> None:
+    out = synth(tmp_path, {"reserved_concurrency": "3"})
+    fns = _resources(out["AcquireKitAgent"], "AWS::Lambda::Function").values()
+    assert {f["Properties"]["ReservedConcurrentExecutions"] for f in fns} == {3}
 
 
 def test_guardrail_has_prompt_attack_filter(templates: dict[str, dict[str, Any]]) -> None:
@@ -167,11 +199,119 @@ def test_guardrail_has_prompt_attack_filter(templates: dict[str, dict[str, Any]]
     assert "bedrock:ApplyGuardrail" in _actions(stmts)
 
 
-def test_agent_stack_keeps_bedrock_agent_with_five_action_groups(
+def test_no_bedrock_agents_resources(templates: dict[str, dict[str, Any]]) -> None:
+    types = {r["Type"] for t in templates.values() for r in t["Resources"].values()}
+    assert "AWS::Bedrock::Agent" not in types
+    assert "AcquireKitAgentExecutionRole" not in json.dumps(templates)
+
+
+def test_gateway_is_iam_only_with_five_lambda_targets(
     templates: dict[str, dict[str, Any]],
 ) -> None:
-    agent = next(iter(_resources(templates["AcquireKitAgent"], "AWS::Bedrock::Agent").values()))
-    assert len(agent["Properties"]["ActionGroups"]) == 5
+    t = templates["AcquireKitAgentCore"]
+    gateway = next(iter(_resources(t, "AWS::BedrockAgentCore::Gateway").values()))
+    assert gateway["Properties"]["AuthorizerType"] == "AWS_IAM"
+    assert gateway["Properties"]["ProtocolType"] == "MCP"
+    targets = _resources(t, "AWS::BedrockAgentCore::GatewayTarget").values()
+    names = {x["Properties"]["Name"] for x in targets}
+    assert names == {"discovery", "security", "conflicts", "merge-plan", "tracker"}
+    for x in targets:
+        props = x["Properties"]
+        assert props["CredentialProviderConfigurations"] == [
+            {"CredentialProviderType": "GATEWAY_IAM_ROLE"}
+        ]
+        assert "external_id" not in json.dumps(props).lower()
+        assert "output_dir" not in json.dumps(props)
+
+
+def test_gateway_role_invokes_only_the_five_functions(
+    templates: dict[str, dict[str, Any]],
+) -> None:
+    stmts = _role_statements(templates, "AcquireKitGatewayRole")
+    assert _actions(stmts) == {"lambda:InvokeFunction"}
+    resources = json.dumps([s["Resource"] for s in stmts])
+    assert resources.count(":function:acquirekit-") == 5
+    assert "*" not in resources
+    trust = _resources(templates["AcquireKitIam"], "AWS::IAM::Role")[
+        _role_logical_id(templates, "AcquireKitGatewayRole")
+    ]["Properties"]["AssumeRolePolicyDocument"]["Statement"][0]
+    assert trust["Principal"] == {"Service": "bedrock-agentcore.amazonaws.com"}
+    assert "aws:SourceAccount" in json.dumps(trust["Condition"])
+    assert ":gateway/acquirekit-gateway-*" in json.dumps(trust["Condition"])
+
+
+def test_lambdas_are_invokable_only_by_the_gateway_role(
+    templates: dict[str, dict[str, Any]],
+) -> None:
+    perms = _resources(templates["AcquireKitAgent"], "AWS::Lambda::Permission").values()
+    assert len(list(perms)) == 5
+    for p in _resources(templates["AcquireKitAgent"], "AWS::Lambda::Permission").values():
+        assert p["Properties"]["Action"] == "lambda:InvokeFunction"
+        assert "GatewayRole" in json.dumps(p["Properties"]["Principal"])
+
+
+def test_runtime_is_an_arm64_container_with_a_least_privilege_role(
+    templates: dict[str, dict[str, Any]], synth_dir: Path
+) -> None:
+    t = templates["AcquireKitAgentCore"]
+    runtime = next(iter(_resources(t, "AWS::BedrockAgentCore::Runtime").values()))
+    props = runtime["Properties"]
+    assert props["AgentRuntimeName"] == "acquirekit_agent"
+    assert props["ProtocolConfiguration"] == "HTTP"
+    assert props["NetworkConfiguration"] == {"NetworkMode": "PUBLIC"}
+    assert "AuthorizerConfiguration" not in props  # IAM SigV4
+    env = props["EnvironmentVariables"]
+    assert {"ACQUIREKIT_GATEWAY_URL", "ACQUIREKIT_GUARDRAIL_ID", "ACQUIREKIT_REGION"} <= set(env)
+    assert "EXTERNAL_ID" not in json.dumps(env).upper()
+    assets = json.loads(
+        (ASSEMBLY_DIRS[str(synth_dir)] / "AcquireKitAgentCore.assets.json").read_text()
+    )["dockerImages"]
+    image = next(iter(assets.values()))["source"]
+    assert image["platform"] == "linux/arm64"
+    assert image["dockerFile"] == "src/agent/runtime/Dockerfile"
+
+    stmts = _role_statements(templates, "AcquireKitAgentCoreRuntimeRole")
+    acts = _actions(stmts)
+    assert "sts:AssumeRole" not in acts
+    assert "bedrock-agentcore:InvokeGateway" in acts
+    assert {"bedrock:InvokeModel", "bedrock:ApplyGuardrail"} <= acts
+    assert not {a for a in acts if a.startswith(("s3:", "secretsmanager:", "lambda:", "iam:"))}
+    invoke_gw = [s for s in stmts if s.get("Sid") == "CallToolGateway"][0]
+    assert "Gateway" in json.dumps(invoke_gw["Resource"])
+    trust = _resources(t, "AWS::IAM::Role")[
+        _role_logical_id(templates, "AcquireKitAgentCoreRuntimeRole")
+    ]["Properties"]["AssumeRolePolicyDocument"]["Statement"][0]
+    assert trust["Principal"] == {"Service": "bedrock-agentcore.amazonaws.com"}
+    cond = json.dumps(trust["Condition"])
+    assert "aws:SourceAccount" in cond and "aws:SourceArn" in cond
+
+
+def test_runtime_jwt_context_switches_inbound_auth(tmp_path: Path) -> None:
+    ctx = {
+        "runtime_jwt_discovery_url": "https://idp.example.com/.well-known/openid-configuration",
+        "runtime_jwt_allowed_clients": "client-a, client-b",
+    }
+    out = synth(tmp_path, ctx)
+    runtime = next(
+        iter(_resources(out["AcquireKitAgentCore"], "AWS::BedrockAgentCore::Runtime").values())
+    )
+    jwt = runtime["Properties"]["AuthorizerConfiguration"]["CustomJWTAuthorizer"]
+    assert jwt["AllowedClients"] == ["client-a", "client-b"]
+    gateway = next(
+        iter(_resources(out["AcquireKitAgentCore"], "AWS::BedrockAgentCore::Gateway").values())
+    )
+    assert gateway["Properties"]["AuthorizerType"] == "AWS_IAM"
+
+
+def test_runtime_jwt_needs_both_values(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="both"):
+        synth(tmp_path, {"runtime_jwt_discovery_url": "https://idp.example.com/x"})
+
+
+def test_log_groups_key_policy_allows_cloudwatch(templates: dict[str, dict[str, Any]]) -> None:
+    key = next(iter(_resources(templates["AcquireKitStorage"], "AWS::KMS::Key").values()))
+    sids = {s.get("Sid") for s in key["Properties"]["KeyPolicy"]["Statement"]}
+    assert {"AllowCloudWatchLogs", "AllowCloudWatchAlarmsToPublishEncrypted"} <= sids
 
 
 def test_missing_account_allow_list_fails_closed(tmp_path: Path) -> None:
@@ -210,3 +350,15 @@ def test_cdk_nag_is_active(tmp_path: Path) -> None:
         s3.Bucket(Stack(app, "NagProbe"), "Plain")
         with pytest.raises(Exception, match="ValidationFailed"):
             app.synth()
+
+
+def test_function_names_match_tool_schemas() -> None:
+    from stacks.agent_stack import TOOLS
+    from stacks.iam_stack import FUNCTION_NAMES
+
+    from src.agent import tool_schemas
+
+    for entry in tool_schemas.load():
+        fn_name, module, _, _ = TOOLS[entry["target"]]
+        assert (fn_name, module) == (entry["function"], entry["module"])
+        assert FUNCTION_NAMES[module] == fn_name
