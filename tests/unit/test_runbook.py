@@ -451,3 +451,108 @@ def test_proposed_ranges_are_disjoint(data: dict[str, Any], extra: list[int]) ->
         assert not any(a.overlaps(p) for p in parent_nets)
         assert not any(a.overlaps(b) for b in proposed[i + 1 :])
         assert not any(a.overlaps(o) for o in own)
+
+
+# ------------------------------------------------------------------ fixes from the independent review
+
+
+def test_every_used_variable_can_be_set_again(data: dict[str, Any]) -> None:
+    """A step run in a new shell can set each variable it uses (a lookup or a declared input)."""
+    from acquirekit.outputs.schemas.runbook_schema import used_variables
+
+    _, rb = _gen(data)
+    declared = {v.name for v in rb.variables}
+    for s in rb.steps:
+        text = "\n".join([*s.commands, *s.check.commands, *s.rollback.commands])
+        missing = used_variables(text) - set(s.exports) - declared
+        have = used_variables("\n".join(s.recover)) | {
+            m for line in s.recover for m in re.findall(r"export ([A-Z0-9_]+)=", line)
+        }
+        assert missing <= have, (s.step_id, sorted(missing - have))
+
+
+def test_ids_in_commands_are_well_formed(data: dict[str, Any]) -> None:
+    _, rb = _gen(data)
+    text = "\n".join(
+        c for s in rb.steps for c in [*s.commands, *s.check.commands, *s.rollback.commands]
+    )
+    for found in re.findall(r"(?<![\w-])(?:subnet|vpc)-([0-9a-f]+)(?![\w-])", text):
+        assert len(found) in (8, 17), found
+
+
+def test_attachment_accept_is_not_undone_and_waits(data: dict[str, Any]) -> None:
+    _, rb = _gen(data)
+    accept = [s for s in rb.steps if s.title.startswith("Accept the attachment")]
+    assert accept and all("|| true" not in c for s in accept for c in s.commands)
+    assert all("accept-transit-gateway-vpc-attachment" in s.commands[0] for s in accept)
+    undone = " ".join(s.title for s in rb.steps if s.phase_id == "P11")
+    assert "Accept the attachment" not in undone
+    assert not any("reject-transit-gateway" in c for s in rb.steps for c in s.commands)
+
+
+def test_rollback_covers_enrolment_ou_and_workload_moves(data: dict[str, Any]) -> None:
+    _, rb = _gen(data)
+    titles = [s.title for s in rb.steps if s.phase_id == "P11"]
+    assert any("Enroll the account in Control Tower" in t for t in titles)
+    assert any("Register Root/Acquisitions" in t for t in titles)
+    assert any("Move the workloads" in t for t in titles)
+    # the Control Tower undo comes before the undo of the move and the OU
+    order = {t.split(":")[0]: i for i, t in enumerate(titles)}
+    enroll = next(k for k, t in zip(order, titles, strict=False) if "Enroll" in t)
+    ou = next(k for k, t in zip(order, titles, strict=False) if "Create the OU" in t)
+    assert order[enroll] < order[ou]
+    assert any(
+        s.reversibility is Reversibility.HARD_TO_UNDO for s in rb.steps if s.phase_id == "P11"
+    )
+
+
+def test_workloads_move_after_the_network_is_ready(data: dict[str, Any]) -> None:
+    _, rb = _gen(data)
+    p08 = [s.title for s in rb.steps if s.phase_id == "P08"]
+    first = next(i for i, t in enumerate(p08) if t.startswith("Move the workloads"))
+    assert any(t.startswith("Route the parent ranges") for t in p08[:first])
+
+
+def test_identity_groups_get_members_and_old_users_wait(data: dict[str, Any]) -> None:
+    _, rb = _gen(data)
+    add = next(s for s in rb.steps if s.title == "Add people to the new groups")
+    retire = next(s for s in rb.steps if s.title.startswith("Retire the old IAM users"))
+    assert add.step_id in retire.depends_on
+
+
+def test_root_keys_are_deactivated_before_they_are_deleted(data: dict[str, Any]) -> None:
+    _, rb = _gen(data)
+    titles = [s.title for s in rb.steps]
+    assert titles.index("Deactivate the root access keys") < titles.index(
+        "Delete the root access keys"
+    )
+    assert (
+        next(s for s in rb.steps if s.title == "Deactivate the root access keys").phase_id == "P01"
+    )
+
+
+def test_config_delivery_channel_commands_name_a_region(data: dict[str, Any]) -> None:
+    _, rb = _gen(data)
+    for s in rb.steps:
+        for c in [*s.commands, *s.rollback.commands]:
+            for line in c.splitlines():
+                if "delete-delivery-channel" in line:
+                    assert (
+                        "--region" in line.split('"$(')[0] or "--region" in line.split(')"')[-1]
+                    ), line
+
+
+def test_checks_for_deleted_things_test_the_error_code(data: dict[str, Any]) -> None:
+    _, rb = _gen(data)
+    for s in rb.steps:
+        for c in s.check.commands:
+            assert "STILL-THERE" not in c and "STILL-IN-ORG" not in c, (s.step_id, c)
+
+
+def test_values_from_another_account_are_pasted_not_looked_up(data: dict[str, Any]) -> None:
+    _, rb = _gen(data)
+    p07 = [s for s in rb.steps if s.title.startswith("Enrol the account in")]
+    assert p07 and all(any("ACQUIRED_EMAIL='<" in r for r in s.recover) for s in p07)
+    accept = next(s for s in rb.steps if s.title.startswith("Accept the attachment"))
+    assert any(r.startswith("export NEW_VPC_1='<") for r in accept.recover)
+    assert not any("describe-vpcs" in r for r in accept.recover)

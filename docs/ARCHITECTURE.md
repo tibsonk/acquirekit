@@ -17,6 +17,8 @@ The agent runs on Amazon Bedrock AgentCore Runtime and calls six Lambda tools th
 1. Customer deploys `AcquireKitReadOnlyRole` via CloudFormation in their acquired account
 2. The parent-account `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` and `AcquireKitLandingZoneRole` (the Lambda execution roles of those three tools) assume that role with ExternalId, and so can any operator role listed in the role's `TrustedRoleArns`. The agent itself cannot. For an acquired Organization, `discover-org --org-account` first assumes the role in the Organization's management account to list the members (two hops).
 
+The [mapping and runbook](architecture/runbook.md) turn those findings into a per-account mapping to the management account and an ordered migration runbook. They run offline and never run a command.
+
 The optional [landing-zone check](architecture/landing-zone.md) reads the parent Organization and Control Tower and the acquired account, and feeds the merge plan. The deployed agent runs it as the `landing-zone` Gateway tool.
 3. STS sessions limited to 1 hour; refreshed as needed
 4. All API calls are read-only — explicit Deny on mutating actions

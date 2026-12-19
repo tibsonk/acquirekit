@@ -1,0 +1,282 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-19T23:13:07.013059Z",
+  "acquired_account_id": "123456789012",
+  "management_account_id": "987654321098",
+  "parent_organization_id": "o-exampleorg1",
+  "control_tower_enabled": true,
+  "governed_regions": [
+    "us-east-1",
+    "eu-west-1"
+  ],
+  "target_ou": {
+    "severity": "MEDIUM",
+    "owner": "management-account-admin",
+    "recommended_action": "Create 'Root/Acquisitions' under 'Root', register it in Control Tower, and attach a restrictive onboarding SCP before the account is moved in.",
+    "ou_id": null,
+    "path": "Root/Acquisitions",
+    "create": true,
+    "parent_ou_id": "r-ex01",
+    "missing_segments": [
+      "Acquisitions"
+    ],
+    "reason": "No onboarding OU found. Create 'Acquisitions' under the root with a restrictive SCP, enrol the account there, then move it to its workload OU."
+  },
+  "scps_on_path": [
+    {
+      "policy_id": "p-FullAWSAccess",
+      "name": "FullAWSAccess",
+      "attached_to": "Root",
+      "aws_managed": true
+    },
+    {
+      "policy_id": "p-regions01",
+      "name": "DenyUnapprovedRegions",
+      "attached_to": "Root",
+      "aws_managed": false
+    },
+    {
+      "policy_id": "p-nolambda1",
+      "name": "DenyLambdaOutsideWorkloads",
+      "attached_to": "Root",
+      "aws_managed": false
+    }
+  ],
+  "scp_impacts": [
+    {
+      "severity": "HIGH",
+      "owner": "platform-team",
+      "recommended_action": "Migrate the resources to an allowed Region (eu-west-1, us-east-1), or choose an OU whose SCPs allow these Regions.",
+      "policy_id": "p-regions01",
+      "policy_name": "DenyUnapprovedRegions",
+      "attached_to": "Root",
+      "kind": "region_restricted",
+      "denied": [
+        "us-west-2"
+      ],
+      "effect": "API calls in these Regions are denied after the move.",
+      "affected": [
+        {
+          "resource_type": "AWS::EC2::SecurityGroup",
+          "count": 1,
+          "regions": [
+            "us-west-2"
+          ],
+          "examples": [
+            "sg-acq003"
+          ]
+        },
+        {
+          "resource_type": "AWS::S3::Bucket",
+          "count": 2,
+          "regions": [
+            "us-west-2"
+          ],
+          "examples": [
+            "acme-data-archive-west-2",
+            "acme-backups-west-2"
+          ]
+        }
+      ]
+    },
+    {
+      "severity": "HIGH",
+      "owner": "platform-team",
+      "recommended_action": "Move the account to an OU that allows these services, ask for an SCP exception, or retire the resources.",
+      "policy_id": "p-nolambda1",
+      "policy_name": "DenyLambdaOutsideWorkloads",
+      "attached_to": "Root",
+      "kind": "service_denied",
+      "denied": [
+        "lambda"
+      ],
+      "effect": "All API calls to these services are denied. Running resources may keep running, but nobody can manage them.",
+      "affected": [
+        {
+          "resource_type": "AWS::Lambda::Function",
+          "count": 1,
+          "regions": [
+            "us-east-1"
+          ],
+          "examples": [
+            "AcmeOrderProcessor"
+          ]
+        }
+      ]
+    }
+  ],
+  "control_impacts": [
+    {
+      "severity": "HIGH",
+      "owner": "platform-team",
+      "recommended_action": "Add the Regions to the landing zone, or move the resources.",
+      "control_ids": [
+        "AWS-GR_REGION_DENY"
+      ],
+      "title": "Region deny control",
+      "applies_via": "Root. The OU does not exist yet. Controls enabled on every existing OU are expected.",
+      "flags": "Resources in Regions that are not governed: ['us-west-2'].",
+      "matched": 1
+    }
+  ],
+  "shared_jobs": [
+    {
+      "severity": "INFO",
+      "owner": "security-admin",
+      "recommended_action": "CloudTrail and Config delivery move to the central log archive.",
+      "job": "log_archive",
+      "parent_account_id": "111111111111",
+      "parent_account_name": "log-archive",
+      "found_by": "account named 'log-archive'",
+      "delegated_services": [],
+      "in_acquired_account": "Trails: ['acquired-trail']; Config recorders in 1 Region(s)."
+    },
+    {
+      "severity": "INFO",
+      "owner": "security-admin",
+      "recommended_action": "The delegated administrator enrols the account in GuardDuty and Security Hub.",
+      "job": "audit_security",
+      "parent_account_id": "111111111111",
+      "parent_account_name": "log-archive",
+      "found_by": "delegated administrator for guardduty.amazonaws.com",
+      "delegated_services": [
+        "guardduty.amazonaws.com"
+      ],
+      "in_acquired_account": "GuardDuty in 1 Region(s); Security Hub in 0 Region(s)."
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "network-admin",
+      "recommended_action": "Attach the account's VPCs to the shared transit gateway and allocate CIDRs from IPAM. Decide which account owns this job; none was found.",
+      "job": "network",
+      "parent_account_id": "987654321098",
+      "parent_account_name": "parent-management",
+      "found_by": "no dedicated account found, so the management account is used",
+      "delegated_services": [],
+      "in_acquired_account": "Own VPCs and no shared network account."
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "identity-admin",
+      "recommended_action": "Create permission sets and assign groups to the account. Decide which account owns this job; none was found.",
+      "job": "identity_center",
+      "parent_account_id": "987654321098",
+      "parent_account_name": "parent-management",
+      "found_by": "no dedicated account found, so the management account is used",
+      "delegated_services": [],
+      "in_acquired_account": "IAM roles and users inside the account."
+    }
+  ],
+  "cidr": [
+    {
+      "severity": "CRITICAL",
+      "owner": "network-admin",
+      "recommended_action": "Re-address before the network join: build a new VPC on 10.2.0.0/16, move the workloads, then retire vpc-acq-east1. Do not attach it to the transit gateway while it overlaps.",
+      "vpc_ids": [
+        "vpc-acq-east1"
+      ],
+      "regions": [
+        "us-east-1"
+      ],
+      "cidr": "10.0.0.0/16",
+      "is_default": false,
+      "overlaps": [
+        "10.0.0.0/16 (us-east-1)"
+      ],
+      "overlaps_in_account": [],
+      "proposed_cidr": "10.2.0.0/16"
+    },
+    {
+      "severity": "INFO",
+      "owner": "network-admin",
+      "recommended_action": "Keep this range and register it in IPAM before the transit gateway attachment.",
+      "vpc_ids": [
+        "vpc-acq-west2"
+      ],
+      "regions": [
+        "us-west-2"
+      ],
+      "cidr": "10.1.0.0/16",
+      "is_default": false,
+      "overlaps": [],
+      "overlaps_in_account": [],
+      "proposed_cidr": null
+    }
+  ],
+  "identity": [
+    {
+      "severity": "HIGH",
+      "owner": "identity-admin",
+      "recommended_action": "Administrator access: give it to a small break-glass group with approval, not to everyone. Create permission set 'AdministratorAccess', assign group 'Acq-123456789012-AdministratorAccess' to the account, then stop using the role for people.",
+      "source_kind": "iam_role",
+      "source_names": [
+        "AcmeAnalyticsRole"
+      ],
+      "treatment": "map_to_permission_set",
+      "permission_set": "AdministratorAccess",
+      "group_name": "Acq-123456789012-AdministratorAccess",
+      "managed_policies": [
+        "arn:aws:iam::aws:policy/AdministratorAccess"
+      ],
+      "detail": "Trusts the account itself."
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "identity-admin",
+      "recommended_action": "Create permission set 'AcmeAppRole', assign group 'Acq-123456789012-AcmeAppRole' to the account, then stop using the role for people.",
+      "source_kind": "iam_role",
+      "source_names": [
+        "AcmeAppRole"
+      ],
+      "treatment": "map_to_permission_set",
+      "permission_set": "AcmeAppRole",
+      "group_name": "Acq-123456789012-AcmeAppRole",
+      "managed_policies": [],
+      "detail": "Trusts the account itself."
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "security-admin",
+      "recommended_action": "Ask the owner of the trusted account whether the access is still needed. Remove it, or add an aws:PrincipalOrgID or ExternalId condition.",
+      "source_kind": "external_trust",
+      "source_names": [
+        "AcmePartnerAuditRole"
+      ],
+      "treatment": "review",
+      "permission_set": null,
+      "group_name": null,
+      "managed_policies": [],
+      "detail": "Trusts 999988887777, which is outside the parent organization."
+    },
+    {
+      "severity": "MEDIUM",
+      "owner": "identity-admin",
+      "recommended_action": "List the IAM users (runbook step P09-01), create matching Identity Center users or groups, and plan to delete the IAM users and access keys.",
+      "source_kind": "iam_users",
+      "source_names": [
+        "IAM users"
+      ],
+      "treatment": "inventory",
+      "permission_set": null,
+      "group_name": null,
+      "managed_policies": [],
+      "detail": "Discovery does not list IAM users or access keys."
+    },
+    {
+      "severity": "INFO",
+      "owner": "application-owner",
+      "recommended_action": "Keep them. They belong to the account's workloads and do not map to Identity Center.",
+      "source_kind": "service_roles",
+      "source_names": [
+        "AcmeEc2Role",
+        "AcmeLambdaRole"
+      ],
+      "treatment": "keep",
+      "permission_set": null,
+      "group_name": null,
+      "managed_policies": [],
+      "detail": "2 roles trusted only by AWS services."
+    }
+  ],
+  "warnings": []
+}

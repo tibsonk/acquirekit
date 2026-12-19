@@ -68,6 +68,10 @@ def render_script(runbook: Runbook) -> str:
             ]
             if s.console_path:
                 body.append(f"# Console: {s.console_path}")
+            if s.recover:
+                body.append("# New shell or account? First set the variables again:")
+                body += list(s.recover)
+                body.append("# Then:")
             body += list(s.commands)
             body.append("# Check:")
             body += s.check.commands

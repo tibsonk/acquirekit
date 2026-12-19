@@ -4,7 +4,7 @@ Target OU: `{{ rb.target_ou_path }}`. Parent organization: `{{ rb.parent_organiz
 
 AcquireKit wrote this runbook and never runs it. Every command is for a person to run, in the account named in the step, with credentials for that account. Read each step, run its commands, run its check, and stop if the check does not give the expected result. Steps marked **HARD TO UNDO** need a second pair of eyes.
 
-Commands use shell variables such as `$TARGET_OU_ID`. A step that sets a variable says so under "Sets". Keep the same shell session, or run the "Sets" command again in the next account.
+Commands use shell variables such as `$TARGET_OU_ID`. A step that sets a variable says so under "Sets". A variable lives only in the shell where it was set, so it is lost when you change account or open a new shell. Each step lists, under "New shell or account?", read-only lookup commands that set again the variables it uses. Run them first in that case. Never re-run a step that creates something just to get its variable back.
 {% if rb.variables %}
 
 ## Set before you start
@@ -58,6 +58,16 @@ Commands use shell variables such as `$TARGET_OU_ID`. A step that sets a variabl
 {% if s.console_path %}
 
 Console: {{ s.console_path }}
+{% endif %}
+{% if s.recover %}
+
+New shell or account? First set the variables again:
+
+```bash
+{% for c in s.recover %}
+{{ c }}
+{% endfor %}
+```
 {% endif %}
 {% if s.commands %}
 

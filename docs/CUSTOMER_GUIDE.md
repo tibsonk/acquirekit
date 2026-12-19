@@ -126,6 +126,18 @@ A real-time remediation progress dashboard:
 - **Dependency enforcement:** Ensures prerequisite tasks complete before dependent work begins
 - **Status reporting:** At-a-glance view of overall integration progress
 
+### Management-account mapping and migration runbook
+
+For each acquired account, the mapping shows what the parent organization will do to it, and the runbook is the ordered list of steps to get it there:
+
+- **Target OU** and why, the **SCPs** on that path and the resources each would deny or break, and the **Control Tower controls** that will flag the account
+- **Shared jobs:** which parent account takes over log archive, security tooling, network and IAM Identity Center
+- **Address ranges** against the parent's, with a proposed free range wherever they overlap
+- **Roles** mapped to Identity Center permission sets and groups
+- **Runbook:** phases from pre-flight checks to rollback. Each step names who runs it and in which account, gives the exact AWS CLI command (or console path) with your real values, a check that proves it worked, a rollback and its dependencies. Steps that are hard to undo are marked
+
+AcquireKit only writes these. It never runs a step: your administrators do, after reading each command. `runbook.sh` only prints the commands. Details: [Mapping and runbook](architecture/runbook.md).
+
 ## Sample Outputs
 
 Full sample files demonstrating each module's output are available in the `docs/examples/` directory (start with the [inventory sample](examples/inventory-sample.md)):

@@ -89,6 +89,10 @@ creating `Root/Acquisitions`. Hold the account there with a restrictive SCP, fix
 move it to its workload OU. Use `--target-ou <OU_ID>` to check against another OU: the SCP, RCP and
 control findings follow the OUs on the path from the root to that OU.
 
+## Next step: the runbook
+
+`acquirekit runbook` reads this report, the organization snapshot and the account state, and writes the mapping to the management account and an ordered migration runbook. See [Mapping and runbook](runbook.md).
+
 ## Limits
 
 - SCP reading covers unconditional `Deny` statements (`service:*`, `*`, and an unconditional

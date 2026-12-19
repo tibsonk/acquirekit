@@ -61,6 +61,10 @@ class StepRollback(BaseModel):
     run_as: RunAs | None = Field(
         default=None, description="Who runs the rollback, when it is not the step's own runner."
     )
+    verify: list[str] = Field(
+        default_factory=list,
+        description="Commands that prove the rollback worked. Used by the P11 rollback steps.",
+    )
 
 
 class RunbookStep(BaseModel):
@@ -80,6 +84,11 @@ class RunbookStep(BaseModel):
     )
     exports: list[str] = Field(
         default_factory=list, description="Shell variables the commands set for later steps."
+    )
+    recover: list[str] = Field(
+        default_factory=list,
+        description="Commands that set the variables this step uses again, for a new shell or "
+        "account. Each one is a read-only lookup.",
     )
     check: StepCheck
     rollback: StepRollback

@@ -29,7 +29,7 @@
       "is_default": false,
       "subnets": [
         {
-          "subnet_id": "subnet-0par00000000001a",
+          "subnet_id": "subnet-0par000000000001a",
           "cidr_block": "10.0.0.0/20",
           "availability_zone": "us-east-1a",
           "is_public": false

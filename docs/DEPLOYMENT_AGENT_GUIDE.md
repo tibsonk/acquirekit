@@ -293,6 +293,10 @@ From `.env.example`:
 - Reports leave the account boundary; raw account data does not.
 - If a check fails, stop and report. Do not skip a failing check.
 
+## Migration runbook (after the deploy)
+
+`acquirekit runbook` is a CLI tool. It needs no deployed resource, no role and no AWS call, and it is not an agent tool. Give it the files the landing-zone check wrote (`organization_snapshot.json`, `account_state.json`, `landing_zone_report.json`) and the inventories. It writes the mapping and the runbook for the account owner's administrators to run. An agent must never run the commands it prints. See [Mapping and runbook](architecture/runbook.md).
+
 ## 11. Open items
 
 - A live test has run: CLI scenarios S1, S2, S4 and S7 passed, S5 and S6 are partial, S3 was not run. The deployed agent ran discovery and the landing-zone check. Calls inside the Lambdas and the agent are not counted in the cost figure.

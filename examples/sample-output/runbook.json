@@ -1,0 +1,3258 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-19T23:13:07.014047Z",
+  "acquired_account_id": "123456789012",
+  "management_account_id": "987654321098",
+  "parent_organization_id": "o-exampleorg1",
+  "control_tower_enabled": true,
+  "target_ou_path": "Root/Acquisitions",
+  "variables": [
+    {
+      "name": "EXCEPTION_POLICY_ID",
+      "description": "Id of the exception SCP you decided on in P01 (p-xxxxxxxx). Needed only if you chose an exception."
+    },
+    {
+      "name": "ACQUIRED_EMAIL",
+      "description": "E-mail address of the acquired account. P07-01 prints it. Paste it before you run P07-02 or P07-03 in another account."
+    },
+    {
+      "name": "EXTERNAL_ID_FILE",
+      "description": "Path to the file that holds the ExternalId of AcquireKitReadOnlyRole. Needed only for the AcquireKit re-check."
+    }
+  ],
+  "phases": [
+    {
+      "phase_id": "P00",
+      "number": 0,
+      "name": "Pre-flight checks",
+      "goal": "Confirm who you are, what state both accounts are in, and keep evidence.",
+      "steps": [
+        {
+          "step_id": "P00-01",
+          "phase_id": "P00",
+          "title": "Confirm you are signed in to the acquired account",
+          "why": "Every later command assumes the right account. A wrong account is the most common mistake.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws sts get-caller-identity",
+            "aws organizations describe-organization --query 'Organization.[Id,MasterAccountId]' --output text"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test \"$(aws sts get-caller-identity --query Account --output text)\" = \"123456789012\" && echo OK-account"
+            ],
+            "expect": "Prints OK-account. The second command prints an organization id and its management account if the account is already a member, or fails with AWSOrganizationsNotInUseException if it is standalone."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 2
+        },
+        {
+          "step_id": "P00-02",
+          "phase_id": "P00",
+          "title": "Confirm you are signed in to the management account",
+          "why": "Invitations, OU changes and moves are made from the management account.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws sts get-caller-identity",
+            "aws organizations describe-organization --query 'Organization.[Id,FeatureSet,MasterAccountId]' --output text"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test \"$(aws organizations describe-organization --query Organization.MasterAccountId --output text)\" = \"987654321098\" && test \"$(aws organizations describe-organization --query Organization.FeatureSet --output text)\" = \"ALL\" && echo OK-management"
+            ],
+            "expect": "Prints OK-management. The feature set must be ALL for SCPs and Control Tower."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 2
+        },
+        {
+          "step_id": "P00-03",
+          "phase_id": "P00",
+          "title": "Save a copy of the acquired account's IAM setup",
+          "why": "This is the restore point for roles, users and policies if identity work has to be undone.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws iam get-account-authorization-details --output json > acquired-123456789012-iam-backup.json",
+            "aws organizations list-accounts --output json > acquired-123456789012-old-org-accounts.json 2>/dev/null || true"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test -s acquired-123456789012-iam-backup.json && echo OK-backup"
+            ],
+            "expect": "Prints OK-backup. Keep the file with the change record."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Delete the local files. No AWS change was made.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P00-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P00-04",
+          "phase_id": "P00",
+          "title": "Check the Control Tower landing zone is healthy",
+          "why": "Enrolment fails on a drifted landing zone. Version 3.3, latest available None.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws controltower get-landing-zone --landing-zone-identifier arn:aws:controltower:us-east-1:987654321098:landingzone/EXAMPLE --region us-east-1 --query 'landingZone.[status,driftStatus.status,version]' --output text"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test \"$(aws controltower get-landing-zone --landing-zone-identifier arn:aws:controltower:us-east-1:987654321098:landingzone/EXAMPLE --region us-east-1 --query 'landingZone.driftStatus.status' --output text)\" = \"IN_SYNC\" && echo OK-in-sync"
+            ],
+            "expect": "Prints OK-in-sync."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P00-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 3
+        },
+        {
+          "step_id": "P00-05",
+          "phase_id": "P00",
+          "title": "Agree billing, support plan and credits with finance",
+          "why": "After the move, charges go to the management account. The account's own payment method, credits, Savings Plans and reserved capacity change owner or sharing.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [],
+          "console_path": "Billing and Cost Management > Payment preferences (acquired account), then Billing > Billing preferences > Sharing preferences (management account)",
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [],
+            "expect": "Console: finance has confirmed in the change ticket who pays and whether credits and commitments are shared."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Decision only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P00-01",
+            "P00-02",
+            "P00-03"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 30
+        }
+      ]
+    },
+    {
+      "phase_id": "P01",
+      "number": 1,
+      "name": "Fix blockers in the acquired account",
+      "goal": "Remove what stops the account from joining or being enrolled.",
+      "steps": [
+        {
+          "step_id": "P01-01",
+          "phase_id": "P01",
+          "title": "Deactivate the root access keys",
+          "why": "Root access keys are a standing risk and landing-zone guardrails expect none. Deactivate first, so you can switch a key back on if something breaks. P10 deletes them.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account (sign in as the root user)",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [],
+          "console_path": "Sign in as the root user > Security credentials > Access keys > Actions > Deactivate",
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [],
+            "expect": "Console: every root access key shows the status Inactive."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Console: Security credentials > Access keys > Actions > Activate.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P00-01",
+            "P00-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "HIGH",
+          "addresses": [
+            "LZ-ROOT-001"
+          ],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P01-02",
+          "phase_id": "P01",
+          "title": "Decide: SCP 'DenyUnapprovedRegions' region restricted",
+          "why": "API calls in these Regions are denied after the move. Denied: us-west-2. Affects 1 x AWS::EC2::SecurityGroup, 2 x AWS::S3::Bucket. Options: choose another target OU, attach an exception SCP to the target OU (aws organizations create-policy, then attach-policy), or retire the resources.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "platform-team"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations describe-policy --policy-id p-regions01 --query 'Policy.Content' --output text",
+            "aws organizations list-targets-for-policy --policy-id p-regions01 --query 'Targets[].[Name,Type]' --output text"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws organizations list-targets-for-policy --policy-id p-regions01 --query 'Targets[].Name' --output text"
+            ],
+            "expect": "Lists where the policy is attached. Record your decision in the ticket (another OU, an exception SCP that P03 attaches, or retiring the resources)."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Decision only. If you attached an exception SCP, detach it with aws organizations detach-policy.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P00-01",
+            "P00-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "HIGH",
+          "addresses": [
+            "p-regions01"
+          ],
+          "est_minutes": 30
+        },
+        {
+          "step_id": "P01-03",
+          "phase_id": "P01",
+          "title": "Decide: SCP 'DenyLambdaOutsideWorkloads' service denied",
+          "why": "All API calls to these services are denied. Running resources may keep running, but nobody can manage them. Denied: lambda. Affects 1 x AWS::Lambda::Function. Options: choose another target OU, attach an exception SCP to the target OU (aws organizations create-policy, then attach-policy), or retire the resources.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "platform-team"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations describe-policy --policy-id p-nolambda1 --query 'Policy.Content' --output text",
+            "aws organizations list-targets-for-policy --policy-id p-nolambda1 --query 'Targets[].[Name,Type]' --output text"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws organizations list-targets-for-policy --policy-id p-nolambda1 --query 'Targets[].Name' --output text"
+            ],
+            "expect": "Lists where the policy is attached. Record your decision in the ticket (another OU, an exception SCP that P03 attaches, or retiring the resources)."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Decision only. If you attached an exception SCP, detach it with aws organizations detach-policy.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P00-01",
+            "P00-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "HIGH",
+          "addresses": [
+            "p-nolambda1"
+          ],
+          "est_minutes": 30
+        },
+        {
+          "step_id": "P01-04",
+          "phase_id": "P01",
+          "title": "Save the AWS Config recorder settings",
+          "why": "The recorder is deleted in the next step. These files let you recreate it. Check that the IAM role named in RoleARN of each saved recorder still exists, or the restore fails.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws configservice describe-configuration-recorders --region us-east-1 --output json --query '{ConfigurationRecorder: ConfigurationRecorders[0]}' > config-recorder-us-east-1.json && aws configservice describe-delivery-channels --region us-east-1 --output json --query '{DeliveryChannel: DeliveryChannels[0]}' > config-channel-us-east-1.json"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test -s config-recorder-us-east-1.json && test -s config-channel-us-east-1.json && echo OK-us-east-1"
+            ],
+            "expect": "Prints one OK line per Region."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Delete the local files.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P00-01",
+            "P00-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "HIGH",
+          "addresses": [
+            "LZ-CT-001"
+          ],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P01-05",
+          "phase_id": "P01",
+          "title": "Delete the existing AWS Config recorders and delivery channels",
+          "why": "Control Tower cannot enrol an account that already has a Config recorder or delivery channel in a governed Region.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws configservice stop-configuration-recorder --configuration-recorder-name default --region us-east-1",
+            "aws configservice delete-delivery-channel --region us-east-1 --delivery-channel-name \"$(aws configservice describe-delivery-channels --region us-east-1 --query 'DeliveryChannels[0].name' --output text)\"",
+            "aws configservice delete-configuration-recorder --configuration-recorder-name default --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test \"$(aws configservice describe-configuration-recorders --region us-east-1 --query 'length(ConfigurationRecorders)' --output text)\" = \"0\" && test \"$(aws configservice describe-delivery-channels --region us-east-1 --query 'length(DeliveryChannels)' --output text)\" = \"0\" && echo OK-us-east-1"
+            ],
+            "expect": "Prints one OK line per Region."
+          },
+          "rollback": {
+            "commands": [
+              "aws configservice put-configuration-recorder --cli-input-json file://config-recorder-us-east-1.json --region us-east-1",
+              "aws configservice put-delivery-channel --cli-input-json file://config-channel-us-east-1.json --region us-east-1",
+              "aws configservice start-configuration-recorder --configuration-recorder-name default --region us-east-1"
+            ],
+            "note": "Recreates the recorder and delivery channel from the saved files. Config history already delivered to S3 is not touched. After Control Tower enrolment, first remove the Control Tower recorder (see the rollback of P06-01), or Config allows only one recorder.",
+            "run_as": null,
+            "verify": [
+              "aws configservice describe-configuration-recorders --region us-east-1 --query 'ConfigurationRecorders[].name' --output text"
+            ]
+          },
+          "depends_on": [
+            "P01-04"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Deleting a recorder stops configuration history; the saved files recreate it but the gap stays.",
+          "severity": "HIGH",
+          "addresses": [
+            "LZ-CT-001"
+          ],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P01-06",
+          "phase_id": "P01",
+          "title": "Leave the old GuardDuty administrator",
+          "why": "The account is a GuardDuty member of another administrator. The parent's delegated administrator must enrol it.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws guardduty disassociate-from-administrator-account --detector-id $(aws guardduty list-detectors --region us-east-1 --query 'DetectorIds[0]' --output text) --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws guardduty get-administrator-account --detector-id $(aws guardduty list-detectors --region us-east-1 --query 'DetectorIds[0]' --output text) --region us-east-1 --query 'Administrator.AccountId' --output text"
+            ],
+            "expect": "Each command prints None, or fails because the account has no administrator."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "The old GuardDuty administrator must invite the account again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P00-01",
+            "P00-02"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Re-joining needs an invitation from the old GuardDuty administrator.",
+          "severity": "MEDIUM",
+          "addresses": [
+            "LZ-SEC-GuardDuty"
+          ],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P01-07",
+          "phase_id": "P01",
+          "title": "Create the AWSControlTowerExecution role",
+          "why": "Control Tower assumes this role to enrol an existing account. It must exist before enrolment.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws iam create-role --role-name AWSControlTowerExecution --assume-role-policy-document '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::987654321098:root\"},\"Action\":\"sts:AssumeRole\"}]}'",
+            "aws iam attach-role-policy --role-name AWSControlTowerExecution --policy-arn arn:aws:iam::aws:policy/AdministratorAccess"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws iam get-role --role-name AWSControlTowerExecution --query Role.Arn --output text"
+            ],
+            "expect": "Prints arn:aws:iam::123456789012:role/AWSControlTowerExecution."
+          },
+          "rollback": {
+            "commands": [
+              "aws iam detach-role-policy --role-name AWSControlTowerExecution --policy-arn arn:aws:iam::aws:policy/AdministratorAccess",
+              "aws iam delete-role --role-name AWSControlTowerExecution"
+            ],
+            "note": "Do this only before enrolment, or after the account is unmanaged. Control Tower keeps using the role while the account is enrolled.",
+            "run_as": null,
+            "verify": [
+              "aws iam get-role --role-name AWSControlTowerExecution 2>&1 | grep -q NoSuchEntity && echo OK-removed || echo NOT-CONFIRMED"
+            ]
+          },
+          "depends_on": [
+            "P00-01",
+            "P00-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        }
+      ]
+    },
+    {
+      "phase_id": "P03",
+      "number": 3,
+      "name": "Invite from the management account",
+      "goal": "Prepare the target OU and send the invitation.",
+      "steps": [
+        {
+          "step_id": "P03-01",
+          "phase_id": "P03",
+          "title": "Create the OU Root/Acquisitions",
+          "why": "No onboarding OU found. Create 'Acquisitions' under the root with a restrictive SCP, enrol the account there, then move it to its workload OU. AcquireKit does not write an SCP for the new OU. Write and attach one yourself if you want the account restricted while it is remediated (aws organizations create-policy, attach-policy).",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "export TARGET_OU_ID=$(aws organizations create-organizational-unit --parent-id r-ex01 --name Acquisitions --query OrganizationalUnit.Id --output text)"
+          ],
+          "console_path": null,
+          "exports": [
+            "TARGET_OU_ID"
+          ],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws organizations describe-organizational-unit --organizational-unit-id $TARGET_OU_ID --query OrganizationalUnit.Name --output text"
+            ],
+            "expect": "Prints Acquisitions."
+          },
+          "rollback": {
+            "commands": [
+              "aws organizations delete-organizational-unit --organizational-unit-id $TARGET_OU_ID"
+            ],
+            "note": "Works only while the OU is empty and not registered in Control Tower. Delete inner OUs first if you created several.",
+            "run_as": null,
+            "verify": [
+              "aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"length(OrganizationalUnits[?Name=='Acquisitions'])\" --output text"
+            ]
+          },
+          "depends_on": [
+            "P01-01",
+            "P01-02",
+            "P01-03",
+            "P01-04",
+            "P01-05",
+            "P01-06",
+            "P01-07",
+            "P00-05"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P03-02",
+          "phase_id": "P03",
+          "title": "Register Root/Acquisitions in Control Tower",
+          "why": "Control Tower only enrols accounts that are in a registered OU.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [],
+          "console_path": "AWS Control Tower > Organization > select 'Root/Acquisitions' > Actions > Register OU",
+          "exports": [],
+          "recover": [
+            "export TARGET_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"OrganizationalUnits[?Name=='Acquisitions'].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws controltower list-enabled-baselines --region us-east-1 --query \"enabledBaselines[?contains(targetIdentifier, '$TARGET_OU_ID')].statusSummary.status\" --output text"
+            ],
+            "expect": "Prints SUCCEEDED."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Console: AWS Control Tower > Organization > 'Root/Acquisitions' > Actions > Deregister OU. Wait until it finishes before you delete the OU.",
+            "run_as": null,
+            "verify": [
+              "aws controltower list-enabled-baselines --region us-east-1 --query \"length(enabledBaselines[?contains(targetIdentifier, '$TARGET_OU_ID')])\" --output text"
+            ]
+          },
+          "depends_on": [
+            "P03-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 45
+        },
+        {
+          "step_id": "P03-03",
+          "phase_id": "P03",
+          "title": "Attach the exception SCP to the target OU (only if you chose one in P01)",
+          "why": "The SCP decisions in P01 are made before the OU exists. If you chose an exception, attach it now, before the account moves in. Skip this step if you chose another OU or retirement.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations attach-policy --policy-id $EXCEPTION_POLICY_ID --target-id $TARGET_OU_ID"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export EXCEPTION_POLICY_ID='<id of the exception SCP>'",
+            "export TARGET_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"OrganizationalUnits[?Name=='Acquisitions'].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws organizations list-policies-for-target --target-id $TARGET_OU_ID --filter SERVICE_CONTROL_POLICY --query 'Policies[].Id' --output text"
+            ],
+            "expect": "The list includes the exception policy id."
+          },
+          "rollback": {
+            "commands": [
+              "aws organizations detach-policy --policy-id $EXCEPTION_POLICY_ID --target-id $TARGET_OU_ID"
+            ],
+            "note": "Detaches the exception again.",
+            "run_as": null,
+            "verify": [
+              "aws organizations list-policies-for-target --target-id $TARGET_OU_ID --filter SERVICE_CONTROL_POLICY --query 'Policies[].Id' --output text"
+            ]
+          },
+          "depends_on": [
+            "P03-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P03-04",
+          "phase_id": "P03",
+          "title": "Invite account 123456789012 to the organization",
+          "why": "A standalone account joins by accepting an invitation from the management account.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "export HANDSHAKE_ID=$(aws organizations invite-account-to-organization --target Id=123456789012,Type=ACCOUNT --notes 'AcquireKit migration' --query Handshake.Id --output text)"
+          ],
+          "console_path": null,
+          "exports": [
+            "HANDSHAKE_ID"
+          ],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws organizations describe-handshake --handshake-id $HANDSHAKE_ID --query Handshake.State --output text"
+            ],
+            "expect": "Prints OPEN."
+          },
+          "rollback": {
+            "commands": [
+              "aws organizations cancel-handshake --handshake-id $HANDSHAKE_ID"
+            ],
+            "note": "Works only while the invitation is OPEN. After the account accepted it, use the rollback of P04-01.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P03-03"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        }
+      ]
+    },
+    {
+      "phase_id": "P04",
+      "number": 4,
+      "name": "Accept the invitation",
+      "goal": "Join the parent organization.",
+      "steps": [
+        {
+          "step_id": "P04-01",
+          "phase_id": "P04",
+          "title": "Accept the invitation in the acquired account",
+          "why": "The account joins the parent organization when its administrator accepts.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "export HANDSHAKE_ID=$(aws organizations list-handshakes-for-account --query \"Handshakes[?State=='OPEN' && Action=='INVITE'].Id | [0]\" --output text)",
+            "aws organizations accept-handshake --handshake-id $HANDSHAKE_ID"
+          ],
+          "console_path": null,
+          "exports": [
+            "HANDSHAKE_ID"
+          ],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test \"$(aws organizations describe-organization --query Organization.MasterAccountId --output text)\" = \"987654321098\" && echo OK-joined"
+            ],
+            "expect": "Prints OK-joined."
+          },
+          "rollback": {
+            "commands": [
+              "aws organizations remove-account-from-organization --account-id 123456789012"
+            ],
+            "note": "Run by the management account (987654321098). It fails for an account that is enrolled in Control Tower (unmanage it first) and the account needs a payment method and a support plan of its own. To join again, run the invitation step of P03 first (it creates a new invitation), then this step.",
+            "run_as": {
+              "account_id": "987654321098",
+              "account_label": "management account",
+              "role": "management-account-admin"
+            },
+            "verify": [
+              "aws organizations list-accounts --query \"Accounts[?Id=='123456789012'].Id\" --output text"
+            ]
+          },
+          "depends_on": [
+            "P03-04"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Joining changes billing and applies the organization's policies. Leaving again needs a payment method and a support plan on the account.",
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 5
+        }
+      ]
+    },
+    {
+      "phase_id": "P05",
+      "number": 5,
+      "name": "Move to the target OU",
+      "goal": "Place the account where the intended SCPs and controls apply.",
+      "steps": [
+        {
+          "step_id": "P05-01",
+          "phase_id": "P05",
+          "title": "Move the account to Root/Acquisitions",
+          "why": "SCPs and controls on the target OU apply at once. Do this only after the SCP decisions in P01 are closed.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations move-account --account-id 123456789012 --source-parent-id r-ex01 --destination-parent-id $TARGET_OU_ID"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TARGET_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"OrganizationalUnits[?Name=='Acquisitions'].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "test \"$(aws organizations list-parents --child-id 123456789012 --query 'Parents[0].Id' --output text)\" = \"$TARGET_OU_ID\" && echo OK-moved"
+            ],
+            "expect": "Prints OK-moved."
+          },
+          "rollback": {
+            "commands": [
+              "aws organizations move-account --account-id 123456789012 --source-parent-id $TARGET_OU_ID --destination-parent-id r-ex01"
+            ],
+            "note": "Moves the account back to the root. SCPs of the root apply again.",
+            "run_as": null,
+            "verify": [
+              "test \"$(aws organizations list-parents --child-id 123456789012 --query 'Parents[0].Id' --output text)\" = \"r-ex01\" && echo OK-at-root"
+            ]
+          },
+          "depends_on": [
+            "P04-01",
+            "P01-01",
+            "P01-02",
+            "P01-03",
+            "P01-04",
+            "P01-05",
+            "P01-06",
+            "P01-07",
+            "P03-03"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 5
+        }
+      ]
+    },
+    {
+      "phase_id": "P06",
+      "number": 6,
+      "name": "Enroll in Control Tower",
+      "goal": "Bring the account under the landing zone baseline.",
+      "steps": [
+        {
+          "step_id": "P06-01",
+          "phase_id": "P06",
+          "title": "Enroll the account in Control Tower",
+          "why": "Enrolment deploys the baseline: CloudTrail, Config, roles and controls.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [],
+          "console_path": "AWS Control Tower > Organization > select account 123456789012 > Actions > Enroll account",
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws configservice describe-configuration-recorders --region us-east-1 --query \"ConfigurationRecorders[?name=='aws-controltower-BaselineConfigRecorder'].name\" --output text"
+            ],
+            "expect": "Run this in the ACQUIRED account (the step itself runs in the management account). It prints aws-controltower-BaselineConfigRecorder. The Control Tower console shows the account as Enrolled."
+          },
+          "rollback": {
+            "commands": [
+              "aws configservice stop-configuration-recorder --configuration-recorder-name aws-controltower-BaselineConfigRecorder --region us-east-1",
+              "aws configservice delete-delivery-channel --region us-east-1 --delivery-channel-name \"$(aws configservice describe-delivery-channels --region us-east-1 --query 'DeliveryChannels[0].name' --output text)\"",
+              "aws configservice delete-configuration-recorder --configuration-recorder-name aws-controltower-BaselineConfigRecorder --region us-east-1"
+            ],
+            "note": "First, in the management account: AWS Control Tower > Organization > select the account > Actions > Unmanage account when the console offers it. Otherwise terminate the account's provisioned product in AWS Service Catalog (Provisioned products, in the management account). Wait until it finishes. Then run the commands in the acquired account to remove the recorder Control Tower left behind (check the name first with describe-configuration-recorders), so that the old recorder can be restored. Baseline stacks and roles may remain: delete them by hand.",
+            "run_as": {
+              "account_id": "123456789012",
+              "account_label": "acquired account",
+              "role": "acquired-account-admin"
+            },
+            "verify": [
+              "aws configservice describe-configuration-recorders --region us-east-1 --query 'ConfigurationRecorders[].name' --output text"
+            ]
+          },
+          "depends_on": [
+            "P05-01"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Enrolment creates baseline stacks, roles and a Config recorder. Unmanaging does not remove them.",
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 60
+        }
+      ]
+    },
+    {
+      "phase_id": "P07",
+      "number": 7,
+      "name": "Apply the security baseline",
+      "goal": "Enrol the account in the central security services.",
+      "steps": [
+        {
+          "step_id": "P07-01",
+          "phase_id": "P07",
+          "title": "Read the account's e-mail address",
+          "why": "GuardDuty and Security Hub identify member accounts by id and e-mail. Copy the printed value if you run P07-02 in another shell or account.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "export ACQUIRED_EMAIL=$(aws organizations describe-account --account-id 123456789012 --query Account.Email --output text)",
+            "echo $ACQUIRED_EMAIL"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export ACQUIRED_EMAIL='<the e-mail printed by P07-01>'"
+          ],
+          "check": {
+            "commands": [
+              "test -n \"$ACQUIRED_EMAIL\" && echo OK-email"
+            ],
+            "expect": "Prints OK-email."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P06-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 1
+        },
+        {
+          "step_id": "P07-02",
+          "phase_id": "P07",
+          "title": "Enrol the account in GuardDuty",
+          "why": "Run in the GuardDuty delegated administrator account (log-archive account). Regions: eu-west-1 us-east-1.",
+          "run_as": {
+            "account_id": "111111111111",
+            "account_label": "log-archive account",
+            "role": "security-admin"
+          },
+          "region": null,
+          "commands": [
+            "for r in eu-west-1 us-east-1; do aws guardduty create-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query 'DetectorIds[0]' --output text) --account-details AccountId=123456789012,Email=$ACQUIRED_EMAIL; done"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export ACQUIRED_EMAIL='<the e-mail printed by P07-01>'"
+          ],
+          "check": {
+            "commands": [
+              "for r in eu-west-1 us-east-1; do aws guardduty get-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query 'DetectorIds[0]' --output text) --account-ids 123456789012 --query 'Members[0].RelationshipStatus' --output text; done"
+            ],
+            "expect": "Every Region prints Enabled."
+          },
+          "rollback": {
+            "commands": [
+              "for r in eu-west-1 us-east-1; do aws guardduty disassociate-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query 'DetectorIds[0]' --output text) --account-ids 123456789012; aws guardduty delete-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query 'DetectorIds[0]' --output text) --account-ids 123456789012; done"
+            ],
+            "note": "Run in the same administrator account.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P07-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [
+            "LZ-SEC-GuardDuty"
+          ],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P07-03",
+          "phase_id": "P07",
+          "title": "Make log-archive account the Security Hub delegated administrator",
+          "why": "No delegated administrator is set for Security Hub, so the enrolment commands below would fail.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "for r in eu-west-1 us-east-1; do aws securityhub enable-organization-admin-account --admin-account-id 111111111111 --region $r; done"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws organizations list-delegated-administrators --service-principal securityhub.amazonaws.com --query 'DelegatedAdministrators[].Id' --output text"
+            ],
+            "expect": "Prints 111111111111."
+          },
+          "rollback": {
+            "commands": [
+              "aws organizations deregister-delegated-administrator --account-id 111111111111 --service-principal securityhub.amazonaws.com"
+            ],
+            "note": "Removes the delegation. Do this only if nothing else uses Security Hub members.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P07-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P07-04",
+          "phase_id": "P07",
+          "title": "Enrol the account in Security Hub",
+          "why": "Run in the Security Hub delegated administrator account (log-archive account). Regions: eu-west-1 us-east-1.",
+          "run_as": {
+            "account_id": "111111111111",
+            "account_label": "log-archive account",
+            "role": "security-admin"
+          },
+          "region": null,
+          "commands": [
+            "for r in eu-west-1 us-east-1; do aws securityhub create-members --region $r --account-details AccountId=123456789012,Email=$ACQUIRED_EMAIL; done"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export ACQUIRED_EMAIL='<the e-mail printed by P07-01>'"
+          ],
+          "check": {
+            "commands": [
+              "for r in eu-west-1 us-east-1; do aws securityhub get-members --region $r --account-ids 123456789012 --query 'Members[0].MemberStatus' --output text; done"
+            ],
+            "expect": "Every Region prints Enabled."
+          },
+          "rollback": {
+            "commands": [
+              "for r in eu-west-1 us-east-1; do aws securityhub disassociate-members --region $r --account-ids 123456789012; aws securityhub delete-members --region $r --account-ids 123456789012; done"
+            ],
+            "note": "Run in the same administrator account.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P07-03"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [
+            "LZ-SEC-SecurityHub"
+          ],
+          "est_minutes": 15
+        }
+      ]
+    },
+    {
+      "phase_id": "P08",
+      "number": 8,
+      "name": "Network join",
+      "goal": "Remove overlapping ranges and attach the VPCs to the shared network.",
+      "steps": [
+        {
+          "step_id": "P08-01",
+          "phase_id": "P08",
+          "title": "Enable resource sharing with the organization",
+          "why": "Sharing the transit gateway with an account in the organization needs RAM sharing enabled. Without it the account must accept an invitation by hand.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws ram enable-sharing-with-aws-organization"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws organizations list-aws-service-access-for-organization --query \"EnabledServicePrincipals[?ServicePrincipal=='ram.amazonaws.com'].ServicePrincipal\" --output text"
+            ],
+            "expect": "Prints ram.amazonaws.com."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Do not disable sharing if other resource shares exist: aws ram disable-sharing-with-aws-organization.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P05-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P08-02",
+          "phase_id": "P08",
+          "title": "Find the shared transit gateway in each Region",
+          "why": "Run in the parent-management account. The transit gateway and its resource share are read, not created.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "network-admin"
+          },
+          "region": null,
+          "commands": [
+            "export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_SHARE_ARN_US_EAST_1=$(aws ram list-resources --resource-owner SELF --resource-type ec2:TransitGateway --region us-east-1 --query \"resources[?contains(arn, '$TGW_ID_US_EAST_1')].resourceShareArn | [0]\" --output text)",
+            "export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_SHARE_ARN_US_WEST_2=$(aws ram list-resources --resource-owner SELF --resource-type ec2:TransitGateway --region us-west-2 --query \"resources[?contains(arn, '$TGW_ID_US_WEST_2')].resourceShareArn | [0]\" --output text)"
+          ],
+          "console_path": null,
+          "exports": [
+            "TGW_ID_US_EAST_1",
+            "TGW_SHARE_ARN_US_EAST_1",
+            "TGW_ID_US_WEST_2",
+            "TGW_SHARE_ARN_US_WEST_2"
+          ],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test -n \"$TGW_ID_US_EAST_1\" && test \"$TGW_ID_US_EAST_1\" != \"None\" && echo OK-TGW_ID_US_EAST_1",
+              "test -n \"$TGW_SHARE_ARN_US_EAST_1\" && test \"$TGW_SHARE_ARN_US_EAST_1\" != \"None\" && echo OK-TGW_SHARE_ARN_US_EAST_1",
+              "test -n \"$TGW_ID_US_WEST_2\" && test \"$TGW_ID_US_WEST_2\" != \"None\" && echo OK-TGW_ID_US_WEST_2",
+              "test -n \"$TGW_SHARE_ARN_US_WEST_2\" && test \"$TGW_SHARE_ARN_US_WEST_2\" != \"None\" && echo OK-TGW_SHARE_ARN_US_WEST_2"
+            ],
+            "expect": "Every variable prints OK. If one prints nothing, the Region has no shared transit gateway: ask the network team to create one first."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P08-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P08-03",
+          "phase_id": "P08",
+          "title": "Build a replacement for vpc-acq-east1 on 10.2.0.0/16",
+          "why": "10.0.0.0/16 overlaps 10.0.0.0/16 (us-east-1). This step creates the VPC and its subnets only (same layout, shifted into the free range). Route tables, gateways, endpoints, security groups and DHCP options must be rebuilt by hand to match the old VPC (EC2 console > Your VPCs > old VPC > Resource map) before workloads move.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "export NEW_VPC_1=$(aws ec2 create-vpc --cidr-block 10.2.0.0/16 --region us-east-1 --tag-specifications 'ResourceType=vpc,Tags=[{Key=Name,Value=readdressed-vpc-acq-east1}]' --query Vpc.VpcId --output text)",
+            "export NEW_SUBNET_1_1=$(aws ec2 create-subnet --vpc-id $NEW_VPC_1 --cidr-block 10.2.1.0/24 --availability-zone us-east-1a --region us-east-1 --query Subnet.SubnetId --output text)",
+            "export NEW_SUBNET_1_2=$(aws ec2 create-subnet --vpc-id $NEW_VPC_1 --cidr-block 10.2.2.0/24 --availability-zone us-east-1b --region us-east-1 --query Subnet.SubnetId --output text)"
+          ],
+          "console_path": null,
+          "exports": [
+            "NEW_VPC_1",
+            "NEW_SUBNET_1_1",
+            "NEW_SUBNET_1_2"
+          ],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws ec2 describe-vpcs --vpc-ids $NEW_VPC_1 --region us-east-1 --query 'Vpcs[0].CidrBlock' --output text"
+            ],
+            "expect": "Prints 10.2.0.0/16."
+          },
+          "rollback": {
+            "commands": [
+              "for s in $NEW_SUBNET_1_1 $NEW_SUBNET_1_2; do aws ec2 delete-subnet --subnet-id $s --region us-east-1; done",
+              "aws ec2 delete-vpc --vpc-id $NEW_VPC_1 --region us-east-1"
+            ],
+            "note": "Safe while nothing runs in the new VPC and the attachment is deleted. First remove everything you built by hand in the new VPC (internet gateway, NAT gateway, endpoints, custom security groups and route tables), or delete-vpc fails with DependencyViolation.",
+            "run_as": null,
+            "verify": [
+              "aws ec2 describe-vpcs --vpc-ids $NEW_VPC_1 --region us-east-1 2>&1 | grep -q InvalidVpcID.NotFound && echo OK-deleted || echo NOT-CONFIRMED"
+            ]
+          },
+          "depends_on": [
+            "P08-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "CRITICAL",
+          "addresses": [
+            "cidr:vpc-acq-east1"
+          ],
+          "est_minutes": 30
+        },
+        {
+          "step_id": "P08-04",
+          "phase_id": "P08",
+          "title": "Share the transit gateway in us-east-1 with the account",
+          "why": "Run in the parent-management account.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "network-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws ram associate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_EAST_1 --principals 123456789012 --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_SHARE_ARN_US_EAST_1=$(aws ram list-resources --resource-owner SELF --resource-type ec2:TransitGateway --region us-east-1 --query \"resources[?contains(arn, '$TGW_ID_US_EAST_1')].resourceShareArn | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_EAST_1 --region us-east-1 --query 'resourceShareAssociations[].status' --output text"
+            ],
+            "expect": "Prints ASSOCIATED."
+          },
+          "rollback": {
+            "commands": [
+              "aws ram disassociate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_EAST_1 --principals 123456789012 --region us-east-1"
+            ],
+            "note": "Run in the same network account. Delete the attachments first.",
+            "run_as": null,
+            "verify": [
+              "aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_EAST_1 --region us-east-1 --query 'length(resourceShareAssociations[?status==`ASSOCIATED`])' --output text"
+            ]
+          },
+          "depends_on": [
+            "P08-03"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P08-05",
+          "phase_id": "P08",
+          "title": "Confirm the transit gateway is visible in us-east-1",
+          "why": "The share can need an acceptance in the acquired account when RAM sharing with the organization is off.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws ec2 describe-transit-gateways --transit-gateway-ids $TGW_ID_US_EAST_1 --region us-east-1 --query 'TransitGateways[0].State' --output text"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query 'TransitGateways[0].TransitGatewayId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "test \"$(aws ec2 describe-transit-gateways --transit-gateway-ids $TGW_ID_US_EAST_1 --region us-east-1 --query 'TransitGateways[0].State' --output text)\" = \"available\" && echo OK-visible"
+            ],
+            "expect": "Prints OK-visible. If the call fails, run aws ram get-resource-share-invitations and accept-resource-share-invitation in this account."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P08-04"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P08-06",
+          "phase_id": "P08",
+          "title": "Attach the new VPC to the transit gateway",
+          "why": "Attach one subnet per Availability Zone in us-east-1.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "export TGW_ATTACHMENT_1=$(aws ec2 create-transit-gateway-vpc-attachment --transit-gateway-id $TGW_ID_US_EAST_1 --vpc-id $NEW_VPC_1 --subnet-ids $NEW_SUBNET_1_1 $NEW_SUBNET_1_2 --region us-east-1 --query TransitGatewayVpcAttachment.TransitGatewayAttachmentId --output text)"
+          ],
+          "console_path": null,
+          "exports": [
+            "TGW_ATTACHMENT_1"
+          ],
+          "recover": [
+            "export NEW_VPC_1=$(aws ec2 describe-vpcs --region us-east-1 --filters Name=tag:Name,Values=readdressed-vpc-acq-east1 --query 'Vpcs[0].VpcId' --output text)",
+            "export NEW_SUBNET_1_1=$(aws ec2 describe-subnets --region us-east-1 --filters Name=vpc-id,Values=$NEW_VPC_1 Name=cidr-block,Values=10.2.1.0/24 --query 'Subnets[0].SubnetId' --output text)",
+            "export NEW_SUBNET_1_2=$(aws ec2 describe-subnets --region us-east-1 --filters Name=vpc-id,Values=$NEW_VPC_1 Name=cidr-block,Values=10.2.2.0/24 --query 'Subnets[0].SubnetId' --output text)",
+            "export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query 'TransitGateways[0].TransitGatewayId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in pendingAcceptance|available) break;; esac; sleep 15; done; echo \"state: $s\""
+            ],
+            "expect": "Prints state: pendingAcceptance (accept it in the next step) or state: available."
+          },
+          "rollback": {
+            "commands": [
+              "aws ec2 delete-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_1 --region us-east-1",
+              "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in deleted) break;; esac; sleep 15; done; echo \"state: $s\""
+            ],
+            "note": "Traffic over the attachment stops. Wait for the state deleted before you delete the subnets or the VPC.",
+            "run_as": null,
+            "verify": [
+              "aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query 'TransitGatewayVpcAttachments[0].State' --output text"
+            ]
+          },
+          "depends_on": [
+            "P08-05"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P08-07",
+          "phase_id": "P08",
+          "title": "Accept the attachment in the network account",
+          "why": "Needed when the transit gateway does not accept attachments by itself. If your transit gateway does not use the default route table for association and propagation, also associate and propagate the attachment in the network account.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "network-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in pendingAcceptance|available|failed) break;; esac; sleep 15; done; echo \"state: $s\"; if [ \"$s\" = pendingAcceptance ]; then aws ec2 accept-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_1 --region us-east-1; fi"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export NEW_VPC_1='<the VPC id printed by the build step>'",
+            "export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_ATTACHMENT_1=$(aws ec2 describe-transit-gateway-vpc-attachments --region us-east-1 --filters Name=vpc-id,Values=$NEW_VPC_1 Name=transit-gateway-id,Values=$TGW_ID_US_EAST_1 --query 'TransitGatewayVpcAttachments[0].TransitGatewayAttachmentId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in available|failed|rejected) break;; esac; sleep 15; done; echo \"state: $s\""
+            ],
+            "expect": "Prints state: available."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Delete the attachment instead (rollback of the attach step). An available attachment cannot be rejected.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P08-06"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P08-08",
+          "phase_id": "P08",
+          "title": "Route the parent ranges through the transit gateway for the new VPC",
+          "why": "Adds one route per parent range to every route table of the VPC. The network account must also route the VPC's range back (default route table propagation does this).",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query 'RouteTables[].RouteTableId' --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 create-route --route-table-id $rt --destination-cidr-block $dest --transit-gateway-id $TGW_ID_US_EAST_1 --region us-east-1; done; done"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export NEW_VPC_1=$(aws ec2 describe-vpcs --region us-east-1 --filters Name=tag:Name,Values=readdressed-vpc-acq-east1 --query 'Vpcs[0].VpcId' --output text)",
+            "export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query 'TransitGateways[0].TransitGatewayId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "for dest in 10.0.0.0/16 172.16.0.0/16; do test \"$(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query \"length(RouteTables[].Routes[?DestinationCidrBlock=='$dest' && TransitGatewayId=='$TGW_ID_US_EAST_1'][])\" --output text)\" -gt 0 && echo OK-$dest || echo MISSING-$dest; done"
+            ],
+            "expect": "Prints OK for every parent range and no MISSING line."
+          },
+          "rollback": {
+            "commands": [
+              "for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query 'RouteTables[].RouteTableId' --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 delete-route --route-table-id $rt --destination-cidr-block $dest --region us-east-1; done; done"
+            ],
+            "note": "Removes the routes again.",
+            "run_as": null,
+            "verify": [
+              "aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query \"length(RouteTables[].Routes[?TransitGatewayId=='$TGW_ID_US_EAST_1'][])\" --output text"
+            ]
+          },
+          "depends_on": [
+            "P08-07"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P08-09",
+          "phase_id": "P08",
+          "title": "Move the workloads from vpc-acq-east1 to the new VPC",
+          "why": "Recreate or re-launch each workload in the new subnets (EC2, RDS, Lambda VPC configuration, endpoints, security groups). The new VPC is already attached and routed, so you can test connectivity to the parent first. Only the application owner knows the order.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "application-owner"
+          },
+          "region": "us-east-1",
+          "commands": [],
+          "console_path": "EC2 / RDS / Lambda consoles: move each resource that uses vpc-acq-east1 to the subnets of the new VPC",
+          "exports": [],
+          "recover": [
+            "export NEW_VPC_1=$(aws ec2 describe-vpcs --region us-east-1 --filters Name=tag:Name,Values=readdressed-vpc-acq-east1 --query 'Vpcs[0].VpcId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "test \"$(aws ec2 describe-network-interfaces --filters Name=vpc-id,Values=vpc-acq-east1 --region us-east-1 --query 'length(NetworkInterfaces)' --output text)\" = \"0\" && echo OK-old-vpc-empty",
+              "test \"$(aws ec2 describe-network-interfaces --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query 'length(NetworkInterfaces)' --output text)\" -gt 0 && echo OK-new-vpc-in-use"
+            ],
+            "expect": "Prints OK-old-vpc-empty and OK-new-vpc-in-use. Then test a connection to a parent resource."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Move the workloads back to the subnets of vpc-acq-east1. Keep the old VPC until the owners sign off. The new VPC can only be deleted when its interface count is 0.",
+            "run_as": null,
+            "verify": [
+              "aws ec2 describe-network-interfaces --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query 'length(NetworkInterfaces)' --output text"
+            ]
+          },
+          "depends_on": [
+            "P08-08"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Moving a database or stateful workload usually has a cut-over window that cannot be repeated cheaply.",
+          "severity": "CRITICAL",
+          "addresses": [],
+          "est_minutes": 240
+        },
+        {
+          "step_id": "P08-10",
+          "phase_id": "P08",
+          "title": "Share the transit gateway in us-west-2 with the account",
+          "why": "Run in the parent-management account.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "network-admin"
+          },
+          "region": "us-west-2",
+          "commands": [
+            "aws ram associate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_WEST_2 --principals 123456789012 --region us-west-2"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_SHARE_ARN_US_WEST_2=$(aws ram list-resources --resource-owner SELF --resource-type ec2:TransitGateway --region us-west-2 --query \"resources[?contains(arn, '$TGW_ID_US_WEST_2')].resourceShareArn | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_WEST_2 --region us-west-2 --query 'resourceShareAssociations[].status' --output text"
+            ],
+            "expect": "Prints ASSOCIATED."
+          },
+          "rollback": {
+            "commands": [
+              "aws ram disassociate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_WEST_2 --principals 123456789012 --region us-west-2"
+            ],
+            "note": "Run in the same network account. Delete the attachments first.",
+            "run_as": null,
+            "verify": [
+              "aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_WEST_2 --region us-west-2 --query 'length(resourceShareAssociations[?status==`ASSOCIATED`])' --output text"
+            ]
+          },
+          "depends_on": [
+            "P08-09"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P08-11",
+          "phase_id": "P08",
+          "title": "Confirm the transit gateway is visible in us-west-2",
+          "why": "The share can need an acceptance in the acquired account when RAM sharing with the organization is off.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-west-2",
+          "commands": [
+            "aws ec2 describe-transit-gateways --transit-gateway-ids $TGW_ID_US_WEST_2 --region us-west-2 --query 'TransitGateways[0].State' --output text"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query 'TransitGateways[0].TransitGatewayId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "test \"$(aws ec2 describe-transit-gateways --transit-gateway-ids $TGW_ID_US_WEST_2 --region us-west-2 --query 'TransitGateways[0].State' --output text)\" = \"available\" && echo OK-visible"
+            ],
+            "expect": "Prints OK-visible. If the call fails, run aws ram get-resource-share-invitations and accept-resource-share-invitation in this account."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P08-10"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P08-12",
+          "phase_id": "P08",
+          "title": "Attach vpc-acq-west2 to the transit gateway",
+          "why": "Attach one subnet per Availability Zone in us-west-2.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-west-2",
+          "commands": [
+            "export TGW_ATTACHMENT_2=$(aws ec2 create-transit-gateway-vpc-attachment --transit-gateway-id $TGW_ID_US_WEST_2 --vpc-id vpc-acq-west2 --subnet-ids subnet-acq-west2a subnet-acq-west2b --region us-west-2 --query TransitGatewayVpcAttachment.TransitGatewayAttachmentId --output text)"
+          ],
+          "console_path": null,
+          "exports": [
+            "TGW_ATTACHMENT_2"
+          ],
+          "recover": [
+            "export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query 'TransitGateways[0].TransitGatewayId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in pendingAcceptance|available) break;; esac; sleep 15; done; echo \"state: $s\""
+            ],
+            "expect": "Prints state: pendingAcceptance (accept it in the next step) or state: available."
+          },
+          "rollback": {
+            "commands": [
+              "aws ec2 delete-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_2 --region us-west-2",
+              "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in deleted) break;; esac; sleep 15; done; echo \"state: $s\""
+            ],
+            "note": "Traffic over the attachment stops. Wait for the state deleted before you delete the subnets or the VPC.",
+            "run_as": null,
+            "verify": [
+              "aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query 'TransitGatewayVpcAttachments[0].State' --output text"
+            ]
+          },
+          "depends_on": [
+            "P08-11"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P08-13",
+          "phase_id": "P08",
+          "title": "Accept the attachment in the network account",
+          "why": "Needed when the transit gateway does not accept attachments by itself. If your transit gateway does not use the default route table for association and propagation, also associate and propagate the attachment in the network account.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "network-admin"
+          },
+          "region": "us-west-2",
+          "commands": [
+            "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in pendingAcceptance|available|failed) break;; esac; sleep 15; done; echo \"state: $s\"; if [ \"$s\" = pendingAcceptance ]; then aws ec2 accept-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_2 --region us-west-2; fi"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_ATTACHMENT_2=$(aws ec2 describe-transit-gateway-vpc-attachments --region us-west-2 --filters Name=vpc-id,Values=vpc-acq-west2 Name=transit-gateway-id,Values=$TGW_ID_US_WEST_2 --query 'TransitGatewayVpcAttachments[0].TransitGatewayAttachmentId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in available|failed|rejected) break;; esac; sleep 15; done; echo \"state: $s\""
+            ],
+            "expect": "Prints state: available."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Delete the attachment instead (rollback of the attach step). An available attachment cannot be rejected.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P08-12"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P08-14",
+          "phase_id": "P08",
+          "title": "Route the parent ranges through the transit gateway for vpc-acq-west2",
+          "why": "Adds one route per parent range to every route table of the VPC. The network account must also route the VPC's range back (default route table propagation does this).",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-west-2",
+          "commands": [
+            "for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query 'RouteTables[].RouteTableId' --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 create-route --route-table-id $rt --destination-cidr-block $dest --transit-gateway-id $TGW_ID_US_WEST_2 --region us-west-2; done; done"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query 'TransitGateways[0].TransitGatewayId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "for dest in 10.0.0.0/16 172.16.0.0/16; do test \"$(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query \"length(RouteTables[].Routes[?DestinationCidrBlock=='$dest' && TransitGatewayId=='$TGW_ID_US_WEST_2'][])\" --output text)\" -gt 0 && echo OK-$dest || echo MISSING-$dest; done"
+            ],
+            "expect": "Prints OK for every parent range and no MISSING line."
+          },
+          "rollback": {
+            "commands": [
+              "for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query 'RouteTables[].RouteTableId' --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 delete-route --route-table-id $rt --destination-cidr-block $dest --region us-west-2; done; done"
+            ],
+            "note": "Removes the routes again.",
+            "run_as": null,
+            "verify": [
+              "aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query \"length(RouteTables[].Routes[?TransitGatewayId=='$TGW_ID_US_WEST_2'][])\" --output text"
+            ]
+          },
+          "depends_on": [
+            "P08-13"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        }
+      ]
+    },
+    {
+      "phase_id": "P09",
+      "number": 9,
+      "name": "Identity cutover",
+      "goal": "Give people access through IAM Identity Center.",
+      "steps": [
+        {
+          "step_id": "P09-01",
+          "phase_id": "P09",
+          "title": "List the IAM users and access keys",
+          "why": "Discovery does not list IAM users. You need this list to create their Identity Center accounts.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws iam list-users --query 'Users[].[UserName,CreateDate,PasswordLastUsed]' --output table > acquired-123456789012-iam-users.txt",
+            "for u in $(aws iam list-users --query 'Users[].UserName' --output text); do aws iam list-access-keys --user-name $u --query 'AccessKeyMetadata[].[UserName,AccessKeyId,Status]' --output text; done >> acquired-123456789012-iam-users.txt"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test -s acquired-123456789012-iam-users.txt && echo OK-users || echo NO-USERS-FOUND"
+            ],
+            "expect": "Prints OK-users, or NO-USERS-FOUND when the account has none."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Delete the local file.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P05-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P09-02",
+          "phase_id": "P09",
+          "title": "Read the IAM Identity Center instance",
+          "why": "Run in the parent-management account. Identity Center lives in one Region: us-east-1 unless your team chose another.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "identity-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "export SSO_INSTANCE_ARN=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].InstanceArn' --output text)",
+            "export IDENTITY_STORE_ID=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].IdentityStoreId' --output text)"
+          ],
+          "console_path": null,
+          "exports": [
+            "SSO_INSTANCE_ARN",
+            "IDENTITY_STORE_ID"
+          ],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test -n \"$SSO_INSTANCE_ARN\" && test \"$SSO_INSTANCE_ARN\" != \"None\" && echo OK-instance"
+            ],
+            "expect": "Prints OK-instance. If it fails, IAM Identity Center is not enabled in this Region."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P09-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 2
+        },
+        {
+          "step_id": "P09-03",
+          "phase_id": "P09",
+          "title": "Permission set AdministratorAccess and group Acq-123456789012-AdministratorAccess for account 123456789012",
+          "why": "Replaces the role(s) AcmeAnalyticsRole. Inline policies are not copied: recreate them in the permission set. The assignment is created in the background; the check shows when it is done.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "identity-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "export PS_ARN_1=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query 'PermissionSets[]' --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query 'PermissionSet.[Name,PermissionSetArn]' --output text; done | awk '$1==\"AdministratorAccess\" {print $2}')",
+            "[ -n \"$PS_ARN_1\" ] || export PS_ARN_1=$(aws sso-admin create-permission-set --instance-arn $SSO_INSTANCE_ARN --name AdministratorAccess --session-duration PT8H --region us-east-1 --query PermissionSet.PermissionSetArn --output text)",
+            "aws sso-admin attach-managed-policy-to-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $PS_ARN_1 --managed-policy-arn arn:aws:iam::aws:policy/AdministratorAccess --region us-east-1 || true",
+            "export GROUP_ID_1=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier '{\"UniqueAttribute\":{\"AttributePath\":\"displayName\",\"AttributeValue\":\"Acq-123456789012-AdministratorAccess\"}}' --query GroupId --output text 2>/dev/null || aws identitystore create-group --identity-store-id $IDENTITY_STORE_ID --display-name 'Acq-123456789012-AdministratorAccess' --region us-east-1 --query GroupId --output text)",
+            "aws sso-admin create-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_1 --principal-type GROUP --principal-id $GROUP_ID_1 --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [
+            "PS_ARN_1",
+            "GROUP_ID_1"
+          ],
+          "recover": [
+            "export IDENTITY_STORE_ID=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].IdentityStoreId' --output text)",
+            "export SSO_INSTANCE_ARN=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].InstanceArn' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_1 --region us-east-1 --query 'AccountAssignments[].PrincipalId' --output text",
+              "aws sso-admin list-managed-policies-in-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $PS_ARN_1 --region us-east-1 --query 'AttachedManagedPolicies[].Name' --output text"
+            ],
+            "expect": "The first prints the group id (wait a minute and repeat if empty). The second lists the managed policies of the permission set."
+          },
+          "rollback": {
+            "commands": [
+              "aws sso-admin delete-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_1 --principal-type GROUP --principal-id $GROUP_ID_1 --region us-east-1",
+              "sleep 60; aws identitystore delete-group --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_1 --region us-east-1"
+            ],
+            "note": "Removes the assignment (in the background), then the new group. The permission set stays: other accounts may use it.",
+            "run_as": null,
+            "verify": [
+              "aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_1 --region us-east-1 --query 'AccountAssignments[].PrincipalId' --output text"
+            ]
+          },
+          "depends_on": [
+            "P09-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "HIGH",
+          "addresses": [
+            "identity:AdministratorAccess"
+          ],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P09-04",
+          "phase_id": "P09",
+          "title": "Permission set AcmeAppRole and group Acq-123456789012-AcmeAppRole for account 123456789012",
+          "why": "Replaces the role(s) AcmeAppRole. Inline policies are not copied: recreate them in the permission set. The assignment is created in the background; the check shows when it is done.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "identity-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "export PS_ARN_2=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query 'PermissionSets[]' --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query 'PermissionSet.[Name,PermissionSetArn]' --output text; done | awk '$1==\"AcmeAppRole\" {print $2}')",
+            "[ -n \"$PS_ARN_2\" ] || export PS_ARN_2=$(aws sso-admin create-permission-set --instance-arn $SSO_INSTANCE_ARN --name AcmeAppRole --session-duration PT8H --region us-east-1 --query PermissionSet.PermissionSetArn --output text)",
+            "export GROUP_ID_2=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier '{\"UniqueAttribute\":{\"AttributePath\":\"displayName\",\"AttributeValue\":\"Acq-123456789012-AcmeAppRole\"}}' --query GroupId --output text 2>/dev/null || aws identitystore create-group --identity-store-id $IDENTITY_STORE_ID --display-name 'Acq-123456789012-AcmeAppRole' --region us-east-1 --query GroupId --output text)",
+            "aws sso-admin create-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_2 --principal-type GROUP --principal-id $GROUP_ID_2 --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [
+            "PS_ARN_2",
+            "GROUP_ID_2"
+          ],
+          "recover": [
+            "export IDENTITY_STORE_ID=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].IdentityStoreId' --output text)",
+            "export SSO_INSTANCE_ARN=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].InstanceArn' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_2 --region us-east-1 --query 'AccountAssignments[].PrincipalId' --output text",
+              "aws sso-admin list-managed-policies-in-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $PS_ARN_2 --region us-east-1 --query 'AttachedManagedPolicies[].Name' --output text"
+            ],
+            "expect": "The first prints the group id (wait a minute and repeat if empty). The second lists the managed policies of the permission set."
+          },
+          "rollback": {
+            "commands": [
+              "aws sso-admin delete-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_2 --principal-type GROUP --principal-id $GROUP_ID_2 --region us-east-1",
+              "sleep 60; aws identitystore delete-group --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_2 --region us-east-1"
+            ],
+            "note": "Removes the assignment (in the background), then the new group. The permission set stays: other accounts may use it.",
+            "run_as": null,
+            "verify": [
+              "aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_2 --region us-east-1 --query 'AccountAssignments[].PrincipalId' --output text"
+            ]
+          },
+          "depends_on": [
+            "P09-03"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "MEDIUM",
+          "addresses": [
+            "identity:AcmeAppRole"
+          ],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P09-05",
+          "phase_id": "P09",
+          "title": "Add people to the new groups",
+          "why": "A group with no member gives nobody access. Create the users in IAM Identity Center (or let your identity provider sync them with SCIM) from the list in P09-01, and add them to the groups. Sign in once as each kind of user and open the account.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "identity-admin"
+          },
+          "region": "us-east-1",
+          "commands": [],
+          "console_path": "IAM Identity Center > Groups > select a group > Add users to group (or the identity provider's provisioning)",
+          "exports": [],
+          "recover": [
+            "export IDENTITY_STORE_ID=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].IdentityStoreId' --output text)",
+            "export GROUP_ID_1=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier '{\"UniqueAttribute\":{\"AttributePath\":\"displayName\",\"AttributeValue\":\"Acq-123456789012-AdministratorAccess\"}}' --query GroupId --output text)",
+            "export GROUP_ID_2=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier '{\"UniqueAttribute\":{\"AttributePath\":\"displayName\",\"AttributeValue\":\"Acq-123456789012-AcmeAppRole\"}}' --query GroupId --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws identitystore list-group-memberships --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_1 --region us-east-1 --query 'length(GroupMemberships)' --output text",
+              "aws identitystore list-group-memberships --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_2 --region us-east-1 --query 'length(GroupMemberships)' --output text"
+            ],
+            "expect": "Every group prints a number above 0. Then each person can sign in at the AWS access portal and open the account."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Remove the users from the groups. The IAM users stay until P10.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P09-04"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 60
+        },
+        {
+          "step_id": "P09-06",
+          "phase_id": "P09",
+          "title": "Review the outside trust of role AcmePartnerAuditRole",
+          "why": "Trusts 999988887777, which is outside the parent organization. Save the trust policy first, decide, then change it.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "security-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws iam get-role --role-name AcmePartnerAuditRole --query Role.AssumeRolePolicyDocument --output json > trust-AcmePartnerAuditRole.original.json",
+            "cat trust-AcmePartnerAuditRole.original.json"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws iam get-role --role-name AcmePartnerAuditRole --query 'Role.AssumeRolePolicyDocument.Statement[].[Principal,Condition]' --output json"
+            ],
+            "expect": "Shows an aws:PrincipalOrgID or sts:ExternalId condition, or the role is deleted. If you removed the trust, the principal is gone from the output of the first command. To change it: aws iam update-assume-role-policy --role-name NAME --policy-document file://new-trust.json."
+          },
+          "rollback": {
+            "commands": [
+              "aws iam update-assume-role-policy --role-name AcmePartnerAuditRole --policy-document file://trust-AcmePartnerAuditRole.original.json"
+            ],
+            "note": "Restores the saved trust policy (only needed if you changed it).",
+            "run_as": null,
+            "verify": [
+              "aws iam get-role --role-name AcmePartnerAuditRole --query Role.AssumeRolePolicyDocument --output json"
+            ]
+          },
+          "depends_on": [
+            "P09-05"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "MEDIUM",
+          "addresses": [
+            "identity:AcmePartnerAuditRole"
+          ],
+          "est_minutes": 15
+        }
+      ]
+    },
+    {
+      "phase_id": "P10",
+      "number": 10,
+      "name": "Verify and clean up",
+      "goal": "Prove the result and remove what is no longer needed.",
+      "steps": [
+        {
+          "step_id": "P10-01",
+          "phase_id": "P10",
+          "title": "Verify the account is active in the target OU",
+          "why": "Proves the move and the membership.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations describe-account --account-id 123456789012 --query 'Account.[State,JoinedMethod]' --output text",
+            "aws organizations list-parents --child-id 123456789012 --query 'Parents[0].Id' --output text"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TARGET_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"OrganizationalUnits[?Name=='Acquisitions'].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "test \"$(aws organizations describe-account --account-id 123456789012 --query Account.State --output text)\" = \"ACTIVE\" && test \"$(aws organizations list-parents --child-id 123456789012 --query 'Parents[0].Id' --output text)\" = \"$TARGET_OU_ID\" && echo OK-placed"
+            ],
+            "expect": "Prints OK-placed."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P05-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 2
+        },
+        {
+          "step_id": "P10-02",
+          "phase_id": "P10",
+          "title": "Verify with AcquireKit again",
+          "why": "Read the organization and the account again, then run the landing-zone check once more. Run from the workstation where you ran AcquireKit before, in the folder that holds inventory.json. The organization read needs management-account credentials and the account read needs the operator role of the parent account.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "operator workstation",
+            "role": "platform-team"
+          },
+          "region": null,
+          "commands": [
+            "acquirekit landing-zone collect-org --output-dir verify",
+            "acquirekit landing-zone collect-account --target-account 123456789012 --role-arn arn:aws:iam::123456789012:role/AcquireKitReadOnlyRole --external-id-file $EXTERNAL_ID_FILE --inventory inventory.json --output-dir verify",
+            "acquirekit landing-zone check --inventory inventory.json --org-snapshot verify/organization_snapshot.json --account-state verify/account_state.json --target-ou $TARGET_OU_ID --output-dir verify"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TARGET_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"OrganizationalUnits[?Name=='Acquisitions'].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "grep -oE '\"severity\": *\"(CRITICAL|HIGH)\"' verify/landing_zone_report.json | wc -l"
+            ],
+            "expect": "Prints 0 for CRITICAL and HIGH findings, or a number you can explain and accept."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Delete the verify folder.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P10-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P10-03",
+          "phase_id": "P10",
+          "title": "Verify the security administrator",
+          "why": "GuardDuty in the home Region must report the delegated administrator.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws guardduty get-administrator-account --detector-id $(aws guardduty list-detectors --region us-east-1 --query 'DetectorIds[0]' --output text) --region us-east-1 --query 'Administrator.AccountId' --output text"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test \"$(aws guardduty get-administrator-account --detector-id $(aws guardduty list-detectors --region us-east-1 --query 'DetectorIds[0]' --output text) --region us-east-1 --query 'Administrator.AccountId' --output text)\" = \"111111111111\" && echo OK-admin"
+            ],
+            "expect": "Prints OK-admin."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Read-only. Nothing to undo.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P10-01",
+            "P07-01",
+            "P07-02",
+            "P07-03",
+            "P07-04"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 3
+        },
+        {
+          "step_id": "P10-04",
+          "phase_id": "P10",
+          "title": "Save the settings of the duplicate CloudTrail trails",
+          "why": "You need them to recreate a trail. Also confirm the central log archive receives this account's events first.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws cloudtrail get-trail --name acquired-trail --region us-east-1 --output json --query 'Trail.{Name:Name,S3BucketName:S3BucketName,S3KeyPrefix:S3KeyPrefix,IncludeGlobalServiceEvents:IncludeGlobalServiceEvents,IsMultiRegionTrail:IsMultiRegionTrail,EnableLogFileValidation:LogFileValidationEnabled,KmsKeyId:KmsKeyId}' > trail-acquired-trail.json && aws cloudtrail get-event-selectors --trail-name acquired-trail --region us-east-1 --output json --query '{TrailName:TrailARN,EventSelectors:EventSelectors}' > trail-acquired-trail-selectors.json"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test -s trail-acquired-trail.json && echo OK-acquired-trail"
+            ],
+            "expect": "Prints one OK line per trail. Then check in the log archive account that events of this account arrive (S3 prefix of the organization trail)."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Delete the local files.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P10-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "LOW",
+          "addresses": [
+            "LZ-CT-002"
+          ],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P10-05",
+          "phase_id": "P10",
+          "title": "Delete the duplicate account-level CloudTrail trails",
+          "why": "Control Tower's organization trail now records the same events.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws cloudtrail delete-trail --name acquired-trail --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws cloudtrail get-trail --name acquired-trail --region us-east-1 2>&1 | grep -q TrailNotFoundException && echo OK-deleted || echo NOT-CONFIRMED"
+            ],
+            "expect": "Prints OK-deleted for every trail."
+          },
+          "rollback": {
+            "commands": [
+              "aws cloudtrail create-trail --cli-input-json file://trail-acquired-trail.json --region us-east-1",
+              "aws cloudtrail put-event-selectors --cli-input-json file://trail-acquired-trail-selectors.json --region us-east-1",
+              "aws cloudtrail start-logging --name acquired-trail --region us-east-1"
+            ],
+            "note": "Recreates each trail from the saved files. If the CLI rejects a null field, delete that line from the file first. Logs already delivered stay in the bucket. The bucket policy and tags are not saved: check them.",
+            "run_as": null,
+            "verify": [
+              "aws cloudtrail get-trail-status --name acquired-trail --region us-east-1 --query IsLogging --output text"
+            ]
+          },
+          "depends_on": [
+            "P10-04"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "A deleted trail stops delivering to its bucket until you recreate it.",
+          "severity": "LOW",
+          "addresses": [
+            "LZ-CT-002"
+          ],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P10-06",
+          "phase_id": "P10",
+          "title": "Delete the root access keys",
+          "why": "Delete the keys that P01 deactivated, after a week without anything breaking.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account (sign in as the root user)",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [],
+          "console_path": "Sign in as the root user > Security credentials > Access keys > Actions > Delete",
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "test \"$(aws iam get-account-summary --query SummaryMap.AccountAccessKeysPresent --output text)\" = \"0\" && echo OK-no-root-keys"
+            ],
+            "expect": "Prints OK-no-root-keys."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "A deleted key cannot be restored. Create a new key only if you must.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P10-01"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "A deleted access key cannot be restored.",
+          "severity": "HIGH",
+          "addresses": [
+            "LZ-ROOT-001"
+          ],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P10-07",
+          "phase_id": "P10",
+          "title": "Remove the AcquireKit read-only role",
+          "why": "The assessment is over. Remove the access you gave it. Do this after the verification above.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws cloudformation delete-stack --stack-name AcquireKitReadOnlyRole --region us-east-1",
+            "aws cloudformation wait stack-delete-complete --stack-name AcquireKitReadOnlyRole --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws iam get-role --role-name AcquireKitReadOnlyRole 2>&1 | grep -q NoSuchEntity && echo OK-removed || echo NOT-CONFIRMED"
+            ],
+            "expect": "Prints OK-removed. Use the Region where you created the stack if it was not us-east-1."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Deploy the customer template (acquirekit/iam/acquired_role.yaml) again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P10-01",
+            "P10-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P10-08",
+          "phase_id": "P10",
+          "title": "Retire the old IAM users and human roles",
+          "why": "After two weeks of working Identity Center sign-ins, delete what P09 replaced.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "identity-admin"
+          },
+          "region": null,
+          "commands": [],
+          "console_path": "IAM > Users and IAM > Roles in account 123456789012: delete the users listed in acquired-123456789012-iam-users.txt and the roles mapped in P09",
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws iam list-users --query 'length(Users)' --output text"
+            ],
+            "expect": "Prints 0 (or only service users you decided to keep)."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Recreate users and roles from acquired-123456789012-iam-backup.json (step P00-03). Passwords and access-key secrets cannot be restored.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P10-07",
+            "P09-05"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Deleted users lose passwords and access-key secrets for good.",
+          "severity": "MEDIUM",
+          "addresses": [],
+          "est_minutes": 30
+        }
+      ]
+    },
+    {
+      "phase_id": "P11",
+      "number": 11,
+      "name": "Rollback",
+      "goal": "Undo the changes in reverse order if the migration must stop.",
+      "steps": [
+        {
+          "step_id": "P11-01",
+          "phase_id": "P11",
+          "title": "Undo P09-06: Review the outside trust of role AcmePartnerAuditRole",
+          "why": "Only if the migration must stop. Restores the saved trust policy (only needed if you changed it).",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "security-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws iam update-assume-role-policy --role-name AcmePartnerAuditRole --policy-document file://trust-AcmePartnerAuditRole.original.json"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws iam get-role --role-name AcmePartnerAuditRole --query Role.AssumeRolePolicyDocument --output json"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "aws iam get-role --role-name AcmePartnerAuditRole --query Role.AssumeRolePolicyDocument --output json > trust-AcmePartnerAuditRole.original.json",
+              "cat trust-AcmePartnerAuditRole.original.json"
+            ],
+            "note": "Run P09-06 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P10-08"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P11-02",
+          "phase_id": "P11",
+          "title": "Undo P09-04: Permission set AcmeAppRole and group Acq-123456789012-AcmeAppRole for account 123456789012",
+          "why": "Only if the migration must stop. Removes the assignment (in the background), then the new group. The permission set stays: other accounts may use it.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "identity-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws sso-admin delete-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_2 --principal-type GROUP --principal-id $GROUP_ID_2 --region us-east-1",
+            "sleep 60; aws identitystore delete-group --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_2 --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export IDENTITY_STORE_ID=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].IdentityStoreId' --output text)",
+            "export GROUP_ID_2=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier '{\"UniqueAttribute\":{\"AttributePath\":\"displayName\",\"AttributeValue\":\"Acq-123456789012-AcmeAppRole\"}}' --query GroupId --output text)",
+            "export SSO_INSTANCE_ARN=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].InstanceArn' --output text)",
+            "export PS_ARN_2=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query 'PermissionSets[]' --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query 'PermissionSet.[Name,PermissionSetArn]' --output text; done | awk '$1==\"AcmeAppRole\" {print $2}')"
+          ],
+          "check": {
+            "commands": [
+              "aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_2 --region us-east-1 --query 'AccountAssignments[].PrincipalId' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "export PS_ARN_2=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query 'PermissionSets[]' --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query 'PermissionSet.[Name,PermissionSetArn]' --output text; done | awk '$1==\"AcmeAppRole\" {print $2}')",
+              "[ -n \"$PS_ARN_2\" ] || export PS_ARN_2=$(aws sso-admin create-permission-set --instance-arn $SSO_INSTANCE_ARN --name AcmeAppRole --session-duration PT8H --region us-east-1 --query PermissionSet.PermissionSetArn --output text)",
+              "export GROUP_ID_2=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier '{\"UniqueAttribute\":{\"AttributePath\":\"displayName\",\"AttributeValue\":\"Acq-123456789012-AcmeAppRole\"}}' --query GroupId --output text 2>/dev/null || aws identitystore create-group --identity-store-id $IDENTITY_STORE_ID --display-name 'Acq-123456789012-AcmeAppRole' --region us-east-1 --query GroupId --output text)",
+              "aws sso-admin create-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_2 --principal-type GROUP --principal-id $GROUP_ID_2 --region us-east-1"
+            ],
+            "note": "Run P09-04 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-01"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P11-03",
+          "phase_id": "P11",
+          "title": "Undo P09-03: Permission set AdministratorAccess and group Acq-123456789012-AdministratorAccess for account 123456789012",
+          "why": "Only if the migration must stop. Removes the assignment (in the background), then the new group. The permission set stays: other accounts may use it.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "identity-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws sso-admin delete-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_1 --principal-type GROUP --principal-id $GROUP_ID_1 --region us-east-1",
+            "sleep 60; aws identitystore delete-group --identity-store-id $IDENTITY_STORE_ID --group-id $GROUP_ID_1 --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export IDENTITY_STORE_ID=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].IdentityStoreId' --output text)",
+            "export GROUP_ID_1=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier '{\"UniqueAttribute\":{\"AttributePath\":\"displayName\",\"AttributeValue\":\"Acq-123456789012-AdministratorAccess\"}}' --query GroupId --output text)",
+            "export SSO_INSTANCE_ARN=$(aws sso-admin list-instances --region us-east-1 --query 'Instances[0].InstanceArn' --output text)",
+            "export PS_ARN_1=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query 'PermissionSets[]' --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query 'PermissionSet.[Name,PermissionSetArn]' --output text; done | awk '$1==\"AdministratorAccess\" {print $2}')"
+          ],
+          "check": {
+            "commands": [
+              "aws sso-admin list-account-assignments --instance-arn $SSO_INSTANCE_ARN --account-id 123456789012 --permission-set-arn $PS_ARN_1 --region us-east-1 --query 'AccountAssignments[].PrincipalId' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "export PS_ARN_1=$(for p in $(aws sso-admin list-permission-sets --instance-arn $SSO_INSTANCE_ARN --region us-east-1 --query 'PermissionSets[]' --output text); do aws sso-admin describe-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $p --region us-east-1 --query 'PermissionSet.[Name,PermissionSetArn]' --output text; done | awk '$1==\"AdministratorAccess\" {print $2}')",
+              "[ -n \"$PS_ARN_1\" ] || export PS_ARN_1=$(aws sso-admin create-permission-set --instance-arn $SSO_INSTANCE_ARN --name AdministratorAccess --session-duration PT8H --region us-east-1 --query PermissionSet.PermissionSetArn --output text)",
+              "aws sso-admin attach-managed-policy-to-permission-set --instance-arn $SSO_INSTANCE_ARN --permission-set-arn $PS_ARN_1 --managed-policy-arn arn:aws:iam::aws:policy/AdministratorAccess --region us-east-1 || true",
+              "export GROUP_ID_1=$(aws identitystore get-group-id --identity-store-id $IDENTITY_STORE_ID --region us-east-1 --alternate-identifier '{\"UniqueAttribute\":{\"AttributePath\":\"displayName\",\"AttributeValue\":\"Acq-123456789012-AdministratorAccess\"}}' --query GroupId --output text 2>/dev/null || aws identitystore create-group --identity-store-id $IDENTITY_STORE_ID --display-name 'Acq-123456789012-AdministratorAccess' --region us-east-1 --query GroupId --output text)",
+              "aws sso-admin create-account-assignment --instance-arn $SSO_INSTANCE_ARN --target-id 123456789012 --target-type AWS_ACCOUNT --permission-set-arn $PS_ARN_1 --principal-type GROUP --principal-id $GROUP_ID_1 --region us-east-1"
+            ],
+            "note": "Run P09-03 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-02"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P11-04",
+          "phase_id": "P11",
+          "title": "Undo P08-14: Route the parent ranges through the transit gateway for vpc-acq-west2",
+          "why": "Only if the migration must stop. Removes the routes again.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-west-2",
+          "commands": [
+            "for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query 'RouteTables[].RouteTableId' --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 delete-route --route-table-id $rt --destination-cidr-block $dest --region us-west-2; done; done"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query 'TransitGateways[0].TransitGatewayId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query \"length(RouteTables[].Routes[?TransitGatewayId=='$TGW_ID_US_WEST_2'][])\" --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-acq-west2 --region us-west-2 --query 'RouteTables[].RouteTableId' --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 create-route --route-table-id $rt --destination-cidr-block $dest --transit-gateway-id $TGW_ID_US_WEST_2 --region us-west-2; done; done"
+            ],
+            "note": "Run P08-14 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-03"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P11-05",
+          "phase_id": "P11",
+          "title": "Undo P08-12: Attach vpc-acq-west2 to the transit gateway",
+          "why": "Only if the migration must stop. Traffic over the attachment stops. Wait for the state deleted before you delete the subnets or the VPC.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-west-2",
+          "commands": [
+            "aws ec2 delete-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_2 --region us-west-2",
+            "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in deleted) break;; esac; sleep 15; done; echo \"state: $s\""
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_ATTACHMENT_2=$(aws ec2 describe-transit-gateway-vpc-attachments --region us-west-2 --filters Name=vpc-id,Values=vpc-acq-west2 Name=transit-gateway-id,Values=$TGW_ID_US_WEST_2 --query 'TransitGatewayVpcAttachments[0].TransitGatewayAttachmentId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_2 --region us-west-2 --query 'TransitGatewayVpcAttachments[0].State' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "export TGW_ATTACHMENT_2=$(aws ec2 create-transit-gateway-vpc-attachment --transit-gateway-id $TGW_ID_US_WEST_2 --vpc-id vpc-acq-west2 --subnet-ids subnet-acq-west2a subnet-acq-west2b --region us-west-2 --query TransitGatewayVpcAttachment.TransitGatewayAttachmentId --output text)"
+            ],
+            "note": "Run P08-12 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-04"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P11-06",
+          "phase_id": "P11",
+          "title": "Undo P08-10: Share the transit gateway in us-west-2 with the account",
+          "why": "Only if the migration must stop. Run in the same network account. Delete the attachments first.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "network-admin"
+          },
+          "region": "us-west-2",
+          "commands": [
+            "aws ram disassociate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_WEST_2 --principals 123456789012 --region us-west-2"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_WEST_2=$(aws ec2 describe-transit-gateways --region us-west-2 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_SHARE_ARN_US_WEST_2=$(aws ram list-resources --resource-owner SELF --resource-type ec2:TransitGateway --region us-west-2 --query \"resources[?contains(arn, '$TGW_ID_US_WEST_2')].resourceShareArn | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_WEST_2 --region us-west-2 --query 'length(resourceShareAssociations[?status==`ASSOCIATED`])' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "aws ram associate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_WEST_2 --principals 123456789012 --region us-west-2"
+            ],
+            "note": "Run P08-10 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-05"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P11-07",
+          "phase_id": "P11",
+          "title": "Undo P08-09: Move the workloads from vpc-acq-east1 to the new VPC",
+          "why": "Only if the migration must stop. Move the workloads back to the subnets of vpc-acq-east1. Keep the old VPC until the owners sign off. The new VPC can only be deleted when its interface count is 0.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "application-owner"
+          },
+          "region": "us-east-1",
+          "commands": [],
+          "console_path": "Move the workloads back to the subnets of vpc-acq-east1. Keep the old VPC until the owners sign off. The new VPC can only be deleted when its interface count is 0.",
+          "exports": [],
+          "recover": [
+            "export NEW_VPC_1=$(aws ec2 describe-vpcs --region us-east-1 --filters Name=tag:Name,Values=readdressed-vpc-acq-east1 --query 'Vpcs[0].VpcId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ec2 describe-network-interfaces --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query 'length(NetworkInterfaces)' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Run P08-09 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-06"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Going back does not restore the exact earlier state. Moving a database or stateful workload usually has a cut-over window that cannot be repeated cheaply.",
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 240
+        },
+        {
+          "step_id": "P11-08",
+          "phase_id": "P11",
+          "title": "Undo P08-08: Route the parent ranges through the transit gateway for the new VPC",
+          "why": "Only if the migration must stop. Removes the routes again.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query 'RouteTables[].RouteTableId' --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 delete-route --route-table-id $rt --destination-cidr-block $dest --region us-east-1; done; done"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export NEW_VPC_1=$(aws ec2 describe-vpcs --region us-east-1 --filters Name=tag:Name,Values=readdressed-vpc-acq-east1 --query 'Vpcs[0].VpcId' --output text)",
+            "export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query 'TransitGateways[0].TransitGatewayId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query \"length(RouteTables[].Routes[?TransitGatewayId=='$TGW_ID_US_EAST_1'][])\" --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "for rt in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$NEW_VPC_1 --region us-east-1 --query 'RouteTables[].RouteTableId' --output text); do for dest in 10.0.0.0/16 172.16.0.0/16; do aws ec2 create-route --route-table-id $rt --destination-cidr-block $dest --transit-gateway-id $TGW_ID_US_EAST_1 --region us-east-1; done; done"
+            ],
+            "note": "Run P08-08 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-07"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P11-09",
+          "phase_id": "P11",
+          "title": "Undo P08-06: Attach the new VPC to the transit gateway",
+          "why": "Only if the migration must stop. Traffic over the attachment stops. Wait for the state deleted before you delete the subnets or the VPC.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws ec2 delete-transit-gateway-vpc-attachment --transit-gateway-attachment-id $TGW_ATTACHMENT_1 --region us-east-1",
+            "for i in $(seq 40); do s=$(aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query 'TransitGatewayVpcAttachments[0].State' --output text); case \"$s\" in deleted) break;; esac; sleep 15; done; echo \"state: $s\""
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export NEW_VPC_1=$(aws ec2 describe-vpcs --region us-east-1 --filters Name=tag:Name,Values=readdressed-vpc-acq-east1 --query 'Vpcs[0].VpcId' --output text)",
+            "export NEW_SUBNET_1_1=$(aws ec2 describe-subnets --region us-east-1 --filters Name=vpc-id,Values=$NEW_VPC_1 Name=cidr-block,Values=10.2.1.0/24 --query 'Subnets[0].SubnetId' --output text)",
+            "export NEW_SUBNET_1_2=$(aws ec2 describe-subnets --region us-east-1 --filters Name=vpc-id,Values=$NEW_VPC_1 Name=cidr-block,Values=10.2.2.0/24 --query 'Subnets[0].SubnetId' --output text)",
+            "export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_ATTACHMENT_1=$(aws ec2 describe-transit-gateway-vpc-attachments --region us-east-1 --filters Name=vpc-id,Values=$NEW_VPC_1 Name=transit-gateway-id,Values=$TGW_ID_US_EAST_1 --query 'TransitGatewayVpcAttachments[0].TransitGatewayAttachmentId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids $TGW_ATTACHMENT_1 --region us-east-1 --query 'TransitGatewayVpcAttachments[0].State' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "export TGW_ATTACHMENT_1=$(aws ec2 create-transit-gateway-vpc-attachment --transit-gateway-id $TGW_ID_US_EAST_1 --vpc-id $NEW_VPC_1 --subnet-ids $NEW_SUBNET_1_1 $NEW_SUBNET_1_2 --region us-east-1 --query TransitGatewayVpcAttachment.TransitGatewayAttachmentId --output text)"
+            ],
+            "note": "Run P08-06 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-08"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P11-10",
+          "phase_id": "P11",
+          "title": "Undo P08-04: Share the transit gateway in us-east-1 with the account",
+          "why": "Only if the migration must stop. Run in the same network account. Delete the attachments first.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "parent-management account",
+            "role": "network-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws ram disassociate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_EAST_1 --principals 123456789012 --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TGW_ID_US_EAST_1=$(aws ec2 describe-transit-gateways --region us-east-1 --query 'TransitGateways[0].TransitGatewayId' --output text)",
+            "export TGW_SHARE_ARN_US_EAST_1=$(aws ram list-resources --resource-owner SELF --resource-type ec2:TransitGateway --region us-east-1 --query \"resources[?contains(arn, '$TGW_ID_US_EAST_1')].resourceShareArn | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ram get-resource-share-associations --association-type PRINCIPAL --principal 123456789012 --resource-share-arns $TGW_SHARE_ARN_US_EAST_1 --region us-east-1 --query 'length(resourceShareAssociations[?status==`ASSOCIATED`])' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "aws ram associate-resource-share --resource-share-arn $TGW_SHARE_ARN_US_EAST_1 --principals 123456789012 --region us-east-1"
+            ],
+            "note": "Run P08-04 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-09"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P11-11",
+          "phase_id": "P11",
+          "title": "Undo P08-03: Build a replacement for vpc-acq-east1 on 10.2.0.0/16",
+          "why": "Only if the migration must stop. Safe while nothing runs in the new VPC and the attachment is deleted. First remove everything you built by hand in the new VPC (internet gateway, NAT gateway, endpoints, custom security groups and route tables), or delete-vpc fails with DependencyViolation.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "for s in $NEW_SUBNET_1_1 $NEW_SUBNET_1_2; do aws ec2 delete-subnet --subnet-id $s --region us-east-1; done",
+            "aws ec2 delete-vpc --vpc-id $NEW_VPC_1 --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export NEW_VPC_1=$(aws ec2 describe-vpcs --region us-east-1 --filters Name=tag:Name,Values=readdressed-vpc-acq-east1 --query 'Vpcs[0].VpcId' --output text)",
+            "export NEW_SUBNET_1_1=$(aws ec2 describe-subnets --region us-east-1 --filters Name=vpc-id,Values=$NEW_VPC_1 Name=cidr-block,Values=10.2.1.0/24 --query 'Subnets[0].SubnetId' --output text)",
+            "export NEW_SUBNET_1_2=$(aws ec2 describe-subnets --region us-east-1 --filters Name=vpc-id,Values=$NEW_VPC_1 Name=cidr-block,Values=10.2.2.0/24 --query 'Subnets[0].SubnetId' --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws ec2 describe-vpcs --vpc-ids $NEW_VPC_1 --region us-east-1 2>&1 | grep -q InvalidVpcID.NotFound && echo OK-deleted || echo NOT-CONFIRMED"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "export NEW_VPC_1=$(aws ec2 create-vpc --cidr-block 10.2.0.0/16 --region us-east-1 --tag-specifications 'ResourceType=vpc,Tags=[{Key=Name,Value=readdressed-vpc-acq-east1}]' --query Vpc.VpcId --output text)",
+              "export NEW_SUBNET_1_1=$(aws ec2 create-subnet --vpc-id $NEW_VPC_1 --cidr-block 10.2.1.0/24 --availability-zone us-east-1a --region us-east-1 --query Subnet.SubnetId --output text)",
+              "export NEW_SUBNET_1_2=$(aws ec2 create-subnet --vpc-id $NEW_VPC_1 --cidr-block 10.2.2.0/24 --availability-zone us-east-1b --region us-east-1 --query Subnet.SubnetId --output text)"
+            ],
+            "note": "Run P08-03 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-10"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 30
+        },
+        {
+          "step_id": "P11-12",
+          "phase_id": "P11",
+          "title": "Undo P07-04: Enrol the account in Security Hub",
+          "why": "Only if the migration must stop. Run in the same administrator account.",
+          "run_as": {
+            "account_id": "111111111111",
+            "account_label": "log-archive account",
+            "role": "security-admin"
+          },
+          "region": null,
+          "commands": [
+            "for r in eu-west-1 us-east-1; do aws securityhub disassociate-members --region $r --account-ids 123456789012; aws securityhub delete-members --region $r --account-ids 123456789012; done"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export ACQUIRED_EMAIL='<the e-mail printed by P07-01>'"
+          ],
+          "check": {
+            "commands": [
+              "for r in eu-west-1 us-east-1; do aws securityhub get-members --region $r --account-ids 123456789012 --query 'Members[0].MemberStatus' --output text; done"
+            ],
+            "expect": "The check of P07-04 no longer passes: it fails or shows the old value."
+          },
+          "rollback": {
+            "commands": [
+              "for r in eu-west-1 us-east-1; do aws securityhub create-members --region $r --account-details AccountId=123456789012,Email=$ACQUIRED_EMAIL; done"
+            ],
+            "note": "Run P07-04 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-11"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P11-13",
+          "phase_id": "P11",
+          "title": "Undo P07-03: Make log-archive account the Security Hub delegated administrator",
+          "why": "Only if the migration must stop. Removes the delegation. Do this only if nothing else uses Security Hub members.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations deregister-delegated-administrator --account-id 111111111111 --service-principal securityhub.amazonaws.com"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws organizations list-delegated-administrators --service-principal securityhub.amazonaws.com --query 'DelegatedAdministrators[].Id' --output text"
+            ],
+            "expect": "The check of P07-03 no longer passes: it fails or shows the old value."
+          },
+          "rollback": {
+            "commands": [
+              "for r in eu-west-1 us-east-1; do aws securityhub enable-organization-admin-account --admin-account-id 111111111111 --region $r; done"
+            ],
+            "note": "Run P07-03 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-12"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P11-14",
+          "phase_id": "P11",
+          "title": "Undo P07-02: Enrol the account in GuardDuty",
+          "why": "Only if the migration must stop. Run in the same administrator account.",
+          "run_as": {
+            "account_id": "111111111111",
+            "account_label": "log-archive account",
+            "role": "security-admin"
+          },
+          "region": null,
+          "commands": [
+            "for r in eu-west-1 us-east-1; do aws guardduty disassociate-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query 'DetectorIds[0]' --output text) --account-ids 123456789012; aws guardduty delete-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query 'DetectorIds[0]' --output text) --account-ids 123456789012; done"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export ACQUIRED_EMAIL='<the e-mail printed by P07-01>'"
+          ],
+          "check": {
+            "commands": [
+              "for r in eu-west-1 us-east-1; do aws guardduty get-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query 'DetectorIds[0]' --output text) --account-ids 123456789012 --query 'Members[0].RelationshipStatus' --output text; done"
+            ],
+            "expect": "The check of P07-02 no longer passes: it fails or shows the old value."
+          },
+          "rollback": {
+            "commands": [
+              "for r in eu-west-1 us-east-1; do aws guardduty create-members --region $r --detector-id $(aws guardduty list-detectors --region $r --query 'DetectorIds[0]' --output text) --account-details AccountId=123456789012,Email=$ACQUIRED_EMAIL; done"
+            ],
+            "note": "Run P07-02 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-13"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 15
+        },
+        {
+          "step_id": "P11-15",
+          "phase_id": "P11",
+          "title": "Undo P06-01: Enroll the account in Control Tower",
+          "why": "Only if the migration must stop. First, in the management account: AWS Control Tower > Organization > select the account > Actions > Unmanage account when the console offers it. Otherwise terminate the account's provisioned product in AWS Service Catalog (Provisioned products, in the management account). Wait until it finishes. Then run the commands in the acquired account to remove the recorder Control Tower left behind (check the name first with describe-configuration-recorders), so that the old recorder can be restored. Baseline stacks and roles may remain: delete them by hand.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [
+            "aws configservice stop-configuration-recorder --configuration-recorder-name aws-controltower-BaselineConfigRecorder --region us-east-1",
+            "aws configservice delete-delivery-channel --region us-east-1 --delivery-channel-name \"$(aws configservice describe-delivery-channels --region us-east-1 --query 'DeliveryChannels[0].name' --output text)\"",
+            "aws configservice delete-configuration-recorder --configuration-recorder-name aws-controltower-BaselineConfigRecorder --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws configservice describe-configuration-recorders --region us-east-1 --query 'ConfigurationRecorders[].name' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Run P06-01 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-14"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Going back does not restore the exact earlier state. Enrolment creates baseline stacks, roles and a Config recorder. Unmanaging does not remove them.",
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 60
+        },
+        {
+          "step_id": "P11-16",
+          "phase_id": "P11",
+          "title": "Undo P05-01: Move the account to Root/Acquisitions",
+          "why": "Only if the migration must stop. Moves the account back to the root. SCPs of the root apply again.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations move-account --account-id 123456789012 --source-parent-id $TARGET_OU_ID --destination-parent-id r-ex01"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TARGET_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"OrganizationalUnits[?Name=='Acquisitions'].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "test \"$(aws organizations list-parents --child-id 123456789012 --query 'Parents[0].Id' --output text)\" = \"r-ex01\" && echo OK-at-root"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "aws organizations move-account --account-id 123456789012 --source-parent-id r-ex01 --destination-parent-id $TARGET_OU_ID"
+            ],
+            "note": "Run P05-01 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-15"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P11-17",
+          "phase_id": "P11",
+          "title": "Undo P04-01: Accept the invitation in the acquired account",
+          "why": "Only if the migration must stop. Run by the management account (987654321098). It fails for an account that is enrolled in Control Tower (unmanage it first) and the account needs a payment method and a support plan of its own. To join again, run the invitation step of P03 first (it creates a new invitation), then this step.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations remove-account-from-organization --account-id 123456789012"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export HANDSHAKE_ID=$(aws organizations list-handshakes-for-organization --query \"Handshakes[?State=='OPEN' && contains(Parties[].Id, '123456789012')].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws organizations list-accounts --query \"Accounts[?Id=='123456789012'].Id\" --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "export HANDSHAKE_ID=$(aws organizations list-handshakes-for-account --query \"Handshakes[?State=='OPEN' && Action=='INVITE'].Id | [0]\" --output text)",
+              "aws organizations accept-handshake --handshake-id $HANDSHAKE_ID"
+            ],
+            "note": "Run P04-01 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-16"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Going back does not restore the exact earlier state. Joining changes billing and applies the organization's policies. Leaving again needs a payment method and a support plan on the account.",
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P11-18",
+          "phase_id": "P11",
+          "title": "Undo P03-03: Attach the exception SCP to the target OU (only if you chose one in P01)",
+          "why": "Only if the migration must stop. Detaches the exception again.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations detach-policy --policy-id $EXCEPTION_POLICY_ID --target-id $TARGET_OU_ID"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export EXCEPTION_POLICY_ID='<id of the exception SCP>'",
+            "export TARGET_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"OrganizationalUnits[?Name=='Acquisitions'].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws organizations list-policies-for-target --target-id $TARGET_OU_ID --filter SERVICE_CONTROL_POLICY --query 'Policies[].Id' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "aws organizations attach-policy --policy-id $EXCEPTION_POLICY_ID --target-id $TARGET_OU_ID"
+            ],
+            "note": "Run P03-03 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-17"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 10
+        },
+        {
+          "step_id": "P11-19",
+          "phase_id": "P11",
+          "title": "Undo P03-02: Register Root/Acquisitions in Control Tower",
+          "why": "Only if the migration must stop. Console: AWS Control Tower > Organization > 'Root/Acquisitions' > Actions > Deregister OU. Wait until it finishes before you delete the OU.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": "us-east-1",
+          "commands": [],
+          "console_path": "Console: AWS Control Tower > Organization > 'Root/Acquisitions' > Actions > Deregister OU. Wait until it finishes before you delete the OU.",
+          "exports": [],
+          "recover": [
+            "export TARGET_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"OrganizationalUnits[?Name=='Acquisitions'].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws controltower list-enabled-baselines --region us-east-1 --query \"length(enabledBaselines[?contains(targetIdentifier, '$TARGET_OU_ID')])\" --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [],
+            "note": "Run P03-02 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-18"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 45
+        },
+        {
+          "step_id": "P11-20",
+          "phase_id": "P11",
+          "title": "Undo P03-01: Create the OU Root/Acquisitions",
+          "why": "Only if the migration must stop. Works only while the OU is empty and not registered in Control Tower. Delete inner OUs first if you created several.",
+          "run_as": {
+            "account_id": "987654321098",
+            "account_label": "management account",
+            "role": "management-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws organizations delete-organizational-unit --organizational-unit-id $TARGET_OU_ID"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [
+            "export TARGET_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"OrganizationalUnits[?Name=='Acquisitions'].Id | [0]\" --output text)"
+          ],
+          "check": {
+            "commands": [
+              "aws organizations list-organizational-units-for-parent --parent-id r-ex01 --query \"length(OrganizationalUnits[?Name=='Acquisitions'])\" --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "export TARGET_OU_ID=$(aws organizations create-organizational-unit --parent-id r-ex01 --name Acquisitions --query OrganizationalUnit.Id --output text)"
+            ],
+            "note": "Run P03-01 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-19"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P11-21",
+          "phase_id": "P11",
+          "title": "Undo P01-07: Create the AWSControlTowerExecution role",
+          "why": "Only if the migration must stop. Do this only before enrolment, or after the account is unmanaged. Control Tower keeps using the role while the account is enrolled.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws iam detach-role-policy --role-name AWSControlTowerExecution --policy-arn arn:aws:iam::aws:policy/AdministratorAccess",
+            "aws iam delete-role --role-name AWSControlTowerExecution"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws iam get-role --role-name AWSControlTowerExecution 2>&1 | grep -q NoSuchEntity && echo OK-removed || echo NOT-CONFIRMED"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "aws iam create-role --role-name AWSControlTowerExecution --assume-role-policy-document '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::987654321098:root\"},\"Action\":\"sts:AssumeRole\"}]}'",
+              "aws iam attach-role-policy --role-name AWSControlTowerExecution --policy-arn arn:aws:iam::aws:policy/AdministratorAccess"
+            ],
+            "note": "Run P01-07 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-20"
+          ],
+          "reversibility": "REVERSIBLE",
+          "hard_to_undo_reason": null,
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 5
+        },
+        {
+          "step_id": "P11-22",
+          "phase_id": "P11",
+          "title": "Undo P01-05: Delete the existing AWS Config recorders and delivery channels",
+          "why": "Only if the migration must stop. Recreates the recorder and delivery channel from the saved files. Config history already delivered to S3 is not touched. After Control Tower enrolment, first remove the Control Tower recorder (see the rollback of P06-01), or Config allows only one recorder.",
+          "run_as": {
+            "account_id": "123456789012",
+            "account_label": "acquired account",
+            "role": "acquired-account-admin"
+          },
+          "region": null,
+          "commands": [
+            "aws configservice put-configuration-recorder --cli-input-json file://config-recorder-us-east-1.json --region us-east-1",
+            "aws configservice put-delivery-channel --cli-input-json file://config-channel-us-east-1.json --region us-east-1",
+            "aws configservice start-configuration-recorder --configuration-recorder-name default --region us-east-1"
+          ],
+          "console_path": null,
+          "exports": [],
+          "recover": [],
+          "check": {
+            "commands": [
+              "aws configservice describe-configuration-recorders --region us-east-1 --query 'ConfigurationRecorders[].name' --output text"
+            ],
+            "expect": "The check shows the earlier state."
+          },
+          "rollback": {
+            "commands": [
+              "aws configservice stop-configuration-recorder --configuration-recorder-name default --region us-east-1",
+              "aws configservice delete-delivery-channel --region us-east-1 --delivery-channel-name \"$(aws configservice describe-delivery-channels --region us-east-1 --query 'DeliveryChannels[0].name' --output text)\"",
+              "aws configservice delete-configuration-recorder --configuration-recorder-name default --region us-east-1"
+            ],
+            "note": "Run P01-05 again.",
+            "run_as": null,
+            "verify": []
+          },
+          "depends_on": [
+            "P11-21"
+          ],
+          "reversibility": "HARD_TO_UNDO",
+          "hard_to_undo_reason": "Going back does not restore the exact earlier state. Deleting a recorder stops configuration history; the saved files recreate it but the gap stays.",
+          "severity": "INFO",
+          "addresses": [],
+          "est_minutes": 15
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

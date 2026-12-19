@@ -75,7 +75,7 @@
       "is_default": true,
       "subnets": [
         {
-          "subnet_id": "subnet-0def00000000001a",
+          "subnet_id": "subnet-0def000000000001a",
           "cidr_block": "172.31.0.0/20",
           "availability_zone": "us-east-1a",
           "is_public": false
@@ -104,13 +104,13 @@
       "is_default": false,
       "subnets": [
         {
-          "subnet_id": "subnet-0aaa00000000001a",
+          "subnet_id": "subnet-0aaa000000000001a",
           "cidr_block": "10.0.0.0/24",
           "availability_zone": "us-east-1a",
           "is_public": false
         },
         {
-          "subnet_id": "subnet-0aaa00000000001b",
+          "subnet_id": "subnet-0aaa000000000001b",
           "cidr_block": "10.0.1.0/24",
           "availability_zone": "us-east-1b",
           "is_public": false
@@ -139,7 +139,7 @@
       "is_default": false,
       "subnets": [
         {
-          "subnet_id": "subnet-0aaa00000000003a",
+          "subnet_id": "subnet-0aaa000000000003a",
           "cidr_block": "10.50.0.0/24",
           "availability_zone": "eu-west-1a",
           "is_public": false
