@@ -16,6 +16,10 @@ logger = logging.getLogger(__name__)
 
 MAX_PROMPT_CHARS = 20_000
 
+# Live bug: the MCP client waits 30 s for a reply by default, but the security and merge-plan
+# tools call Claude for about a minute and discovery can run up to the Lambda limit of 900 s.
+TOOL_TIMEOUT_SECONDS = 900
+
 # ``(settings, tools) -> callable(prompt) -> reply``. Tests and the local mode
 # pass their own factory.
 AgentFactory = Callable[[RuntimeSettings, list[Any]], Callable[[str], Any]]
@@ -33,6 +37,7 @@ def gateway_client(settings: RuntimeSettings) -> Any:
             endpoint=settings.gateway_url,
             aws_service=GATEWAY_SIGNING_SERVICE,
             aws_region=settings.region,
+            timeout=TOOL_TIMEOUT_SECONDS,
         )
     )
 
