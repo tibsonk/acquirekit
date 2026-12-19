@@ -60,7 +60,7 @@ from src.outputs.schemas.inventory_schema import (
 # field-level regex constraint always succeeds — what we want to test is the
 # *cross-field* model_validator, not the regex.
 _account_id_strategy: st.SearchStrategy[str] = st.from_regex(
-    r"^\d{12}$", fullmatch=True
+    r"^[0-9]{12}$", fullmatch=True
 )
 
 # A finite pool of role-name suffixes. The role-name segment is not what

@@ -21,7 +21,7 @@ Your first live run is the first one anyone has done. Go slowly, use a test acqu
 
 | Need | Detail | Check |
 |------|--------|-------|
-| Python 3.11 or newer | Runs the CLI, tests and CDK app | `python3 --version` |
+| Python 3.11 or newer (tested on 3.11 to 3.15) | Runs the CLI, tests and CDK app | `python3 --version` |
 | Node.js and the AWS CDK CLI | `npx aws-cdk@2` is enough | `node --version && npx --yes aws-cdk@2 --version` |
 | AWS CLI v2 | Credentials and verification | `aws --version` |
 | Docker (optional) | Only for the dev container | `docker --version` |

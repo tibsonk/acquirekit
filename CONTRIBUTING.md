@@ -41,7 +41,7 @@ Thank you for your interest in contributing to AcquireKit! This guide covers eve
    pip install -e ".[dev,deploy]"    # "deploy" is needed for the CDK stack tests
    ```
 
-   A devcontainer with Python 3.11 is available in `.devcontainer/`.
+   CI runs Python 3.11 to 3.15. A devcontainer with Python 3.11 (the minimum) is available in `.devcontainer/`.
 
    This installs AcquireKit in editable mode along with all testing and linting tools (pytest, hypothesis, moto, ruff, mypy).
 

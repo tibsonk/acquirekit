@@ -4,7 +4,7 @@ From install to your first report in about 10 minutes. Part 1 needs no AWS accou
 
 ## Part 1: offline demo (about 3 minutes)
 
-You need Python 3.11 or newer and git.
+You need Python 3.11 or newer (tested on 3.11 to 3.15) and git.
 
 ```bash
 git clone https://github.com/<OWNER>/acquirekit.git

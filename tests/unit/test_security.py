@@ -336,7 +336,7 @@ from pydantic import ValidationError
 
 def _st_12_digit_account_id() -> st.SearchStrategy[str]:
     """Generate a valid 12-digit AWS account ID string."""
-    return st.from_regex(r"\d{12}", fullmatch=True)
+    return st.from_regex(r"[0-9]{12}", fullmatch=True)
 
 
 @st.composite

@@ -27,7 +27,7 @@ Read next: [docs/project/product.md](docs/project/product.md) (goals and princip
 
 ## Conventions
 
-- Python 3.11+, type hints on every function, Pydantic v2, boto3, `logging` (no `print` in library code).
+- Python 3.11 or newer (CI covers 3.11 to 3.15), type hints on every function, Pydantic v2, boto3, `logging` (no `print` in library code).
 - Inclusive language: allowlist/denylist, primary/replica.
 - Tests: pytest, moto, hypothesis. Fixtures in `tests/fixtures/`.
 - Before you finish: `make check` must pass (ruff, mypy, diagram check, pytest). `make demo` must work offline.

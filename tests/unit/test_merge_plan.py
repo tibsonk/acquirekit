@@ -37,7 +37,7 @@ owner_st = st.sampled_from(list(Owner))
 priority_st = st.sampled_from(list(Priority))
 
 # Strategy for 12-digit AWS account IDs
-account_id_st = st.from_regex(r"^\d{12}$", fullmatch=True)
+account_id_st = st.from_regex(r"^[0-9]{12}$", fullmatch=True)
 
 
 @st.composite

@@ -635,7 +635,7 @@ from src.outputs.schemas.inventory_schema import Severity
 
 def _st_12_digit_account_id() -> st.SearchStrategy[str]:
     """Generate a valid 12-digit AWS account ID string."""
-    return st.from_regex(r"\d{12}", fullmatch=True)
+    return st.from_regex(r"[0-9]{12}", fullmatch=True)
 
 
 def _st_conflict_entry(conflict_id_suffix: st.SearchStrategy[str]) -> st.SearchStrategy[ConflictEntry]:
@@ -1437,7 +1437,7 @@ def st_environment_inventory_for_cidr(draw: st.DrawFn) -> EnvironmentInventory:
     Focuses on the vpcs field (which is what CIDRAnalyzer consumes) while
     keeping the rest of the inventory minimal but valid.
     """
-    account_id = draw(st.from_regex(r"\d{12}", fullmatch=True))
+    account_id = draw(st.from_regex(r"[0-9]{12}", fullmatch=True))
     vpcs = draw(st.lists(_st_vpc_summary(), min_size=1, max_size=4))
 
     return EnvironmentInventory(
@@ -3302,7 +3302,7 @@ from src.agent.tools.conflicts import IAMAnalyzer
 
 def _st_12_digit_id() -> st.SearchStrategy[str]:
     """Generate a valid 12-digit AWS account ID."""
-    return st.from_regex(r"\d{12}", fullmatch=True)
+    return st.from_regex(r"[0-9]{12}", fullmatch=True)
 
 
 @st.composite
@@ -5026,7 +5026,7 @@ def st_inventory_with_overlapping_cidrs(draw: st.DrawFn) -> tuple[EnvironmentInv
     shared_cidr = "10.0.0.0/16"
 
     # Acquired side
-    acq_account = draw(st.from_regex(r"\d{12}", fullmatch=True))
+    acq_account = draw(st.from_regex(r"[0-9]{12}", fullmatch=True))
     acq_vpcs = [
         VpcSummary(
             vpc_id="vpc-acq-0001",
@@ -5056,7 +5056,7 @@ def st_inventory_with_overlapping_cidrs(draw: st.DrawFn) -> tuple[EnvironmentInv
     )
 
     # Parent side — same CIDR guarantees overlap
-    par_account = draw(st.from_regex(r"\d{12}", fullmatch=True))
+    par_account = draw(st.from_regex(r"[0-9]{12}", fullmatch=True))
     par_vpcs = [
         VpcSummary(
             vpc_id="vpc-par-0001",

@@ -82,7 +82,7 @@ _RESOURCE_TYPE_POOL: tuple[str, ...] = (
 )
 
 # 12-digit AWS account ID strategy.
-_account_id_strategy = st.from_regex(r"^\d{12}$", fullmatch=True)
+_account_id_strategy = st.from_regex(r"^[0-9]{12}$", fullmatch=True)
 
 
 def _resource_entry_strategy() -> st.SearchStrategy[ResourceEntry]:

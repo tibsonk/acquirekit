@@ -57,7 +57,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details including IAM 
 
 ## Prerequisites
 
-- Python 3.11+
+- Python 3.11 or newer (tested on 3.11 to 3.15)
 - AWS CLI configured with parent account credentials
 - Amazon Bedrock access (Claude Sonnet model)
 - Target account with `AcquireKitReadOnlyRole` deployed
