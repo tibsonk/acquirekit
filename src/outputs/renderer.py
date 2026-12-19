@@ -45,9 +45,7 @@ class InventoryRenderer:
             template_dir = Path(__file__).parent / "templates"
         self._template_dir = template_dir
 
-    def write_json(
-        self, inventory: EnvironmentInventory, path: Path
-    ) -> Path:
+    def write_json(self, inventory: EnvironmentInventory, path: Path) -> Path:
         """Serialize ``inventory`` to JSON and write it to ``path``.
 
         The output is produced via
@@ -83,9 +81,7 @@ class InventoryRenderer:
         """
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(
-                inventory.model_dump_json(indent=2), encoding="utf-8"
-            )
+            path.write_text(inventory.model_dump_json(indent=2), encoding="utf-8")
         except OSError as exc:
             raise OutputWriteError(
                 f"Failed to write inventory JSON to {path}: {exc}",
@@ -93,9 +89,7 @@ class InventoryRenderer:
             ) from exc
         return path
 
-    def write_markdown(
-        self, inventory: EnvironmentInventory, path: Path
-    ) -> Path:
+    def write_markdown(self, inventory: EnvironmentInventory, path: Path) -> Path:
         """Render the inventory Markdown report and write it to ``path``.
 
         The renderer constructs a fresh
@@ -153,7 +147,8 @@ class InventoryRenderer:
                 file raises ``OSError``. The inventory is attached as
                 ``exc.inventory``.
         """
-        env = jinja2.Environment(
+        # Bandit B701 is a false positive here: output is Markdown, not HTML; escaping would corrupt it. HTML output must use autoescape=True
+        env = jinja2.Environment(  # nosec B701
             loader=jinja2.FileSystemLoader(str(self._template_dir)),
             autoescape=False,
             undefined=jinja2.StrictUndefined,

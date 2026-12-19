@@ -183,7 +183,7 @@ def _make_conflict_id(conflict_type: ConflictType, *key_parts: str) -> str:
         generation — not for any security purpose.
     """
     canonical_key = "|".join(sorted(key_parts))
-    digest = hashlib.sha1(canonical_key.encode("utf-8")).hexdigest()[:12]
+    digest = hashlib.sha1(canonical_key.encode("utf-8"), usedforsecurity=False).hexdigest()[:12]
     return f"{conflict_type.value}-{digest}"
 
 
@@ -308,18 +308,12 @@ class CIDRAnalyzer:
         """
         labeled: list[_LabeledCidr] = []
         for vpc in inventory.vpcs:
-            labeled.append(
-                _LabeledCidr(vpc.cidr_block, "vpc", vpc.vpc_id, vpc.region)
-            )
+            labeled.append(_LabeledCidr(vpc.cidr_block, "vpc", vpc.vpc_id, vpc.region))
             for extra_cidr in vpc.additional_cidr_blocks:
-                labeled.append(
-                    _LabeledCidr(extra_cidr, "vpc", vpc.vpc_id, vpc.region)
-                )
+                labeled.append(_LabeledCidr(extra_cidr, "vpc", vpc.vpc_id, vpc.region))
             for subnet in vpc.subnets:
                 labeled.append(
-                    _LabeledCidr(
-                        subnet.cidr_block, "subnet", subnet.subnet_id, vpc.region
-                    )
+                    _LabeledCidr(subnet.cidr_block, "subnet", subnet.subnet_id, vpc.region)
                 )
         return labeled
 
@@ -336,16 +330,13 @@ class CIDRAnalyzer:
         and recorded as an :class:`AnalysisWarning` (Requirement 2.9); it never
         propagates as an exception.
         """
-        parsed: list[
-            tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, _LabeledCidr]
-        ] = []
+        parsed: list[tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, _LabeledCidr]] = []
         for item in labeled:
             try:
                 net = ipaddress.ip_network(item.cidr, strict=False)
             except ValueError as exc:
                 message = (
-                    f"malformed {side} {item.level} CIDR "
-                    f"{item.cidr!r} on {item.owner_id}: {exc}"
+                    f"malformed {side} {item.level} CIDR {item.cidr!r} on {item.owner_id}: {exc}"
                 )
                 logger.warning("CIDRAnalyzer skipping %s", message)
                 warnings.append(
@@ -401,9 +392,7 @@ class CIDRAnalyzer:
                 overlap_range = str(overlap_net)
 
                 # Order-independent ID from the sorted CIDR pair (Req 2.10).
-                conflict_id = _make_conflict_id(
-                    ConflictType.CIDR_OVERLAP, item_a.cidr, item_b.cidr
-                )
+                conflict_id = _make_conflict_id(ConflictType.CIDR_OVERLAP, item_a.cidr, item_b.cidr)
                 if conflict_id in seen_ids:
                     continue
                 seen_ids.add(conflict_id)
@@ -562,9 +551,7 @@ class NamingAnalyzer:
                     key = f"{key}@{resource.region}"
                 index[key] = (name, resource.arn, resource.region)
             except Exception as exc:  # pragma: no cover - defensive guard
-                message = (
-                    f"skipping malformed {side} {resource_type} resource: {exc}"
-                )
+                message = f"skipping malformed {side} {resource_type} resource: {exc}"
                 logger.warning("NamingAnalyzer %s", message)
                 warnings.append(
                     AnalysisWarning(
@@ -606,9 +593,7 @@ class NamingAnalyzer:
         (Requirement 3.8), and the ARN-or-ID resource references
         (Requirement 3.7) so the three resource classes stay consistent.
         """
-        conflict_id = _make_conflict_id(
-            ConflictType.NAMING_COLLISION, *key_parts
-        )
+        conflict_id = _make_conflict_id(ConflictType.NAMING_COLLISION, *key_parts)
         resolution = (
             f"Apply a naming prefix convention before integration: rename the "
             f"acquired {resource_class} to 'acquired-{display_name}' (or adopt "
@@ -630,8 +615,7 @@ class NamingAnalyzer:
             conflict_type=ConflictType.NAMING_COLLISION,
             severity=severity,
             title=(
-                f"Naming collision ({resource_class}): "
-                f"'{display_name}' exists in both accounts"
+                f"Naming collision ({resource_class}): '{display_name}' exists in both accounts"
             ),
             description=(
                 f"The {resource_class} name '{display_name}' is present in both "
@@ -684,11 +668,17 @@ class NamingAnalyzer:
 
         # --- S3 buckets: case-INSENSITIVE name match → CRITICAL (Req 3.2/3.5) -
         acq_buckets = self._resource_index(
-            acquired, _S3_BUCKET_TYPE, "acquired", warnings,
+            acquired,
+            _S3_BUCKET_TYPE,
+            "acquired",
+            warnings,
             case_insensitive=True,
         )
         par_buckets = self._resource_index(
-            parent, _S3_BUCKET_TYPE, "parent", warnings,
+            parent,
+            _S3_BUCKET_TYPE,
+            "parent",
+            warnings,
             case_insensitive=True,
         )
         for key in acq_buckets.keys() & par_buckets.keys():
@@ -712,11 +702,17 @@ class NamingAnalyzer:
 
         # --- Lambda: case-sensitive, SAME-region name match → MEDIUM (3.3/3.6)
         acq_lambdas = self._resource_index(
-            acquired, _LAMBDA_FUNCTION_TYPE, "acquired", warnings,
+            acquired,
+            _LAMBDA_FUNCTION_TYPE,
+            "acquired",
+            warnings,
             by_region=True,
         )
         par_lambdas = self._resource_index(
-            parent, _LAMBDA_FUNCTION_TYPE, "parent", warnings,
+            parent,
+            _LAMBDA_FUNCTION_TYPE,
+            "parent",
+            warnings,
             by_region=True,
         )
         for key in acq_lambdas.keys() & par_lambdas.keys():
@@ -833,13 +829,9 @@ class IAMAnalyzer:
         if isinstance(raw, str):
             parsed = json.loads(raw)
             if not isinstance(parsed, dict):
-                raise ValueError(
-                    f"trust policy JSON is not an object: {type(parsed).__name__}"
-                )
+                raise ValueError(f"trust policy JSON is not an object: {type(parsed).__name__}")
             return parsed
-        raise ValueError(
-            f"unsupported trust policy type: {type(raw).__name__}"
-        )
+        raise ValueError(f"unsupported trust policy type: {type(raw).__name__}")
 
     @staticmethod
     def _as_list(value: object) -> list[Any]:
@@ -893,9 +885,7 @@ class IAMAnalyzer:
         return None
 
     @classmethod
-    def _classify_principal(
-        cls, principal: object
-    ) -> tuple[bool, set[str]]:
+    def _classify_principal(cls, principal: object) -> tuple[bool, set[str]]:
         """Inspect a statement ``Principal`` for wildcards and account IDs.
 
         Returns ``(has_wildcard, account_ids)`` where:
@@ -998,14 +988,10 @@ class IAMAnalyzer:
                     # a wildcard principal is not a contradiction.
                     if stmt.get("Effect") != "Allow":
                         continue
-                    has_wildcard, account_ids = self._classify_principal(
-                        stmt.get("Principal")
-                    )
+                    has_wildcard, account_ids = self._classify_principal(stmt.get("Principal"))
                     role_has_wildcard = role_has_wildcard or has_wildcard
                     external_accounts |= {
-                        acct
-                        for acct in account_ids
-                        if acct not in allowed_accounts
+                        acct for acct in account_ids if acct not in allowed_accounts
                     }
                     if self._statement_is_allow_all(stmt):
                         trust_allow_all = True
@@ -1021,14 +1007,11 @@ class IAMAnalyzer:
                             ),
                             conflict_type=ConflictType.IAM_CONTRADICTION,
                             severity=Severity.CRITICAL,
-                            title=(
-                                f"Wildcard trust principal on IAM role "
-                                f"'{role_name}'"
-                            ),
+                            title=(f"Wildcard trust principal on IAM role '{role_name}'"),
                             description=(
                                 f"Acquired IAM role '{role_name}' ({role_arn}) "
                                 f"has a trust policy statement that allows "
-                                f"`\"Principal\": \"*\"` — any AWS principal may "
+                                f'`"Principal": "*"` — any AWS principal may '
                                 f"assume this role. This is a critical "
                                 f"contradiction that must be remediated before "
                                 f"any cross-account trust is granted during "
@@ -1047,9 +1030,7 @@ class IAMAnalyzer:
                             metadata={
                                 "role_name": role_name,
                                 "role_arn": role_arn,
-                                "offending_clause": (
-                                    'trust policy Allow with "Principal": "*"'
-                                ),
+                                "offending_clause": ('trust policy Allow with "Principal": "*"'),
                                 "contradiction": "wildcard_principal",
                             },
                         )
@@ -1096,8 +1077,7 @@ class IAMAnalyzer:
                                 "role_arn": role_arn,
                                 "external_account_id": account_id,
                                 "offending_clause": (
-                                    f"trust policy Allow to AWS account "
-                                    f"{account_id}"
+                                    f"trust policy Allow to AWS account {account_id}"
                                 ),
                                 "contradiction": "external_account_trust",
                             },
@@ -1145,9 +1125,7 @@ class IAMAnalyzer:
                                 "role_arn": role_arn,
                                 "policy_arn": policy_arn,
                                 "policy_name": policy_name,
-                                "offending_clause": (
-                                    f"attached managed policy {policy_name}"
-                                ),
+                                "offending_clause": (f"attached managed policy {policy_name}"),
                                 "contradiction": "overly_permissive_policy",
                             },
                         )
@@ -1166,15 +1144,12 @@ class IAMAnalyzer:
                             ),
                             conflict_type=ConflictType.IAM_CONTRADICTION,
                             severity=Severity.HIGH,
-                            title=(
-                                f"Allow-all policy statement on IAM role "
-                                f"'{role_name}'"
-                            ),
+                            title=(f"Allow-all policy statement on IAM role '{role_name}'"),
                             description=(
                                 f"Acquired IAM role '{role_name}' ({role_arn}) "
                                 f"has a policy statement granting "
-                                f"`\"Effect\": \"Allow\"` on `\"Action\": \"*\"` "
-                                f"and `\"Resource\": \"*\"`. This unrestricted "
+                                f'`"Effect": "Allow"` on `"Action": "*"` '
+                                f'and `"Resource": "*"`. This unrestricted '
                                 f"grant contradicts least-privilege standards "
                                 f"and should be scoped down before integration."
                             ),
@@ -1189,9 +1164,7 @@ class IAMAnalyzer:
                             metadata={
                                 "role_name": role_name,
                                 "role_arn": role_arn,
-                                "offending_clause": (
-                                    'Allow on "Action": "*", "Resource": "*"'
-                                ),
+                                "offending_clause": ('Allow on "Action": "*", "Resource": "*"'),
                                 "contradiction": "overly_permissive_policy",
                             },
                         )
@@ -1236,9 +1209,7 @@ _OPEN_IPV4: str = "0.0.0.0/0"
 #   3306  MySQL/Aurora       5432  PostgreSQL
 #   1433  MS SQL Server      27017 MongoDB
 #   6379  Redis
-_SENSITIVE_PORTS: frozenset[int] = frozenset(
-    {22, 3389, 3306, 5432, 1433, 27017, 6379}
-)
+_SENSITIVE_PORTS: frozenset[int] = frozenset({22, 3389, 3306, 5432, 1433, 27017, 6379})
 
 
 class SecurityGroupAnalyzer:
@@ -1419,9 +1390,7 @@ class SecurityGroupAnalyzer:
         return any(low <= port <= high for port in _SENSITIVE_PORTS)
 
     @staticmethod
-    def _port_label(
-        from_port: int | None, to_port: int | None, protocol: str
-    ) -> str:
+    def _port_label(from_port: int | None, to_port: int | None, protocol: str) -> str:
         """Render a human-readable port-range label for titles / descriptions."""
         if protocol == "-1":
             return "all ports (all protocols)"
@@ -1456,20 +1425,13 @@ class SecurityGroupAnalyzer:
         entry are included. Malformed CIDRs are skipped with an
         :class:`AnalysisWarning` (Req 9.2).
         """
-        networks: list[
-            tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, str]
-        ] = []
+        networks: list[tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, str]] = []
         for vpc in parent.vpcs:
             for cidr in [vpc.cidr_block, *vpc.additional_cidr_blocks]:
                 try:
-                    networks.append(
-                        (ipaddress.ip_network(cidr, strict=False), vpc.vpc_id)
-                    )
+                    networks.append((ipaddress.ip_network(cidr, strict=False), vpc.vpc_id))
                 except ValueError as exc:
-                    message = (
-                        f"malformed parent VPC CIDR {cidr!r} on {vpc.vpc_id}: "
-                        f"{exc}"
-                    )
+                    message = f"malformed parent VPC CIDR {cidr!r} on {vpc.vpc_id}: {exc}"
                     logger.warning("SecurityGroupAnalyzer skipping %s", message)
                     warnings.append(
                         AnalysisWarning(
@@ -1646,10 +1608,7 @@ class SecurityGroupAnalyzer:
                 conflict_id=conflict_id,
                 conflict_type=ConflictType.SECURITY_GROUP_OVERLAP,
                 severity=severity,
-                title=(
-                    f"Security group {sg_id} allows {port_label} from "
-                    f"{_OPEN_IPV4}"
-                ),
+                title=(f"Security group {sg_id} allows {port_label} from {_OPEN_IPV4}"),
                 description=(
                     f"Acquired security group {sg_id}"
                     + (f" (VPC {vpc_id})" if vpc_id else "")
@@ -1689,12 +1648,8 @@ class SecurityGroupAnalyzer:
         to_port: int | None,
         protocol: str,
         port_label: str,
-        parent_vpc_nets: list[
-            tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, str]
-        ],
-        parent_ingress_nets: list[
-            ipaddress.IPv4Network | ipaddress.IPv6Network
-        ],
+        parent_vpc_nets: list[tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, str]],
+        parent_ingress_nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network],
         warnings: list[AnalysisWarning],
     ) -> None:
         """Flag acquired ingress overlapping a parent VPC CIDR (Req 5.1).
@@ -1709,10 +1664,7 @@ class SecurityGroupAnalyzer:
         try:
             source_net = ipaddress.ip_network(cidr, strict=False)
         except ValueError as exc:
-            message = (
-                f"malformed source CIDR {cidr!r} on acquired security group "
-                f"{sg_id!r}: {exc}"
-            )
+            message = f"malformed source CIDR {cidr!r} on acquired security group {sg_id!r}: {exc}"
             logger.warning("SecurityGroupAnalyzer skipping %s", message)
             warnings.append(
                 AnalysisWarning(
@@ -1897,9 +1849,7 @@ class QuotaAnalyzer:
                     continue
                 counts[resource.region] = counts.get(resource.region, 0) + 1
             except Exception as exc:  # pragma: no cover - defensive guard
-                message = (
-                    f"skipping malformed {side} {_EIP_TYPE} resource: {exc}"
-                )
+                message = f"skipping malformed {side} {_EIP_TYPE} resource: {exc}"
                 logger.warning("QuotaAnalyzer %s", message)
                 warnings.append(
                     AnalysisWarning(
@@ -2125,8 +2075,7 @@ class BaselineLoader:
             raw = baseline_path.read_bytes()
         except OSError as exc:
             message = (
-                f"Unable to read parent baseline file {str(baseline_path)!r}: "
-                f"{exc.strerror or exc}"
+                f"Unable to read parent baseline file {str(baseline_path)!r}: {exc.strerror or exc}"
             )
             logger.error("BaselineLoader %s", message)
             raise BaselineLoadError(message) from exc
@@ -2255,9 +2204,7 @@ class ConflictDetector:
         for analyzer in self.analyzers:
             analyzer_name = getattr(analyzer, "name", analyzer.__class__.__name__)
             try:
-                analyzer_conflicts, analyzer_warnings = analyzer.analyze(
-                    acquired, parent
-                )
+                analyzer_conflicts, analyzer_warnings = analyzer.analyze(acquired, parent)
                 conflicts.extend(analyzer_conflicts)
                 warnings.extend(analyzer_warnings)
             except Exception as exc:  # noqa: BLE001 — fault isolation is the point.
@@ -2352,12 +2299,8 @@ class ConflictDetector:
         by_type: dict[ConflictType, int] = {}
         by_severity: dict[Severity, int] = {}
         for conflict in conflicts:
-            by_type[conflict.conflict_type] = (
-                by_type.get(conflict.conflict_type, 0) + 1
-            )
-            by_severity[conflict.severity] = (
-                by_severity.get(conflict.severity, 0) + 1
-            )
+            by_type[conflict.conflict_type] = by_type.get(conflict.conflict_type, 0) + 1
+            by_severity[conflict.severity] = by_severity.get(conflict.severity, 0) + 1
 
         return ConflictSummary(
             total_conflicts=len(conflicts),
@@ -2410,10 +2353,7 @@ def _load_acquired_inventory(path: Path) -> EnvironmentInventory:
     try:
         raw = path.read_bytes()
     except OSError as exc:
-        message = (
-            f"Unable to read acquired inventory file {str(path)!r}: "
-            f"{exc.strerror or exc}"
-        )
+        message = f"Unable to read acquired inventory file {str(path)!r}: {exc.strerror or exc}"
         logger.error("%s", message)
         raise BaselineLoadError(message) from exc
     return EnvironmentInventory.model_validate_json(raw)
@@ -2515,8 +2455,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _EXIT_OUTPUT_ERROR
 
     logger.info(
-        "Detected %d conflict(s) across %d type(s); %d analysis warning(s). "
-        "Wrote %s and %s.",
+        "Detected %d conflict(s) across %d type(s); %d analysis warning(s). Wrote %s and %s.",
         report.summary.total_conflicts,
         len(report.summary.conflicts_by_type),
         len(report.analysis_warnings),

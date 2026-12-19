@@ -2,7 +2,7 @@
 
 For a new agent (AI or person) who will deploy AcquireKit. Every command is a plain shell command. Run commands from the repository root unless noted. Account IDs, ExternalIds and role ARNs below are placeholders (`<PARENT_ACCOUNT_ID>`, `<ACQUIRED_ACCOUNT_ID>`, `<EXTERNAL_ID>`).
 
-Rules for working in this repo are in [AGENTS.md](../AGENTS.md). Read its safety rules first.
+Rules for working in this repo are in `AGENTS.md` (repository root). Read its safety rules first.
 
 ## 1. Project status
 
@@ -31,7 +31,7 @@ Your first live run is the first one anyone has done. Go slowly, use a test acqu
 | CDK bootstrap | Once per parent account and region | `npx --yes aws-cdk@2 bootstrap aws://<PARENT_ACCOUNT_ID>/<REGION>` |
 | Graphviz (optional) | Only for `make diagrams` | `dot -V` |
 
-Model ID used by default: `anthropic.claude-sonnet-4-20250514`. If your region needs an inference profile, set `ACQUIREKIT_MODEL_ID` to the profile ID and check that `InvokeSonnetOnly` in the role still matches it.
+The code calls Claude Sonnet 4.6 through a cross-region inference profile chosen from `ACQUIREKIT_REGION` (for example `us.anthropic.claude-sonnet-4-6`). Set `ACQUIREKIT_MODEL_ID` to pin another ID. The role's `InvokeSonnetOnly` statement must allow that profile and the foundation model in every region the profile routes to (see docs/SETUP.md, "Model and region").
 
 ## 3. IAM roles
 
@@ -157,6 +157,15 @@ deploy/scripts/setup_cross_account_role.sh
 
 The script prints the `RoleArn`. Share the ExternalId with the parent-side operator through a separate channel.
 
+**Step 8. Store the ExternalId for the agent (parent account).** The agent never receives the ExternalId as a parameter. The Lambdas read it from Secrets Manager by account alias. The secret name is `<prefix><alias>`, where `<prefix>` is the Lambda environment variable `ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX`:
+
+```bash
+aws secretsmanager create-secret --name "acquirekit/external-id/<ACCOUNT_ALIAS>" \
+  --secret-string "$EXTERNAL_ID"
+```
+
+With the prefix `acquirekit/external-id/`, the agent calls `run_discovery` with `account_alias=<ACCOUNT_ALIAS>`. The Lambda role needs `secretsmanager:GetSecretValue` on that prefix only.
+
 ## 7. Verify
 
 1. Parent identity: `aws sts get-caller-identity` shows the parent account.
@@ -203,7 +212,8 @@ From `.env.example`:
 | `ACQUIREKIT_REGION` | Region for Bedrock, STS and the CDK deploy | `us-east-1` |
 | `ACQUIREKIT_PARENT_ACCOUNT_ID` | 12-digit parent account ID (CDK deploy) | `111111111111` (placeholder) |
 | `ACQUIREKIT_AGENT_ROLE_ARN` | Agent execution role ARN | `arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitAgentExecutionRole` |
-| `ACQUIREKIT_MODEL_ID` | Bedrock model for modules 2 and 4 | `anthropic.claude-sonnet-4-20250514` |
+| `ACQUIREKIT_MODEL_ID` | Bedrock model or inference profile for modules 2 and 4 | regional profile of `anthropic.claude-sonnet-4-6` |
+| `ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX` | Lambda only: prefix of the Secrets Manager secrets that hold ExternalIds | `acquirekit/external-id/` |
 | `ACQUIREKIT_BASELINE_PATH` | Directory of baseline JSON files | `./src/baselines/` |
 | `ACQUIREKIT_OUTPUT_PATH` | Default report directory | `./outputs/` |
 | `ACQUIREKIT_LAYER_DIR` | Optional: Lambda layer directory for the CDK stack | unset |

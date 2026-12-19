@@ -7,7 +7,7 @@
 ## AI / Agent Platform
 - **Amazon Bedrock AgentCore** (Managed Harness) hosts the agent, action groups map to Lambda-backed tools
 - **Claude Sonnet on Bedrock** for Module 4 (merge plan generation) and Module 2 (assessment reasoning)
-  - Model ID: `anthropic.claude-sonnet-4-20250514`
+  - Default model: Claude Sonnet 4.6 via a cross-region inference profile (`<us|eu|au|jp|global>.anthropic.claude-sonnet-4-6`), chosen from `ACQUIREKIT_REGION`. `ACQUIREKIT_MODEL_ID` overrides it. See docs/SETUP.md.
   - Use `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`
 - Agent system prompt enforces read-only behavior at the model layer
 
@@ -75,7 +75,6 @@ ipaddress           # stdlib, for CIDR overlap calculations
 ACQUIREKIT_REGION=us-east-1
 ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
 ACQUIREKIT_AGENT_ROLE_ARN=arn:aws:iam::<id>:role/AcquireKitAgentExecutionRole
-ACQUIREKIT_MODEL_ID=anthropic.claude-sonnet-4-20250514
 ACQUIREKIT_BASELINE_PATH=./src/baselines/
 ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```

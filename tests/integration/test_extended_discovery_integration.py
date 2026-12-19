@@ -67,24 +67,18 @@ _EXTENDED_RESOURCE_TYPES: set[str] = {
 def _purge_default_vpc(region: str) -> None:
     """Remove moto's auto-created default VPC so counts are deterministic."""
     ec2 = boto3.client("ec2", region_name=region)
-    default_vpcs = [
-        v for v in ec2.describe_vpcs()["Vpcs"] if v.get("IsDefault")
-    ]
+    default_vpcs = [v for v in ec2.describe_vpcs()["Vpcs"] if v.get("IsDefault")]
     for vpc in default_vpcs:
         vpc_id = vpc["VpcId"]
-        for subnet in ec2.describe_subnets(
-            Filters=[{"Name": "vpc-id", "Values": [vpc_id]}]
-        )["Subnets"]:
+        for subnet in ec2.describe_subnets(Filters=[{"Name": "vpc-id", "Values": [vpc_id]}])[
+            "Subnets"
+        ]:
             ec2.delete_subnet(SubnetId=subnet["SubnetId"])
         for igw in ec2.describe_internet_gateways(
             Filters=[{"Name": "attachment.vpc-id", "Values": [vpc_id]}]
         )["InternetGateways"]:
-            ec2.detach_internet_gateway(
-                InternetGatewayId=igw["InternetGatewayId"], VpcId=vpc_id
-            )
-            ec2.delete_internet_gateway(
-                InternetGatewayId=igw["InternetGatewayId"]
-            )
+            ec2.detach_internet_gateway(InternetGatewayId=igw["InternetGatewayId"], VpcId=vpc_id)
+            ec2.delete_internet_gateway(InternetGatewayId=igw["InternetGatewayId"])
         ec2.delete_vpc(VpcId=vpc_id)
 
 
@@ -171,9 +165,7 @@ def _seed_elb(region: str) -> None:
     vpc_id = vpcs[0]["VpcId"] if vpcs else None
     if vpc_id is None:
         return
-    subnets = ec2.describe_subnets(
-        Filters=[{"Name": "vpc-id", "Values": [vpc_id]}]
-    )["Subnets"]
+    subnets = ec2.describe_subnets(Filters=[{"Name": "vpc-id", "Values": [vpc_id]}])["Subnets"]
     if len(subnets) < 2:
         # Create a second subnet in a different AZ for the ALB requirement
         ec2.create_subnet(
@@ -181,9 +173,7 @@ def _seed_elb(region: str) -> None:
             CidrBlock="10.0.2.0/24",
             AvailabilityZone=f"{region}b",
         )
-        subnets = ec2.describe_subnets(
-            Filters=[{"Name": "vpc-id", "Values": [vpc_id]}]
-        )["Subnets"]
+        subnets = ec2.describe_subnets(Filters=[{"Name": "vpc-id", "Values": [vpc_id]}])["Subnets"]
     subnet_ids = [s["SubnetId"] for s in subnets[:2]]
 
     elbv2 = boto3.client("elbv2", region_name=region)
@@ -321,16 +311,18 @@ def _seed_iam_role() -> None:
     iam = boto3.client("iam", region_name="us-east-1")
     iam.create_role(
         RoleName="IntegrationTestRole",
-        AssumeRolePolicyDocument=json.dumps({
-            "Version": "2012-10-17",
-            "Statement": [
-                {
-                    "Effect": "Allow",
-                    "Principal": {"Service": "ec2.amazonaws.com"},
-                    "Action": "sts:AssumeRole",
-                }
-            ],
-        }),
+        AssumeRolePolicyDocument=json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {"Service": "ec2.amazonaws.com"},
+                        "Action": "sts:AssumeRole",
+                    }
+                ],
+            }
+        ),
     )
 
 
@@ -403,19 +395,13 @@ def test_full_profile_scan_discovers_all_extended_resource_types(
 
     # -- Assert: _source="extended" on every extended resource entry ----
     # Use the _source property itself for classification (Requirement 17.4).
-    extended_entries = [
-        r
-        for r in inventory.resources
-        if r.properties.get("_source") == "extended"
-    ]
+    extended_entries = [r for r in inventory.resources if r.properties.get("_source") == "extended"]
     assert len(extended_entries) > 0, "No extended resource entries found"
 
     # Verify the resource types of extended entries match expected set
     extended_types_found = {r.resource_type for r in extended_entries}
     missing_ext_types = _EXTENDED_RESOURCE_TYPES - extended_types_found
-    assert not missing_ext_types, (
-        f"Extended entries missing types: {sorted(missing_ext_types)}"
-    )
+    assert not missing_ext_types, f"Extended entries missing types: {sorted(missing_ext_types)}"
 
     for entry in extended_entries:
         assert entry.properties.get("_source") == "extended", (
@@ -424,11 +410,7 @@ def test_full_profile_scan_discovers_all_extended_resource_types(
         )
 
     # -- Assert: core resources also present with _source="core" --------
-    core_entries = [
-        r
-        for r in inventory.resources
-        if r.properties.get("_source") == "core"
-    ]
+    core_entries = [r for r in inventory.resources if r.properties.get("_source") == "core"]
     assert len(core_entries) > 0, "No core resource entries found"
     for entry in core_entries:
         assert entry.properties.get("_source") == "core", (
@@ -461,12 +443,10 @@ def test_full_profile_scan_discovers_all_extended_resource_types(
     md_text = md_path.read_text(encoding="utf-8")
 
     assert "## Extended Resources" in md_text, (
-        "Markdown report missing the '## Extended Resources' section "
-        "(Requirement 18.1)"
+        "Markdown report missing the '## Extended Resources' section (Requirement 18.1)"
     )
     assert "Extended resources were not compared against the parent baseline" in md_text, (
-        "Markdown report missing the extended resources disclaimer note "
-        "(Requirement 18.4)"
+        "Markdown report missing the extended resources disclaimer note (Requirement 18.4)"
     )
 
     # Verify the extended section mentions at least a few resource types
@@ -476,9 +456,7 @@ def test_full_profile_scan_discovers_all_extended_resource_types(
         "AWS::Route53::HostedZone",
         "AWS::CloudFront::Distribution",
     ):
-        assert rtype in md_text, (
-            f"Markdown extended section missing resource type {rtype!r}"
-        )
+        assert rtype in md_text, f"Markdown extended section missing resource type {rtype!r}"
 
     # -- Assert: JSON round-trip still works ---------------------------
     json_path = renderer.write_json(inventory, tmp_path / "inventory.json")

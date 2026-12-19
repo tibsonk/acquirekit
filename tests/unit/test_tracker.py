@@ -130,8 +130,8 @@ class TestConfigPoller:
         session_manager.client.return_value = mock_client
 
         if mock_responses:
-            mock_client.get_compliance_details_by_config_rule.side_effect = (
-                mock_responses.get("side_effect")
+            mock_client.get_compliance_details_by_config_rule.side_effect = mock_responses.get(
+                "side_effect"
             )
         else:
             mock_client.get_compliance_details_by_config_rule.return_value = {
@@ -184,18 +184,15 @@ class TestConfigPoller:
         mock_client = MagicMock()
         session_manager.client.return_value = mock_client
 
-        error_response = {
-            "Error": {"Code": "NoSuchConfigRuleException", "Message": "Not found"}
-        }
-        mock_client.get_compliance_details_by_config_rule.side_effect = (
-            ClientError(error_response, "GetComplianceDetailsByConfigRule")
+        error_response = {"Error": {"Code": "NoSuchConfigRuleException", "Message": "Not found"}}
+        mock_client.get_compliance_details_by_config_rule.side_effect = ClientError(
+            error_response, "GetComplianceDetailsByConfigRule"
         )
 
         poller = ConfigPoller(session_manager=session_manager)
         results = poller.poll_compliance(["missing-rule"])
         assert results["missing-rule"].error is not None
         assert "NoSuchConfigRuleException" in results["missing-rule"].error
-
 
     def test_access_denied_warning(self):
         """AccessDeniedException → warning, partial results."""
@@ -205,11 +202,9 @@ class TestConfigPoller:
         mock_client = MagicMock()
         session_manager.client.return_value = mock_client
 
-        error_response = {
-            "Error": {"Code": "AccessDeniedException", "Message": "Access denied"}
-        }
-        mock_client.get_compliance_details_by_config_rule.side_effect = (
-            ClientError(error_response, "GetComplianceDetailsByConfigRule")
+        error_response = {"Error": {"Code": "AccessDeniedException", "Message": "Access denied"}}
+        mock_client.get_compliance_details_by_config_rule.side_effect = ClientError(
+            error_response, "GetComplianceDetailsByConfigRule"
         )
 
         poller = ConfigPoller(session_manager=session_manager)
@@ -286,19 +281,31 @@ class TestBlockerDetector:
         """Linear chain A→B→C: only A completed → B unblocked, C blocked."""
         mappings = [
             TaskMapping(
-                task_id="A", phase_number=1, description="Task A",
-                owner="parent_team", priority="HIGH",
-                dependencies=[], mapped_config_rules=["rule-a"],
+                task_id="A",
+                phase_number=1,
+                description="Task A",
+                owner="parent_team",
+                priority="HIGH",
+                dependencies=[],
+                mapped_config_rules=["rule-a"],
             ),
             TaskMapping(
-                task_id="B", phase_number=1, description="Task B",
-                owner="parent_team", priority="HIGH",
-                dependencies=["A"], mapped_config_rules=["rule-b"],
+                task_id="B",
+                phase_number=1,
+                description="Task B",
+                owner="parent_team",
+                priority="HIGH",
+                dependencies=["A"],
+                mapped_config_rules=["rule-b"],
             ),
             TaskMapping(
-                task_id="C", phase_number=2, description="Task C",
-                owner="parent_team", priority="MEDIUM",
-                dependencies=["B"], mapped_config_rules=["rule-c"],
+                task_id="C",
+                phase_number=2,
+                description="Task C",
+                owner="parent_team",
+                priority="MEDIUM",
+                dependencies=["B"],
+                mapped_config_rules=["rule-c"],
             ),
         ]
         detector = BlockerDetector()
@@ -314,19 +321,31 @@ class TestBlockerDetector:
         """Circular dependency → all cycle members BLOCKED."""
         mappings = [
             TaskMapping(
-                task_id="X", phase_number=1, description="Task X",
-                owner="both", priority="HIGH",
-                dependencies=["Z"], mapped_config_rules=[],
+                task_id="X",
+                phase_number=1,
+                description="Task X",
+                owner="both",
+                priority="HIGH",
+                dependencies=["Z"],
+                mapped_config_rules=[],
             ),
             TaskMapping(
-                task_id="Y", phase_number=1, description="Task Y",
-                owner="both", priority="HIGH",
-                dependencies=["X"], mapped_config_rules=[],
+                task_id="Y",
+                phase_number=1,
+                description="Task Y",
+                owner="both",
+                priority="HIGH",
+                dependencies=["X"],
+                mapped_config_rules=[],
             ),
             TaskMapping(
-                task_id="Z", phase_number=1, description="Task Z",
-                owner="both", priority="HIGH",
-                dependencies=["Y"], mapped_config_rules=[],
+                task_id="Z",
+                phase_number=1,
+                description="Task Z",
+                owner="both",
+                priority="HIGH",
+                dependencies=["Y"],
+                mapped_config_rules=[],
             ),
         ]
         detector = BlockerDetector()
@@ -341,14 +360,22 @@ class TestBlockerDetector:
         """All deps completed → not blocked."""
         mappings = [
             TaskMapping(
-                task_id="A", phase_number=1, description="Task A",
-                owner="both", priority="HIGH",
-                dependencies=[], mapped_config_rules=[],
+                task_id="A",
+                phase_number=1,
+                description="Task A",
+                owner="both",
+                priority="HIGH",
+                dependencies=[],
+                mapped_config_rules=[],
             ),
             TaskMapping(
-                task_id="B", phase_number=1, description="Task B",
-                owner="both", priority="HIGH",
-                dependencies=["A"], mapped_config_rules=[],
+                task_id="B",
+                phase_number=1,
+                description="Task B",
+                owner="both",
+                priority="HIGH",
+                dependencies=["A"],
+                mapped_config_rules=[],
             ),
         ]
         detector = BlockerDetector()
@@ -359,9 +386,13 @@ class TestBlockerDetector:
         """Empty dependencies → never blocked."""
         mappings = [
             TaskMapping(
-                task_id="Solo", phase_number=1, description="Solo task",
-                owner="acquired_team", priority="LOW",
-                dependencies=[], mapped_config_rules=[],
+                task_id="Solo",
+                phase_number=1,
+                description="Solo task",
+                owner="acquired_team",
+                priority="LOW",
+                dependencies=[],
+                mapped_config_rules=[],
             ),
         ]
         detector = BlockerDetector()
@@ -453,7 +484,6 @@ class TestStatusResolver:
         progress, _ = resolver.resolve_statuses([mapping], compliance, {})
         assert progress[0].status == TaskStatus.IN_PROGRESS
 
-
     def test_mixed_non_compliant_in_progress(self):
         """Mixed with NON_COMPLIANT → IN_PROGRESS."""
         mapping = self._make_mapping(rules=["rule-1", "rule-2"])
@@ -469,9 +499,7 @@ class TestStatusResolver:
         """NOT_APPLICABLE treated as satisfied for completion."""
         mapping = self._make_mapping(rules=["rule-1"])
         compliance = {
-            "rule-1": ComplianceResult(
-                rule_name="rule-1", status=ComplianceStatus.NOT_APPLICABLE
-            ),
+            "rule-1": ComplianceResult(rule_name="rule-1", status=ComplianceStatus.NOT_APPLICABLE),
         }
         resolver = StatusResolver()
         progress, _ = resolver.resolve_statuses([mapping], compliance, {})
@@ -533,7 +561,6 @@ class TestDashboardRenderer:
             ),
         )
 
-
     def test_json_round_trips(self):
         """JSON output round-trips correctly."""
         status = self._make_status()
@@ -569,11 +596,16 @@ class TestDashboardRenderer:
         """Markdown has blockers section when blockers exist."""
         task_progress = [
             TaskProgress(
-                task_id="T-001", phase_number=1, description="Blocked task",
-                status=TaskStatus.BLOCKED, blockers=["T-000"],
+                task_id="T-001",
+                phase_number=1,
+                description="Blocked task",
+                status=TaskStatus.BLOCKED,
+                blockers=["T-000"],
             ),
             TaskProgress(
-                task_id="T-000", phase_number=1, description="Blocking task",
+                task_id="T-000",
+                phase_number=1,
+                description="Blocking task",
                 status=TaskStatus.IN_PROGRESS,
             ),
         ]
@@ -582,8 +614,12 @@ class TestDashboardRenderer:
             polled_at=datetime.now(UTC),
             task_progress=task_progress,
             summary=TrackerSummary(
-                total_tasks=2, completed=0, in_progress=1,
-                not_started=0, blocked=1, completion_percentage=0.0,
+                total_tasks=2,
+                completed=0,
+                in_progress=1,
+                not_started=0,
+                blocked=1,
+                completion_percentage=0.0,
             ),
             blockers=[
                 BlockerEntry(
@@ -616,8 +652,12 @@ class TestDashboardRenderer:
             polled_at=datetime.now(UTC),
             task_progress=[],
             summary=TrackerSummary(
-                total_tasks=0, completed=0, in_progress=0,
-                not_started=0, blocked=0, completion_percentage=0.0,
+                total_tasks=0,
+                completed=0,
+                in_progress=0,
+                not_started=0,
+                blocked=0,
+                completion_percentage=0.0,
             ),
         )
         with tempfile.TemporaryDirectory() as tmp:
@@ -637,39 +677,41 @@ class TestIntegrationTracker:
 
     def _make_valid_plan_json(self) -> str:
         """Create a minimal valid MergePlan JSON string."""
-        return json.dumps({
-            "schema_version": "1.0",
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [
-                {
-                    "phase_number": 1,
-                    "name": "Phase 1",
-                    "objectives": ["Secure the perimeter"],
-                    "estimated_duration_weeks": 1.0,
-                    "tasks": [
-                        {
-                            "task_id": "T1.1",
-                            "description": "Tighten security group rules",
-                            "owner": "acquired_team",
-                            "effort_hours": 4.0,
-                            "priority": "high",
-                            "dependencies": [],
-                            "is_quick_win": True,
-                        }
-                    ],
-                }
-            ],
-            "quick_wins": ["T1.1"],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 3,
-                "source_scorecard_available": True,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        return json.dumps(
+            {
+                "schema_version": "1.0",
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Phase 1",
+                        "objectives": ["Secure the perimeter"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Tighten security group rules",
+                                "owner": "acquired_team",
+                                "effort_hours": 4.0,
+                                "priority": "high",
+                                "dependencies": [],
+                                "is_quick_win": True,
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": ["T1.1"],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 3,
+                    "source_scorecard_available": True,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
 
     def test_valid_plan_loads(self):
         """Valid plan loads and produces TrackerResult."""
@@ -679,9 +721,7 @@ class TestIntegrationTracker:
             output_dir = Path(tmp) / "output"
 
             tracker = IntegrationTracker()
-            request = TrackerRequest(
-                plan_path=plan_path, output_dir=output_dir, live=False
-            )
+            request = TrackerRequest(plan_path=plan_path, output_dir=output_dir, live=False)
             result = tracker.track(request)
             assert result.tracker_status.summary.total_tasks == 1
             assert result.json_path.exists()
@@ -708,12 +748,9 @@ class TestIntegrationTracker:
             output_dir = Path(tmp) / "output"
 
             tracker = IntegrationTracker()
-            request = TrackerRequest(
-                plan_path=plan_path, output_dir=output_dir, live=False
-            )
+            request = TrackerRequest(plan_path=plan_path, output_dir=output_dir, live=False)
             with pytest.raises(ValidationError):
                 tracker.track(request)
-
 
     def test_dry_run_all_not_started(self):
         """Dry-run mode (no --live) produces all NOT_STARTED."""
@@ -723,56 +760,54 @@ class TestIntegrationTracker:
             output_dir = Path(tmp) / "output"
 
             tracker = IntegrationTracker()
-            request = TrackerRequest(
-                plan_path=plan_path, output_dir=output_dir, live=False
-            )
+            request = TrackerRequest(plan_path=plan_path, output_dir=output_dir, live=False)
             result = tracker.track(request)
             for tp in result.tracker_status.task_progress:
                 assert tp.status == TaskStatus.NOT_STARTED
 
     def test_empty_plan_zero_completion(self):
         """Empty plan → 0% completion."""
-        plan_json = json.dumps({
-            "schema_version": "1.0",
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [
-                {
-                    "phase_number": 1,
-                    "name": "Empty Phase",
-                    "objectives": ["Nothing to do"],
-                    "estimated_duration_weeks": 1.0,
-                    "tasks": [
-                        {
-                            "task_id": "T1.1",
-                            "description": "Placeholder task with no config mapping",
-                            "owner": "both",
-                            "effort_hours": 1.0,
-                            "priority": "low",
-                            "dependencies": [],
-                        }
-                    ],
-                }
-            ],
-            "quick_wins": [],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 0,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        plan_json = json.dumps(
+            {
+                "schema_version": "1.0",
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Empty Phase",
+                        "objectives": ["Nothing to do"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Placeholder task with no config mapping",
+                                "owner": "both",
+                                "effort_hours": 1.0,
+                                "priority": "low",
+                                "dependencies": [],
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": [],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 0,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
         with tempfile.TemporaryDirectory() as tmp:
             plan_path = Path(tmp) / "plan.json"
             plan_path.write_text(plan_json, encoding="utf-8")
             output_dir = Path(tmp) / "output"
 
             tracker = IntegrationTracker()
-            request = TrackerRequest(
-                plan_path=plan_path, output_dir=output_dir, live=False
-            )
+            request = TrackerRequest(plan_path=plan_path, output_dir=output_dir, live=False)
             result = tracker.track(request)
             assert result.tracker_status.summary.completion_percentage == 0.0
 
@@ -788,41 +823,42 @@ class TestCLIEntryPoint:
     def _make_valid_plan_file(self, tmp_dir: Path) -> Path:
         """Create a valid plan file in the tmp directory."""
         plan_path = tmp_dir / "plan.json"
-        plan_json = json.dumps({
-            "schema_version": "1.0",
-            "acquired_account_id": "123456789012",
-            "parent_account_id": "987654321098",
-            "generated_at": "2024-01-01T00:00:00Z",
-            "phases": [
-                {
-                    "phase_number": 1,
-                    "name": "Phase 1",
-                    "objectives": ["Obj 1"],
-                    "estimated_duration_weeks": 1.0,
-                    "tasks": [
-                        {
-                            "task_id": "T1.1",
-                            "description": "Enable encryption",
-                            "owner": "acquired_team",
-                            "effort_hours": 2.0,
-                            "priority": "high",
-                            "dependencies": [],
-                        }
-                    ],
-                }
-            ],
-            "quick_wins": [],
-            "total_estimated_weeks": 1.0,
-            "metadata": {
-                "source_inventory_account_id": "123456789012",
-                "source_conflict_count": 0,
-                "source_scorecard_available": False,
-                "model_id": "anthropic.claude-sonnet-4-20250514",
-            },
-        })
+        plan_json = json.dumps(
+            {
+                "schema_version": "1.0",
+                "acquired_account_id": "123456789012",
+                "parent_account_id": "987654321098",
+                "generated_at": "2024-01-01T00:00:00Z",
+                "phases": [
+                    {
+                        "phase_number": 1,
+                        "name": "Phase 1",
+                        "objectives": ["Obj 1"],
+                        "estimated_duration_weeks": 1.0,
+                        "tasks": [
+                            {
+                                "task_id": "T1.1",
+                                "description": "Enable encryption",
+                                "owner": "acquired_team",
+                                "effort_hours": 2.0,
+                                "priority": "high",
+                                "dependencies": [],
+                            }
+                        ],
+                    }
+                ],
+                "quick_wins": [],
+                "total_estimated_weeks": 1.0,
+                "metadata": {
+                    "source_inventory_account_id": "123456789012",
+                    "source_conflict_count": 0,
+                    "source_scorecard_available": False,
+                    "model_id": "anthropic.claude-sonnet-4-20250514",
+                },
+            }
+        )
         plan_path.write_text(plan_json, encoding="utf-8")
         return plan_path
-
 
     def test_dry_run_valid(self):
         """Dry-run with valid plan exits 0."""
@@ -833,8 +869,10 @@ class TestCLIEntryPoint:
 
             test_args = [
                 "integration-tracker",
-                "--plan", str(plan_path),
-                "--output-dir", str(output_dir),
+                "--plan",
+                str(plan_path),
+                "--output-dir",
+                str(output_dir),
             ]
             with patch.object(sys, "argv", test_args):
                 with pytest.raises(SystemExit) as exc_info:
@@ -845,7 +883,8 @@ class TestCLIEntryPoint:
         """Missing --plan file exits with code 1."""
         test_args = [
             "integration-tracker",
-            "--plan", "/nonexistent/plan.json",
+            "--plan",
+            "/nonexistent/plan.json",
         ]
         with patch.object(sys, "argv", test_args):
             with pytest.raises(SystemExit) as exc_info:
@@ -869,8 +908,10 @@ class TestCLIEntryPoint:
             # For unit test purposes, we mock SessionManager.
             test_args = [
                 "integration-tracker",
-                "--plan", str(plan_path),
-                "--output-dir", str(output_dir),
+                "--plan",
+                str(plan_path),
+                "--output-dir",
+                str(output_dir),
                 "--live",
             ]
             with patch.object(sys, "argv", test_args):
@@ -887,8 +928,10 @@ class TestCLIEntryPoint:
 
             test_args = [
                 "integration-tracker",
-                "--plan", str(plan_path),
-                "--output-dir", str(output_dir),
+                "--plan",
+                str(plan_path),
+                "--output-dir",
+                str(output_dir),
             ]
             with patch.object(sys, "argv", test_args):
                 with pytest.raises(SystemExit) as exc_info:
@@ -946,8 +989,12 @@ class TestReadOnlyEnforcement:
                 )
             ],
             summary=TrackerSummary(
-                total_tasks=1, completed=0, in_progress=0,
-                not_started=1, blocked=0, completion_percentage=0.0,
+                total_tasks=1,
+                completed=0,
+                in_progress=0,
+                not_started=1,
+                blocked=0,
+                completion_percentage=0.0,
             ),
         )
         json_output = status.model_dump_json()
@@ -977,12 +1024,13 @@ class TestReadOnlyEnforcement:
         poller.poll_compliance(["test-rule"])
 
         # Verify only read APIs were called
-        called_methods = [
-            call[0] for call in mock_client.method_calls
-        ]
+        called_methods = [call[0] for call in mock_client.method_calls]
         write_methods = [
-            "put_config_rule", "put_evaluations", "delete_config_rule",
-            "put_remediation_configurations", "start_remediation_execution",
+            "put_config_rule",
+            "put_evaluations",
+            "delete_config_rule",
+            "put_remediation_configurations",
+            "start_remediation_execution",
         ]
         for method in write_methods:
             assert method not in called_methods

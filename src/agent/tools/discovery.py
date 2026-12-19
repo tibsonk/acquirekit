@@ -77,6 +77,8 @@ from botocore.exceptions import (
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.agent.errors import RegionEnumerationError
+from src.agent.external_id import resolve_external_id
+from src.agent.lambda_utils import DEFAULT_OUTPUT_DIR
 from src.agent.session import SessionManager
 from src.outputs.renderer import InventoryRenderer
 from src.outputs.schemas.inventory_schema import (
@@ -224,9 +226,7 @@ class DiscoveryRequest(BaseModel):
             # The field-level pattern should already have rejected this, but
             # defend against an upstream pattern change drifting away from
             # this validator.
-            raise ValueError(
-                f"Could not extract account ID from role_arn: {self.role_arn!r}"
-            )
+            raise ValueError(f"Could not extract account ID from role_arn: {self.role_arn!r}")
         embedded = match.group(1)
         if embedded != self.target_account_id:
             raise ValueError(
@@ -309,9 +309,7 @@ class RegionalCollector(Protocol):
 
     service_name: str
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every resource of ``self.service_name`` in ``region``.
 
         Returns a pair ``(resources, warnings)``. The function is total: it
@@ -464,9 +462,7 @@ def _extract_client_error_code(error: ClientError) -> str:
     return code if isinstance(code, str) else ""
 
 
-def _items_at_path(
-    page: Any, items_path: tuple[str, ...]
-) -> list[dict[str, Any]] | None:
+def _items_at_path(page: Any, items_path: tuple[str, ...]) -> list[dict[str, Any]] | None:
     """Walk ``items_path`` through ``page`` to extract the list of raw items.
 
     Supports the boto3 fan-out pattern where a key mid-path yields a list of
@@ -704,9 +700,7 @@ def _collect_paginated(
                     service=service,
                     region=region,
                     error_code="EndpointConnectionError",
-                    message=(
-                        f"{service}.{operation} page iteration unreachable: {exc}"
-                    ),
+                    message=(f"{service}.{operation} page iteration unreachable: {exc}"),
                 )
             )
             break
@@ -717,9 +711,7 @@ def _collect_paginated(
                     service=service,
                     region=region,
                     error_code=code or "ClientError",
-                    message=(
-                        f"{service}.{operation} page iteration failed: {exc}"
-                    ),
+                    message=(f"{service}.{operation} page iteration failed: {exc}"),
                 )
             )
             break
@@ -760,8 +752,7 @@ def _collect_paginated(
                         region=region,
                         error_code="NormalizationError",
                         message=(
-                            f"{service}.{operation} produced non-dict item: "
-                            f"{type(raw).__name__}"
+                            f"{service}.{operation} produced non-dict item: {type(raw).__name__}"
                         ),
                     )
                 )
@@ -824,9 +815,7 @@ class Ec2InstanceCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every EC2 instance in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -862,9 +851,7 @@ class Ec2InstanceCollector:
             )
 
 
-def _ec2_instance_normalize(
-    raw: dict[str, Any], region: str
-) -> ResourceEntry | None:
+def _ec2_instance_normalize(raw: dict[str, Any], region: str) -> ResourceEntry | None:
     """Normalize one EC2 instance dict, dropping terminated instances.
 
     Terminated instances are silently skipped by returning ``None``: their
@@ -876,9 +863,7 @@ def _ec2_instance_normalize(
     state_block = raw.get("State")
     if isinstance(state_block, dict) and state_block.get("Name") == "terminated":
         return None
-    entry = _normalize_to_resource_entry(
-        "AWS::EC2::Instance", raw, region, "InstanceId"
-    )
+    entry = _normalize_to_resource_entry("AWS::EC2::Instance", raw, region, "InstanceId")
     entry.properties["_source"] = "core"
     return entry
 
@@ -896,9 +881,7 @@ class SecurityGroupCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every security group in ``region``.
 
         Per ``design.md`` §"Defensive Collector Algorithm" any unexpected
@@ -994,9 +977,7 @@ class VpcCollector:
         #: ``EnvironmentInventory.vpcs`` (Requirement 3.9).
         self.extra_summaries: list[VpcSummary] = []
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every VPC in ``region`` plus its topology summary.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -1029,9 +1010,7 @@ class VpcCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("ec2", region=region)
 
@@ -1041,9 +1020,7 @@ class VpcCollector:
         raw_vpcs: list[dict[str, Any]] = []
 
         def _vpc_normalize(raw: dict[str, Any]) -> ResourceEntry | None:
-            entry = _normalize_to_resource_entry(
-                "AWS::EC2::VPC", raw, region, "VpcId"
-            )
+            entry = _normalize_to_resource_entry("AWS::EC2::VPC", raw, region, "VpcId")
             entry.properties["_source"] = "core"
             raw_vpcs.append(raw)
             return entry
@@ -1084,9 +1061,7 @@ class VpcCollector:
                 )
                 continue
 
-            additional_cidrs = self._extract_additional_cidrs(
-                raw_vpc, cidr_block
-            )
+            additional_cidrs = self._extract_additional_cidrs(raw_vpc, cidr_block)
 
             # Subnets: one describe_subnets call per VPC, filtered.
             subnets_raw, subnet_warnings = self._describe_with_filter(
@@ -1123,8 +1098,7 @@ class VpcCollector:
             nat_gateway_ids = [
                 ng["NatGatewayId"]
                 for ng in nat_raw
-                if isinstance(ng.get("NatGatewayId"), str)
-                and ng["NatGatewayId"] != ""
+                if isinstance(ng.get("NatGatewayId"), str) and ng["NatGatewayId"] != ""
             ]
 
             # Peering connections: a peering touches the VPC if it appears
@@ -1147,11 +1121,7 @@ class VpcCollector:
                 warnings.extend(peer_warnings)
                 for peer in peer_raw:
                     peer_id = peer.get("VpcPeeringConnectionId")
-                    if (
-                        isinstance(peer_id, str)
-                        and peer_id != ""
-                        and peer_id not in seen_peering
-                    ):
+                    if isinstance(peer_id, str) and peer_id != "" and peer_id not in seen_peering:
                         seen_peering.add(peer_id)
                         peering_ids.append(peer_id)
 
@@ -1199,9 +1169,7 @@ class VpcCollector:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _extract_additional_cidrs(
-        raw_vpc: dict[str, Any], primary_cidr: str
-    ) -> list[str]:
+    def _extract_additional_cidrs(raw_vpc: dict[str, Any], primary_cidr: str) -> list[str]:
         """Return secondary IPv4 CIDR associations excluding the primary.
 
         ``CidrBlockAssociationSet`` always includes the primary CIDR; we
@@ -1274,9 +1242,7 @@ class VpcCollector:
             service="ec2",
             region=region,
             normalize=_capture,
-            paginate_kwargs={
-                "Filters": [{"Name": filter_name, "Values": [filter_value]}]
-            },
+            paginate_kwargs={"Filters": [{"Name": filter_name, "Values": [filter_value]}]},
         )
         return (captured, warnings)
 
@@ -1334,9 +1300,7 @@ class VpcCollector:
                     PartialDataWarning(
                         service="ec2",
                         region=region,
-                        resource_id=subnet_id
-                        if isinstance(subnet_id, str)
-                        else None,
+                        resource_id=subnet_id if isinstance(subnet_id, str) else None,
                         error_code="NormalizationError",
                         message=(
                             f"Subnet in VPC {vpc_id!r} missing required "
@@ -1453,9 +1417,7 @@ class RdsCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every RDS DB instance and cluster in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -1550,9 +1512,7 @@ class LambdaCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every Lambda function in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -1612,9 +1572,7 @@ class LambdaCollector:
                     # downstream paths.
                     continue
                 try:
-                    config = client.get_function_configuration(
-                        FunctionName=function_name
-                    )
+                    config = client.get_function_configuration(FunctionName=function_name)
                 except (ClientError, EndpointConnectionError) as exc:
                     code = (
                         _extract_client_error_code(exc)
@@ -1627,10 +1585,7 @@ class LambdaCollector:
                             region=region,
                             resource_id=function_name,
                             error_code=code or "ClientError",
-                            message=(
-                                f"lambda.get_function_configuration failed: "
-                                f"{exc}"
-                            ),
+                            message=(f"lambda.get_function_configuration failed: {exc}"),
                         )
                     )
                     continue
@@ -1656,11 +1611,7 @@ class LambdaCollector:
                     # SecurityGroupIds, environment variables, runtime, etc.
                     # We avoid clobbering the AWS service envelope's
                     # ``ResponseMetadata`` field.
-                    config_payload = {
-                        k: v
-                        for k, v in config.items()
-                        if k != "ResponseMetadata"
-                    }
+                    config_payload = {k: v for k, v in config.items() if k != "ResponseMetadata"}
                     merged_properties = {
                         **entry.properties,
                         **config_payload,
@@ -1722,9 +1673,7 @@ class EcsCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every ECS cluster and service in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -1747,9 +1696,7 @@ class EcsCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("ecs", region=region)
         resources: list[ResourceEntry] = []
@@ -1828,9 +1775,7 @@ class EcsCollector:
                         arn_field="clusterArn",
                     )
                 except Exception as exc:  # noqa: BLE001 — defensive collector
-                    cluster_id = raw_cluster.get("clusterArn") or raw_cluster.get(
-                        "clusterName"
-                    )
+                    cluster_id = raw_cluster.get("clusterArn") or raw_cluster.get("clusterName")
                     if cluster_id is not None and not isinstance(cluster_id, str):
                         cluster_id = str(cluster_id)
                     warnings.append(
@@ -1875,10 +1820,7 @@ class EcsCollector:
                             region=region,
                             resource_id=service_arn,
                             error_code="NormalizationError",
-                            message=(
-                                "ECS service ARN missing trailing name "
-                                "segment"
-                            ),
+                            message=("ECS service ARN missing trailing name segment"),
                         )
                     )
                     continue
@@ -1904,10 +1846,7 @@ class EcsCollector:
                             region=region,
                             resource_id=service_arn,
                             error_code="NormalizationError",
-                            message=(
-                                f"Failed to build AWS::ECS::Service "
-                                f"ResourceEntry: {exc}"
-                            ),
+                            message=(f"Failed to build AWS::ECS::Service ResourceEntry: {exc}"),
                         )
                     )
 
@@ -2009,10 +1948,7 @@ def _paginate_string_items(
                     service=service,
                     region=region,
                     error_code="EndpointConnectionError",
-                    message=(
-                        f"{service}.{operation} page iteration unreachable: "
-                        f"{exc}"
-                    ),
+                    message=(f"{service}.{operation} page iteration unreachable: {exc}"),
                 )
             )
             break
@@ -2023,9 +1959,7 @@ def _paginate_string_items(
                     service=service,
                     region=region,
                     error_code=code or "ClientError",
-                    message=(
-                        f"{service}.{operation} page iteration failed: {exc}"
-                    ),
+                    message=(f"{service}.{operation} page iteration failed: {exc}"),
                 )
             )
             break
@@ -2078,9 +2012,7 @@ class EksCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every EKS cluster in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -2103,9 +2035,7 @@ class EksCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("eks", region=region)
         resources: list[ResourceEntry] = []
@@ -2172,10 +2102,7 @@ class EksCollector:
                         region=region,
                         resource_id=cluster_name,
                         error_code="NormalizationError",
-                        message=(
-                            "eks.describe_cluster returned no 'cluster' "
-                            "payload"
-                        ),
+                        message=("eks.describe_cluster returned no 'cluster' payload"),
                     )
                 )
                 continue
@@ -2216,9 +2143,7 @@ class EksCollector:
 # whose upstream type does not match the CFN-style pattern (e.g., a service
 # emitting a malformed entry) are silently dropped — these aggregator APIs
 # are "best-effort" by design and a single bad row must not poison the rest.
-_RESOURCE_TYPE_RE: re.Pattern[str] = re.compile(
-    r"^AWS::[A-Za-z0-9]+::[A-Za-z0-9]+$"
-)
+_RESOURCE_TYPE_RE: re.Pattern[str] = re.compile(r"^AWS::[A-Za-z0-9]+::[A-Za-z0-9]+$")
 
 
 class CloudFormationCollector:
@@ -2241,9 +2166,7 @@ class CloudFormationCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every CloudFormation stack in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -2325,9 +2248,7 @@ class ConfigCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect Config-discovered resources in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -2352,9 +2273,7 @@ class ConfigCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("config", region=region)
         resources: list[ResourceEntry] = []
@@ -2468,9 +2387,7 @@ class ResourceExplorerCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect resources via Resource Explorer search in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -2518,8 +2435,7 @@ class ResourceExplorerCollector:
                         region=region,
                         error_code=code,
                         message=(
-                            "resource-explorer-2.search skipped: no index "
-                            "configured in this region"
+                            "resource-explorer-2.search skipped: no index configured in this region"
                         ),
                     )
                 )
@@ -2530,9 +2446,7 @@ class ResourceExplorerCollector:
                         service="resource-explorer-2",
                         region=region,
                         error_code=code,
-                        message=(
-                            f"resource-explorer-2.search skipped due to {code}"
-                        ),
+                        message=(f"resource-explorer-2.search skipped due to {code}"),
                     )
                 )
                 return (resources, warnings)
@@ -2605,9 +2519,7 @@ class ResourceExplorerCollector:
                 # Resource Explorer's items use ``Arn`` as the canonical
                 # identifier; promote it to both ``resource_id`` (since we
                 # have nothing better) and ``arn``.
-                entry = _normalize_to_resource_entry(
-                    rt, raw, region, "Arn", arn_field="Arn"
-                )
+                entry = _normalize_to_resource_entry(rt, raw, region, "Arn", arn_field="Arn")
             except Exception as exc:  # noqa: BLE001 — defensive collector
                 warnings.append(
                     PartialDataWarning(
@@ -2772,13 +2684,9 @@ class IamCollector:
                     PartialDataWarning(
                         service="iam",
                         region="global",
-                        resource_id=role_name
-                        if isinstance(role_name, str)
-                        else None,
+                        resource_id=role_name if isinstance(role_name, str) else None,
                         error_code="NormalizationError",
-                        message=(
-                            "iam.list_roles item missing RoleName or Arn"
-                        ),
+                        message=("iam.list_roles item missing RoleName or Arn"),
                     )
                 )
                 continue
@@ -2810,9 +2718,7 @@ class IamCollector:
             if isinstance(get_role_response, dict):
                 role_block = get_role_response.get("Role")
                 if isinstance(role_block, dict):
-                    candidate_doc = role_block.get(
-                        "AssumeRolePolicyDocument"
-                    )
+                    candidate_doc = role_block.get("AssumeRolePolicyDocument")
                     if isinstance(candidate_doc, dict):
                         trust_policy = candidate_doc
                     # ``get_role`` may return a fresher tag list than
@@ -2958,9 +2864,7 @@ class IamCollector:
         return (resources, warnings)
 
 
-def _iam_capture_attached_policy(
-    raw: dict[str, Any], collected: list[str]
-) -> ResourceEntry | None:
+def _iam_capture_attached_policy(raw: dict[str, Any], collected: list[str]) -> ResourceEntry | None:
     """Append a managed policy ARN from ``list_attached_role_policies``.
 
     Page items have shape ``{PolicyName, PolicyArn}``. We only need the
@@ -3027,10 +2931,7 @@ def _iam_safe_call(
                 region="global",
                 resource_id=resource_id,
                 error_code="UnexpectedError",
-                message=(
-                    f"iam.{operation} unexpected failure "
-                    f"({exc.__class__.__name__}): {exc}"
-                ),
+                message=(f"iam.{operation} unexpected failure ({exc.__class__.__name__}): {exc}"),
             )
         )
         return None
@@ -3191,8 +3092,7 @@ class S3BucketCollector:
                     region="global",
                     error_code="UnexpectedError",
                     message=(
-                        f"s3.list_buckets unexpected failure "
-                        f"({exc.__class__.__name__}): {exc}"
+                        f"s3.list_buckets unexpected failure ({exc.__class__.__name__}): {exc}"
                     ),
                 )
             )
@@ -3220,8 +3120,7 @@ class S3BucketCollector:
                         region="global",
                         error_code="NormalizationError",
                         message=(
-                            "s3.list_buckets produced non-dict item: "
-                            f"{type(raw_bucket).__name__}"
+                            f"s3.list_buckets produced non-dict item: {type(raw_bucket).__name__}"
                         ),
                     )
                 )
@@ -3244,9 +3143,7 @@ class S3BucketCollector:
             # routing-aware on the AWS side and works against any bucket
             # in the account from us-east-1.
             try:
-                location_response = s3_global.get_bucket_location(
-                    Bucket=bucket_name
-                )
+                location_response = s3_global.get_bucket_location(Bucket=bucket_name)
             except ClientError as exc:
                 code = _extract_client_error_code(exc)
                 warnings.append(
@@ -3266,9 +3163,7 @@ class S3BucketCollector:
                         region="global",
                         resource_id=bucket_name,
                         error_code="EndpointConnectionError",
-                        message=(
-                            f"s3.get_bucket_location unreachable: {exc}"
-                        ),
+                        message=(f"s3.get_bucket_location unreachable: {exc}"),
                     )
                 )
                 continue
@@ -3303,9 +3198,7 @@ class S3BucketCollector:
                 # returns it for buckets created before regional codes
                 # existed. Map it so ``ResourceEntry.region`` matches the
                 # standard region code regex.
-                normalized_region = (
-                    "eu-west-1" if raw_constraint == "EU" else raw_constraint
-                )
+                normalized_region = "eu-west-1" if raw_constraint == "EU" else raw_constraint
             else:
                 # Unexpected type — emit a warning and skip the bucket.
                 warnings.append(
@@ -3331,9 +3224,7 @@ class S3BucketCollector:
             regional_client = regional_clients.get(normalized_region)
             if regional_client is None:
                 try:
-                    regional_client = self._session.client(
-                        "s3", region=normalized_region
-                    )
+                    regional_client = self._session.client("s3", region=normalized_region)
                 except Exception as exc:  # noqa: BLE001 — defensive
                     warnings.append(
                         PartialDataWarning(
@@ -3341,10 +3232,7 @@ class S3BucketCollector:
                             region=normalized_region,
                             resource_id=bucket_name,
                             error_code="ClientConstructionError",
-                            message=(
-                                f"failed to build s3 client for "
-                                f"{normalized_region}: {exc}"
-                            ),
+                            message=(f"failed to build s3 client for {normalized_region}: {exc}"),
                         )
                     )
                     # Fall back to the global client. ``us-east-1`` works
@@ -3423,10 +3311,7 @@ class S3BucketCollector:
                                 region=normalized_region,
                                 resource_id=bucket_name,
                                 error_code="NormalizationError",
-                                message=(
-                                    f"s3.get_bucket_policy returned "
-                                    f"unparseable JSON: {exc}"
-                                ),
+                                message=(f"s3.get_bucket_policy returned unparseable JSON: {exc}"),
                             )
                         )
                     else:
@@ -3463,10 +3348,7 @@ class S3BucketCollector:
                         region=normalized_region,
                         resource_id=bucket_name,
                         error_code="NormalizationError",
-                        message=(
-                            f"Failed to build AWS::S3::Bucket "
-                            f"ResourceEntry: {exc}"
-                        ),
+                        message=(f"Failed to build AWS::S3::Bucket ResourceEntry: {exc}"),
                     )
                 )
                 continue
@@ -3538,10 +3420,7 @@ def _s3_safe_call(
                 region=region,
                 resource_id=bucket_name,
                 error_code="UnexpectedError",
-                message=(
-                    f"s3.{operation} unexpected failure "
-                    f"({exc.__class__.__name__}): {exc}"
-                ),
+                message=(f"s3.{operation} unexpected failure ({exc.__class__.__name__}): {exc}"),
             )
         )
         return None
@@ -3854,8 +3733,7 @@ class CostExplorerCollector:
                             region="global",
                             error_code="NormalizationError",
                             message=(
-                                "ce.get_cost_and_usage group is non-dict: "
-                                f"{type(group).__name__}"
+                                f"ce.get_cost_and_usage group is non-dict: {type(group).__name__}"
                             ),
                         )
                     )
@@ -3872,10 +3750,7 @@ class CostExplorerCollector:
                             service="ce",
                             region="global",
                             error_code="NormalizationError",
-                            message=(
-                                "ce.get_cost_and_usage group missing service "
-                                "key"
-                            ),
+                            message=("ce.get_cost_and_usage group missing service key"),
                         )
                     )
                     continue
@@ -3887,10 +3762,7 @@ class CostExplorerCollector:
                             service="ce",
                             region="global",
                             error_code="NormalizationError",
-                            message=(
-                                "ce.get_cost_and_usage group missing "
-                                "Metrics"
-                            ),
+                            message=("ce.get_cost_and_usage group missing Metrics"),
                         )
                     )
                     continue
@@ -3902,10 +3774,7 @@ class CostExplorerCollector:
                             region="global",
                             resource_id=service_name,
                             error_code="NormalizationError",
-                            message=(
-                                "ce.get_cost_and_usage group missing "
-                                "UnblendedCost"
-                            ),
+                            message=("ce.get_cost_and_usage group missing UnblendedCost"),
                         )
                     )
                     continue
@@ -3943,8 +3812,7 @@ class CostExplorerCollector:
                             resource_id=service_name,
                             error_code="NormalizationError",
                             message=(
-                                "ce.get_cost_and_usage failed to build "
-                                f"MonthlyCostEntry: {exc}"
+                                f"ce.get_cost_and_usage failed to build MonthlyCostEntry: {exc}"
                             ),
                         )
                     )
@@ -4151,9 +4019,7 @@ class CrossAccountReferenceCollector:
                 for statement in _statements(trust_policy):
                     principal = statement.get("Principal")
                     for raw_principal in _principal_aws_values(principal):
-                        foreign = _extract_account_id_from_principal(
-                            raw_principal
-                        )
+                        foreign = _extract_account_id_from_principal(raw_principal)
                         if foreign is None or foreign == self._account_id:
                             continue
                         key = (role.arn, foreign, "iam_trust_principal")
@@ -4199,9 +4065,7 @@ class CrossAccountReferenceCollector:
                 for statement in _statements(policy):
                     principal = statement.get("Principal")
                     for raw_principal in _principal_aws_values(principal):
-                        foreign = _extract_account_id_from_principal(
-                            raw_principal
-                        )
+                        foreign = _extract_account_id_from_principal(raw_principal)
                         if foreign is None or foreign == self._account_id:
                             continue
                         key = (
@@ -4278,9 +4142,7 @@ class DynamoDbCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every DynamoDB table in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -4301,9 +4163,7 @@ class DynamoDbCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("dynamodb", region=region)
         resources: list[ResourceEntry] = []
@@ -4370,10 +4230,7 @@ class DynamoDbCollector:
                         region=region,
                         resource_id=table_name,
                         error_code="NormalizationError",
-                        message=(
-                            "dynamodb.describe_table returned no 'Table' "
-                            "payload"
-                        ),
+                        message=("dynamodb.describe_table returned no 'Table' payload"),
                     )
                 )
                 continue
@@ -4387,11 +4244,7 @@ class DynamoDbCollector:
             )
             key_schema = raw_table.get("KeySchema", [])
             gsi_list = raw_table.get("GlobalSecondaryIndexes", [])
-            gsi_names = [
-                gsi.get("IndexName", "")
-                for gsi in gsi_list
-                if isinstance(gsi, dict)
-            ]
+            gsi_names = [gsi.get("IndexName", "") for gsi in gsi_list if isinstance(gsi, dict)]
 
             # Build ResourceEntry directly (the raw dict shape doesn't map
             # cleanly to _normalize_to_resource_entry's id_field pattern).
@@ -4448,9 +4301,7 @@ class ElastiCacheCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect all ElastiCache clusters and replication groups in *region*.
 
         Postconditions:
@@ -4476,9 +4327,7 @@ class ElastiCacheCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("elasticache", region=region)
 
@@ -4575,9 +4424,7 @@ class EfsCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every EFS file system in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -4660,9 +4507,7 @@ class ElbCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every ELBv2 load balancer in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -4689,9 +4534,7 @@ class ElbCollector:
                 entry.properties["type"] = raw.get("Type", "unknown")
                 entry.properties["scheme"] = raw.get("Scheme", "unknown")
                 entry.properties["vpc_id"] = raw.get("VpcId", "")
-                entry.properties["state"] = raw.get("State", {}).get(
-                    "Code", "unknown"
-                )
+                entry.properties["state"] = raw.get("State", {}).get("Code", "unknown")
                 entry.properties["dns_name"] = raw.get("DNSName", "")
                 entry.properties["_source"] = "extended"
                 return entry
@@ -4750,9 +4593,7 @@ class EbsCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every standalone (available) EBS volume in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -4787,9 +4628,7 @@ class EbsCollector:
             )
 
 
-def _ebs_volume_normalize(
-    raw: dict[str, Any], region: str
-) -> ResourceEntry | None:
+def _ebs_volume_normalize(raw: dict[str, Any], region: str) -> ResourceEntry | None:
     """Normalize one EBS volume dict into a ``ResourceEntry``.
 
     Extracts the specific properties required by Requirement 8.2:
@@ -4875,9 +4714,7 @@ class OpenSearchCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every OpenSearch domain in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -4898,9 +4735,7 @@ class OpenSearchCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("opensearch", region=region)
         resources: list[ResourceEntry] = []
@@ -4973,10 +4808,7 @@ class OpenSearchCollector:
                         service="opensearch",
                         region=region,
                         error_code=code or "ClientError",
-                        message=(
-                            f"opensearch.describe_domains failed for batch "
-                            f"{batch}: {exc}"
-                        ),
+                        message=(f"opensearch.describe_domains failed for batch {batch}: {exc}"),
                     )
                 )
                 continue
@@ -5080,9 +4912,7 @@ class RedshiftCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every Redshift cluster in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -5170,9 +5000,7 @@ class EcrCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every ECR repository in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -5266,9 +5094,7 @@ class SecretsManagerCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect metadata for every Secrets Manager secret in ``region``.
 
         Postconditions:
@@ -5372,9 +5198,7 @@ class SnsCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every SNS topic in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -5395,9 +5219,7 @@ class SnsCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("sns", region=region)
         resources: list[ResourceEntry] = []
@@ -5477,10 +5299,7 @@ class SnsCollector:
                         region=region,
                         resource_id=topic_arn,
                         error_code="NormalizationError",
-                        message=(
-                            "sns.get_topic_attributes returned no 'Attributes' "
-                            "payload"
-                        ),
+                        message=("sns.get_topic_attributes returned no 'Attributes' payload"),
                     )
                 )
                 continue
@@ -5550,9 +5369,7 @@ class SqsCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every SQS queue in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -5573,9 +5390,7 @@ class SqsCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("sqs", region=region)
         resources: list[ResourceEntry] = []
@@ -5645,25 +5460,18 @@ class SqsCollector:
                         region=region,
                         resource_id=queue_url,
                         error_code="NormalizationError",
-                        message=(
-                            "sqs.get_queue_attributes returned no 'Attributes' "
-                            "payload"
-                        ),
+                        message=("sqs.get_queue_attributes returned no 'Attributes' payload"),
                     )
                 )
                 continue
 
             # Extract properties per Requirement 10.2.
             queue_arn = attributes.get("QueueArn", "")
-            approximate_message_count = int(
-                attributes.get("ApproximateNumberOfMessages", "0")
-            )
+            approximate_message_count = int(attributes.get("ApproximateNumberOfMessages", "0"))
 
             # Determine FIFO: queue URL ends with .fifo OR FifoQueue attribute
             # is "true".
-            is_fifo = queue_url.endswith(".fifo") or attributes.get(
-                "FifoQueue", "false"
-            ) == "true"
+            is_fifo = queue_url.endswith(".fifo") or attributes.get("FifoQueue", "false") == "true"
 
             entry = ResourceEntry(
                 resource_type="AWS::SQS::Queue",
@@ -5779,7 +5587,7 @@ class Route53Collector:
             # cleaner output.
             zone_id = raw_zone_id
             if isinstance(zone_id, str) and zone_id.startswith("/hostedzone/"):
-                zone_id = zone_id[len("/hostedzone/"):]
+                zone_id = zone_id[len("/hostedzone/") :]
 
             zone_name = zone.get("Name", "")
             record_count = zone.get("ResourceRecordSetCount", 0)
@@ -5818,9 +5626,7 @@ class Route53Collector:
             # Per-zone failures emit PartialDataWarning and continue to the
             # next zone (Property 4, Property 15).
             try:
-                record_resources, record_warnings = self._collect_record_sets(
-                    client, zone_id
-                )
+                record_resources, record_warnings = self._collect_record_sets(client, zone_id)
                 resources.extend(record_resources)
                 warnings.extend(record_warnings)
             except (ClientError, EndpointConnectionError) as exc:
@@ -5836,8 +5642,7 @@ class Route53Collector:
                         resource_id=zone_id,
                         error_code=code or "ClientError",
                         message=(
-                            f"route53.list_resource_record_sets failed for "
-                            f"zone {zone_id}: {exc}"
+                            f"route53.list_resource_record_sets failed for zone {zone_id}: {exc}"
                         ),
                     )
                 )
@@ -5899,6 +5704,7 @@ class Route53Collector:
             paginate_kwargs={"HostedZoneId": zone_id},
         )
 
+
 # ---------------------------------------------------------------------------
 # KmsCollector — extended regional collector (task 9.2)
 # (design.md §"Function 3: KmsCollector.collect";
@@ -5939,9 +5745,7 @@ class KmsCollector:
     def __init__(self, session: SessionManager) -> None:
         self._session = session
 
-    def collect(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def collect(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Collect every customer-managed KMS key in ``region``.
 
         Postcondition: every emitted ``ResourceEntry.region`` equals
@@ -5964,9 +5768,7 @@ class KmsCollector:
                 ],
             )
 
-    def _collect_inner(
-        self, region: str
-    ) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
+    def _collect_inner(self, region: str) -> tuple[list[ResourceEntry], list[PartialDataWarning]]:
         """Implementation core for :meth:`collect`; may raise."""
         client = self._session.client("kms", region=region)
         resources: list[ResourceEntry] = []
@@ -6047,9 +5849,7 @@ class KmsCollector:
                         region=region,
                         resource_id=key_id,
                         error_code="NormalizationError",
-                        message=(
-                            "kms.describe_key returned no 'KeyMetadata' payload"
-                        ),
+                        message=("kms.describe_key returned no 'KeyMetadata' payload"),
                     )
                 )
                 continue
@@ -6365,9 +6165,7 @@ class DiscoveryScanner:
     # (design.md §"Main Discovery Algorithm" step 2;
     #  Requirements 2.1, 2.2, 2.3, 2.4; Property 9 — multi-region completeness)
     # ------------------------------------------------------------------
-    def list_enabled_regions(
-        self, override: list[str] | None = None
-    ) -> list[str]:
+    def list_enabled_regions(self, override: list[str] | None = None) -> list[str]:
         """Return the list of regions to scan.
 
         Resolution order, per Requirement 2.1 / 2.2 / 2.4:
@@ -6474,9 +6272,7 @@ class DiscoveryScanner:
         except (OperationNotPageableError, NotImplementedError):
             # Some boto3 stubs / older botocore minor versions don't expose a
             # paginator for list_regions; fall back to a single-page call.
-            single = client.list_regions(
-                RegionOptStatusContains=["ENABLED", "ENABLED_BY_DEFAULT"]
-            )
+            single = client.list_regions(RegionOptStatusContains=["ENABLED", "ENABLED_BY_DEFAULT"])
             pages = iter([single])
 
         for page in pages:
@@ -6680,10 +6476,8 @@ class DiscoveryScanner:
                 )
 
                 for collector in regional_collectors:
-                    region_resources, region_warnings = (
-                        self._call_with_refresh_retry(
-                            lambda c=collector, r=region: c.collect(r)  # type: ignore[misc]
-                        )
+                    region_resources, region_warnings = self._call_with_refresh_retry(
+                        lambda c=collector, r=region: c.collect(r)  # type: ignore[misc]
                     )
                     resources.extend(region_resources)
                     warnings.extend(region_warnings)
@@ -6704,10 +6498,8 @@ class DiscoveryScanner:
                     for ExtCollectorClass in EXTENDED_REGIONAL_COLLECTORS:
                         collector = ExtCollectorClass(self._session)
                         try:
-                            ext_resources, ext_warnings = (
-                                self._call_with_refresh_retry(
-                                    lambda c=collector, r=region: c.collect(r)  # type: ignore[misc]
-                                )
+                            ext_resources, ext_warnings = self._call_with_refresh_retry(
+                                lambda c=collector, r=region: c.collect(r)  # type: ignore[misc]
                             )
                             resources.extend(ext_resources)
                             warnings.extend(ext_warnings)
@@ -6733,8 +6525,7 @@ class DiscoveryScanner:
                         region=region,
                         error_code=exc.__class__.__name__,
                         message=(
-                            f"Region {region!r} scan aborted: "
-                            f"{exc.__class__.__name__}: {exc}"
+                            f"Region {region!r} scan aborted: {exc.__class__.__name__}: {exc}"
                         ),
                     )
                 )
@@ -6747,9 +6538,7 @@ class DiscoveryScanner:
         # paginator helper still needs a Property 4 net here.
         iam_coll = IamCollector(self._session)
         try:
-            iam_resources, iam_warnings = self._call_with_refresh_retry(
-                iam_coll.collect
-            )
+            iam_resources, iam_warnings = self._call_with_refresh_retry(iam_coll.collect)
             resources.extend(iam_resources)
             warnings.extend(iam_warnings)
             iam_roles.extend(iam_coll.last_role_summaries)
@@ -6759,19 +6548,14 @@ class DiscoveryScanner:
                     service=iam_coll.service_name,
                     region="global",
                     error_code=exc.__class__.__name__,
-                    message=(
-                        f"IAM global scan aborted: "
-                        f"{exc.__class__.__name__}: {exc}"
-                    ),
+                    message=(f"IAM global scan aborted: {exc.__class__.__name__}: {exc}"),
                 )
             )
 
         # S3.
         s3_coll = S3BucketCollector(self._session)
         try:
-            s3_resources, s3_warnings = self._call_with_refresh_retry(
-                s3_coll.collect
-            )
+            s3_resources, s3_warnings = self._call_with_refresh_retry(s3_coll.collect)
             resources.extend(s3_resources)
             warnings.extend(s3_warnings)
         except Exception as exc:  # noqa: BLE001 — Property 4 catch-all
@@ -6780,10 +6564,7 @@ class DiscoveryScanner:
                     service=s3_coll.service_name,
                     region="global",
                     error_code=exc.__class__.__name__,
-                    message=(
-                        f"S3 global scan aborted: "
-                        f"{exc.__class__.__name__}: {exc}"
-                    ),
+                    message=(f"S3 global scan aborted: {exc.__class__.__name__}: {exc}"),
                 )
             )
 
@@ -6794,9 +6575,7 @@ class DiscoveryScanner:
                 lookback_months=request.cost_lookback_months,
             )
             try:
-                cost_summary, ce_warnings = self._call_with_refresh_retry(
-                    ce_coll.collect
-                )
+                cost_summary, ce_warnings = self._call_with_refresh_retry(ce_coll.collect)
                 warnings.extend(ce_warnings)
             except Exception as exc:  # noqa: BLE001 — Property 4 catch-all
                 warnings.append(
@@ -6804,10 +6583,7 @@ class DiscoveryScanner:
                         service=ce_coll.service_name,
                         region="global",
                         error_code=exc.__class__.__name__,
-                        message=(
-                            f"Cost Explorer scan aborted: "
-                            f"{exc.__class__.__name__}: {exc}"
-                        ),
+                        message=(f"Cost Explorer scan aborted: {exc.__class__.__name__}: {exc}"),
                     )
                 )
                 cost_summary = None
@@ -6839,8 +6615,7 @@ class DiscoveryScanner:
                     region="global",
                     error_code=exc.__class__.__name__,
                     message=(
-                        f"CrossAccountReference derivation aborted: "
-                        f"{exc.__class__.__name__}: {exc}"
+                        f"CrossAccountReference derivation aborted: {exc.__class__.__name__}: {exc}"
                     ),
                 )
             )
@@ -6855,11 +6630,7 @@ class DiscoveryScanner:
             for ExtGlobalClass in EXTENDED_GLOBAL_COLLECTORS:
                 collector = ExtGlobalClass(self._session)
                 try:
-                    ext_resources, ext_warnings = (
-                        self._call_with_refresh_retry(
-                            collector.collect
-                        )
-                    )
+                    ext_resources, ext_warnings = self._call_with_refresh_retry(collector.collect)
                     resources.extend(ext_resources)
                     warnings.extend(ext_warnings)
                 except Exception as exc:  # noqa: BLE001 — Property 4 catch-all
@@ -6929,9 +6700,7 @@ class DiscoveryScanner:
     # (Requirement 1.5; design.md §"Main Discovery Algorithm" — reactive
     #  refresh; Property 5 — ExternalId enforcement / session lifecycle)
     # ------------------------------------------------------------------
-    def _call_with_refresh_retry(
-        self, fn: Callable[[], _T]
-    ) -> _T:
+    def _call_with_refresh_retry(self, fn: Callable[[], _T]) -> _T:
         """Invoke ``fn``; on ``ExpiredToken``/``InvalidClientTokenId``,
         refresh the session and retry exactly once.
 
@@ -7072,7 +6841,9 @@ def _build_request_from_event(event: dict[str, Any]) -> DiscoveryRequest:
     kwargs: dict[str, Any] = {
         "target_account_id": params["target_account_id"],
         "role_arn": params["role_arn"],
-        "external_id": params["external_id"],
+        # B-06: the model never sees the ExternalId. It passes an account
+        # alias and the Lambda reads the secret from Secrets Manager.
+        "external_id": resolve_external_id(params.get("account_alias")),
     }
 
     if "regions" in params:
@@ -7080,7 +6851,7 @@ def _build_request_from_event(event: dict[str, Any]) -> DiscoveryRequest:
 
     # Lambda's writable filesystem is /tmp; default there when the caller
     # does not pass an explicit output_dir (Requirement 9.4).
-    kwargs["output_dir"] = params.get("output_dir") or "/tmp/outputs"
+    kwargs["output_dir"] = params.get("output_dir") or DEFAULT_OUTPUT_DIR
 
     if "include_cost_data" in params:
         kwargs["include_cost_data"] = _coerce_bool(params["include_cost_data"])
@@ -7135,18 +6906,21 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         event: AgentCore Lambda invocation event. Expected shape::
 
             {
-              "actionGroup": "DiscoveryTools",
-              "function": "run_discovery",
-              "parameters": [
-                {"name": "target_account_id", "value": "987654321098"},
-                {"name": "role_arn",          "value": "arn:aws:iam::987654321098:role/AcquireKitReadOnlyRole"},
-                {"name": "external_id",       "value": "<shared-secret>"},
-                # optional:
-                {"name": "regions",            "value": "us-east-1,us-west-2"},
-                {"name": "output_dir",         "value": "/tmp/outputs"},
-                {"name": "include_cost_data",  "value": "true"},
-                {"name": "cost_lookback_months","value": "3"},
-              ]
+                "actionGroup": "DiscoveryTools",
+                "function": "run_discovery",
+                "parameters": [
+                    {"name": "target_account_id", "value": "987654321098"},
+                    {
+                        "name": "role_arn",
+                        "value": "arn:aws:iam::987654321098:role/AcquireKitReadOnlyRole",
+                    },
+                    {"name": "account_alias", "value": "acquired-co"},
+                    # optional:
+                    {"name": "regions", "value": "us-east-1,us-west-2"},
+                    {"name": "output_dir", "value": "/tmp/outputs"},
+                    {"name": "include_cost_data", "value": "true"},
+                    {"name": "cost_lookback_months", "value": "3"},
+                ],
             }
 
         context: AWS Lambda context object. Unused — present for the

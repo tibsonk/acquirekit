@@ -27,6 +27,18 @@ import networkx as nx
 from botocore.exceptions import ClientError
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.agent.bedrock_config import (
+    DEFAULT_BASE_MODEL_ID,
+    UNTRUSTED_NOTICE,
+    client_config,
+    explain_client_error,
+    guardrail_kwargs,
+    log_usage,
+    max_tokens,
+    resolve_model_id,
+    resolve_region,
+    wrap_untrusted,
+)
 from src.outputs.schemas.conflict_schema import ConflictReport
 from src.outputs.schemas.inventory_schema import EnvironmentInventory
 from src.outputs.schemas.merge_plan_schema import MergePlan, validate_response
@@ -58,9 +70,7 @@ class InputValidationError(MergePlanError):
 class MergePlanGenerationError(MergePlanError):
     """All retry attempts exhausted without valid MergePlan."""
 
-    def __init__(
-        self, errors: list[str], attempts: int, raw_response: str = ""
-    ) -> None:
+    def __init__(self, errors: list[str], attempts: int, raw_response: str = "") -> None:
         self.errors = errors
         self.attempts = attempts
         self.raw_response = raw_response
@@ -93,7 +103,9 @@ class PromptAssembler:
                 ``src/agent/prompts/merge_plan_prompt.txt``.
         """
         if template_path is None:
-            template_path = Path(__file__).resolve().parent.parent / "prompts" / "merge_plan_prompt.txt"
+            template_path = (
+                Path(__file__).resolve().parent.parent / "prompts" / "merge_plan_prompt.txt"
+            )
         self._template_path = template_path
         template_text = template_path.read_text(encoding="utf-8")
         self._template = jinja2.Template(template_text)
@@ -119,15 +131,14 @@ class PromptAssembler:
         """
         inventory_summary = self._summarize_inventory(inventory)
         conflict_summary = self._summarize_conflicts(conflict_report)
-        scorecard_summary = (
-            self._summarize_scorecard(scorecard) if scorecard else ""
-        )
+        scorecard_summary = self._summarize_scorecard(scorecard) if scorecard else ""
         schema_spec = self._get_schema_spec()
 
         rendered = self._template.render(
-            inventory_summary=inventory_summary,
-            conflict_summary=conflict_summary,
-            scorecard_summary=scorecard_summary,
+            untrusted_notice=UNTRUSTED_NOTICE,
+            inventory_summary=wrap_untrusted(inventory_summary),
+            conflict_summary=wrap_untrusted(conflict_summary),
+            scorecard_summary=wrap_untrusted(scorecard_summary) if scorecard_summary else "",
             schema_spec=schema_spec,
         )
         return str(rendered)
@@ -201,9 +212,7 @@ class PromptAssembler:
         if inventory.resources_by_type:
             lines.append("- Resource breakdown:")
             for rtype in resource_types:
-                lines.append(
-                    f"  - {rtype}: {inventory.resources_by_type[rtype]}"
-                )
+                lines.append(f"  - {rtype}: {inventory.resources_by_type[rtype]}")
 
         return "\n".join(lines)
 
@@ -218,9 +227,7 @@ class PromptAssembler:
         total = conflict_report.summary.total_conflicts
 
         # Sort conflicts by conflict_id for determinism
-        sorted_conflicts = sorted(
-            conflict_report.conflicts, key=lambda c: c.conflict_id
-        )
+        sorted_conflicts = sorted(conflict_report.conflicts, key=lambda c: c.conflict_id)
 
         # Conflicts by type (sorted by type name)
         by_type_lines = []
@@ -259,9 +266,7 @@ class PromptAssembler:
             )
             lines.append(f"  Title: {conflict.title}")
             lines.append(f"  Description: {conflict.description}")
-            lines.append(
-                f"  Recommended Resolution: {conflict.recommended_resolution}"
-            )
+            lines.append(f"  Recommended Resolution: {conflict.recommended_resolution}")
             lines.append("")
 
         return "\n".join(lines)
@@ -309,16 +314,13 @@ class PromptAssembler:
 
         for gap in sorted_gaps:
             lines.append(
-                f"**{gap.gap_id}** [{gap.dimension.value}] "
-                f"(Severity: {gap.severity.value})"
+                f"**{gap.gap_id}** [{gap.dimension.value}] (Severity: {gap.severity.value})"
             )
             lines.append(f"  Finding: {gap.finding}")
             lines.append(f"  Current state: {gap.current_state}")
             lines.append(f"  Required state: {gap.required_state}")
             lines.append(f"  Remediation: {gap.remediation}")
-            lines.append(
-                f"  Estimated effort: {gap.estimated_effort_hours} hours"
-            )
+            lines.append(f"  Estimated effort: {gap.estimated_effort_hours} hours")
             lines.append("")
 
         return "\n".join(lines)
@@ -380,7 +382,8 @@ class MergePlanGenerator:
     - Error feedback injection on retry
     """
 
-    MODEL_ID: str = "anthropic.claude-sonnet-4-20250514"
+    MODEL_ID: str = DEFAULT_BASE_MODEL_ID
+    MAX_TOKENS: int = 8192
     MAX_ATTEMPTS: int = 3
 
     def __init__(
@@ -396,22 +399,18 @@ class MergePlanGenerator:
             session_manager: The common session manager for Bedrock
                 credentials. If None, Bedrock calls will use the default
                 boto3 credential chain.
-            model_id: Bedrock model ID to use. Defaults to the
-                ACQUIREKIT_MODEL_ID env var, then
-                ``anthropic.claude-sonnet-4-20250514``.
-            region: AWS region for Bedrock calls. Defaults to the
-                ACQUIREKIT_REGION env var or ``us-east-1``.
+            model_id: Bedrock model or inference profile ID. Defaults to the
+                ACQUIREKIT_MODEL_ID env var, then the cross-region inference
+                profile for the region (for example
+                ``us.anthropic.claude-sonnet-4-6``).
+            region: AWS region for Bedrock calls. Defaults to ACQUIREKIT_REGION,
+                then AWS_REGION / AWS_DEFAULT_REGION. Raises
+                ``BedrockConfigError`` when none is set.
             logger: Logger instance. Defaults to the module-level logger.
         """
-        import os
-
         self._session_manager = session_manager
-        self._model_id = (
-            model_id or os.environ.get("ACQUIREKIT_MODEL_ID") or self.MODEL_ID
-        )
-        self._region = region or os.environ.get(
-            "ACQUIREKIT_REGION", "us-east-1"
-        )
+        self._region = resolve_region(region)
+        self._model_id = resolve_model_id(model_id, self._region)
         self._logger = logger or globals()["logger"]
         self._prompt_assembler = PromptAssembler()
 
@@ -443,17 +442,14 @@ class MergePlanGenerator:
                 _ = scorecard.summary
             except Exception as exc:
                 self._logger.warning(
-                    "SecurityScorecard provided but invalid, proceeding "
-                    "without it: %s",
+                    "SecurityScorecard provided but invalid, proceeding without it: %s",
                     type(exc).__name__,
                 )
                 scorecard = None
 
         # --- 3. Assemble base prompt ---
         assembler = self._prompt_assembler
-        base_prompt = assembler.assemble(
-            request.inventory, request.conflict_report, scorecard
-        )
+        base_prompt = assembler.assemble(request.inventory, request.conflict_report, scorecard)
 
         # --- 4. Invoke-validate-retry loop ---
         last_errors: list[str] = []
@@ -467,9 +463,7 @@ class MergePlanGenerator:
             if attempt == 1:
                 prompt = base_prompt
             else:
-                prompt = assembler.assemble_retry(
-                    base_prompt, last_errors, attempt
-                )
+                prompt = assembler.assemble_retry(base_prompt, last_errors, attempt)
 
             # Invoke Bedrock
             try:
@@ -478,7 +472,8 @@ class MergePlanGenerator:
                 error_code = exc.response.get("Error", {}).get("Code", "")
                 if error_code == "ThrottlingException":
                     # Exponential backoff — does NOT consume an attempt
-                    delay = (2**attempt) + random.uniform(0, 1)
+                    # Bandit B311 is a false positive here: backoff jitter, not security
+                    delay = (2**attempt) + random.uniform(0, 1)  # nosec B311
                     self._logger.warning(
                         "Bedrock throttled (attempt %d), backing off %.1fs",
                         attempt,
@@ -490,10 +485,7 @@ class MergePlanGenerator:
                 else:
                     # ModelErrorException, ServiceException, or other
                     # ClientError — counts as failed attempt
-                    error_msg = (
-                        f"Bedrock error: {error_code}: "
-                        f"{str(exc)[:200]}"
-                    )
+                    error_msg = f"Bedrock error: {error_code}: {str(exc)[:200]}"
                     last_errors = [error_msg]
                     self._logger.warning(
                         "Bedrock invocation failed (attempt %d/%d): %s",
@@ -504,9 +496,7 @@ class MergePlanGenerator:
                     continue
             except (TimeoutError, OSError) as exc:
                 # Timeout or connection error — counts as failed attempt
-                error_msg = (
-                    f"Bedrock error: {type(exc).__name__}: {str(exc)[:200]}"
-                )
+                error_msg = f"Bedrock error: {type(exc).__name__}: {str(exc)[:200]}"
                 last_errors = [error_msg]
                 self._logger.warning(
                     "Bedrock invocation failed (attempt %d/%d): %s",
@@ -544,9 +534,7 @@ class MergePlanGenerator:
                 )
 
         # --- All attempts exhausted ---
-        raise MergePlanGenerationError(
-            last_errors, self.MAX_ATTEMPTS, raw_response
-        )
+        raise MergePlanGenerationError(last_errors, self.MAX_ATTEMPTS, raw_response)
 
     def _invoke_bedrock(self, prompt: str) -> str:
         """Invoke Bedrock with the Messages API and return raw text response.
@@ -566,18 +554,28 @@ class MergePlanGenerator:
             TimeoutError: On request timeout.
         """
         client = self._get_bedrock_client()
-        request_body = json.dumps({
-            "anthropic_version": "bedrock-2023-05-31",
-            "max_tokens": 8192,
-            "messages": [{"role": "user", "content": prompt}],
-        })
-        response = client.invoke_model(
-            modelId=self._model_id,
-            contentType="application/json",
-            accept="application/json",
-            body=request_body,
+        request_body = json.dumps(
+            {
+                "anthropic_version": "bedrock-2023-05-31",
+                "max_tokens": max_tokens(self.MAX_TOKENS),
+                "messages": [{"role": "user", "content": prompt}],
+            }
         )
+        try:
+            response = client.invoke_model(
+                modelId=self._model_id,
+                contentType="application/json",
+                accept="application/json",
+                body=request_body,
+                **guardrail_kwargs(),
+            )
+        except ClientError as exc:
+            friendly = explain_client_error(exc, self._model_id)
+            if friendly is not None:
+                raise friendly from exc
+            raise
         response_body = json.loads(response["body"].read())
+        log_usage(self._logger, self._model_id, response_body)
         return str(response_body.get("content", [{}])[0].get("text", ""))
 
     def _get_bedrock_client(self) -> Any:
@@ -590,12 +588,10 @@ class MergePlanGenerator:
             A boto3 bedrock-runtime client.
         """
         if self._session_manager:
-            return self._session_manager.client("bedrock-runtime")
+            return self._session_manager.client("bedrock-runtime", region=self._region)
         import boto3
 
-        return boto3.client(
-            "bedrock-runtime", region_name=self._region or "us-east-1"
-        )
+        return boto3.client("bedrock-runtime", region_name=self._region, config=client_config())
 
 
 # ---------------------------------------------------------------------------
@@ -640,9 +636,9 @@ class GraphRenderer:
             plan: A valid MergePlan instance (already validated via Pydantic).
         """
         self._plan = plan
-        self._graph: nx.DiGraph | None = None
+        self._graph: nx.DiGraph[str] | None = None
 
-    def build_graph(self) -> nx.DiGraph:
+    def build_graph(self) -> nx.DiGraph[str]:
         """Build networkx DiGraph from the MergePlan.
 
         One node per PlanTask (identified by task_id) with attributes:
@@ -664,7 +660,7 @@ class GraphRenderer:
         if self._graph is not None:
             return self._graph
 
-        G = nx.DiGraph()
+        G: nx.DiGraph[str] = nx.DiGraph()
 
         for phase in self._plan.phases:
             for task in phase.tasks:
@@ -711,18 +707,14 @@ class GraphRenderer:
             phase_nodes.setdefault(phase_num, []).append(node_id)
 
         # Build phase name lookup from plan
-        phase_names: dict[int, str] = {
-            p.phase_number: p.name for p in self._plan.phases
-        }
+        phase_names: dict[int, str] = {p.phase_number: p.name for p in self._plan.phases}
 
         # Emit subgraphs per phase (sorted by phase number)
         for phase_num in sorted(phase_nodes.keys()):
             phase_name = phase_names.get(phase_num, f"Phase {phase_num}")
             # Sanitize subgraph ID (no dots or special chars)
             subgraph_id = f"Phase_{phase_num}"
-            lines.append(
-                f'    subgraph {subgraph_id}[\"Phase {phase_num}: {phase_name}\"]'
-            )
+            lines.append(f'    subgraph {subgraph_id}["Phase {phase_num}: {phase_name}"]')
 
             for node_id in sorted(phase_nodes[phase_num]):
                 attrs = G.nodes[node_id]
@@ -733,10 +725,10 @@ class GraphRenderer:
 
                 if attrs.get("is_quick_win", False):
                     # Stadium shape for quick wins
-                    lines.append(f'        {safe_id}[[\"{label}\"]]')
+                    lines.append(f'        {safe_id}[["{label}"]]')
                 else:
                     # Standard rectangle shape
-                    lines.append(f'        {safe_id}[\"{label}\"]')
+                    lines.append(f'        {safe_id}["{label}"]')
 
             lines.append("    end")
 
@@ -781,9 +773,7 @@ class GraphRenderer:
             phase_nodes.setdefault(phase_num, []).append(node_id)
 
         # Build phase name lookup
-        phase_names: dict[int, str] = {
-            p.phase_number: p.name for p in self._plan.phases
-        }
+        phase_names: dict[int, str] = {p.phase_number: p.name for p in self._plan.phases}
 
         # Emit clusters per phase (sorted by phase number)
         for phase_num in sorted(phase_nodes.keys()):
@@ -816,7 +806,7 @@ class GraphRenderer:
                 lines.append(
                     f"        {safe_id} ["
                     f'label="{label}" '
-                    f'shape={shape} '
+                    f"shape={shape} "
                     f'fillcolor="{color}40" '
                     f'color="{color}"'
                     f"];"
@@ -860,9 +850,7 @@ class MergePlanRenderer:
                 ``src/outputs/templates/``.
         """
         if template_dir is None:
-            template_dir = (
-                Path(__file__).parent.parent.parent / "outputs" / "templates"
-            )
+            template_dir = Path(__file__).parent.parent.parent / "outputs" / "templates"
         self._template_dir = template_dir
 
     def write_all(self, plan: MergePlan, output_dir: Path) -> dict[str, Path]:
@@ -897,7 +885,8 @@ class MergePlanRenderer:
 
         # Markdown via Jinja2 (Requirement 8.2)
         md_path = output_dir / "merge_plan.md"
-        env = jinja2.Environment(
+        # Bandit B701 is a false positive here: output is Markdown, not HTML; escaping would corrupt it. HTML output must use autoescape=True
+        env = jinja2.Environment(  # nosec B701
             loader=jinja2.FileSystemLoader(str(self._template_dir)),
             autoescape=False,
             undefined=jinja2.StrictUndefined,
@@ -933,8 +922,7 @@ def cli_main() -> None:
     """
     parser = argparse.ArgumentParser(
         prog="merge-plan-generation",
-        description="Module 4: Generate a phased integration roadmap from "
-        "Modules 1-3 outputs.",
+        description="Module 4: Generate a phased integration roadmap from Modules 1-3 outputs.",
     )
     parser.add_argument(
         "--inventory",
@@ -958,8 +946,7 @@ def cli_main() -> None:
         "--output-dir",
         "-o",
         default=None,
-        help="Output directory (default: ACQUIREKIT_OUTPUT_PATH env var or "
-        "./outputs/)",
+        help="Output directory (default: ACQUIREKIT_OUTPUT_PATH env var or ./outputs/)",
     )
     parser.add_argument(
         "--parent-account-id",
@@ -973,9 +960,7 @@ def cli_main() -> None:
     if args.output_dir:
         output_dir = Path(args.output_dir)
     else:
-        output_dir = Path(
-            os.environ.get("ACQUIREKIT_OUTPUT_PATH", "./outputs/")
-        )
+        output_dir = Path(os.environ.get("ACQUIREKIT_OUTPUT_PATH", "./outputs/"))
 
     # Validate file existence (Requirement 9.6)
     for path_arg, name in [

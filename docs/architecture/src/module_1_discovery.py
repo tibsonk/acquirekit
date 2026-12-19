@@ -15,7 +15,7 @@ from _common import (ACQUIRED_CLUSTER, EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR
                      PARENT_CLUSTER)
 
 with Diagram("AcquireKit: Module 1 discovery", filename=str(OUT_DIR / "module-1-discovery"),
-             outformat="png", show=False, direction="TB",
+             outformat=["png", "svg"], show=False, direction="TB",
              graph_attr=GRAPH_ATTR, node_attr=NODE_ATTR, edge_attr=EDGE_ATTR):
     cli_user = User("Operator\n(CLI)")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):

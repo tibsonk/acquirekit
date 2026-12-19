@@ -45,14 +45,12 @@ _TEST_REGION: str = "us-east-1"
 
 def _purge_default_vpc(ec2_client: Any) -> None:
     """Delete moto's auto-created default VPC to keep counts deterministic."""
-    default_vpcs = [
-        v for v in ec2_client.describe_vpcs()["Vpcs"] if v.get("IsDefault")
-    ]
+    default_vpcs = [v for v in ec2_client.describe_vpcs()["Vpcs"] if v.get("IsDefault")]
     for vpc in default_vpcs:
         vpc_id = vpc["VpcId"]
-        subnets = ec2_client.describe_subnets(
-            Filters=[{"Name": "vpc-id", "Values": [vpc_id]}]
-        )["Subnets"]
+        subnets = ec2_client.describe_subnets(Filters=[{"Name": "vpc-id", "Values": [vpc_id]}])[
+            "Subnets"
+        ]
         for subnet in subnets:
             ec2_client.delete_subnet(SubnetId=subnet["SubnetId"])
         igws = ec2_client.describe_internet_gateways(
@@ -62,9 +60,7 @@ def _purge_default_vpc(ec2_client: Any) -> None:
             ec2_client.detach_internet_gateway(
                 InternetGatewayId=igw["InternetGatewayId"], VpcId=vpc_id
             )
-            ec2_client.delete_internet_gateway(
-                InternetGatewayId=igw["InternetGatewayId"]
-            )
+            ec2_client.delete_internet_gateway(InternetGatewayId=igw["InternetGatewayId"])
         ec2_client.delete_vpc(VpcId=vpc_id)
 
 
@@ -101,14 +97,18 @@ def _seed_minimal_environment() -> None:
     iam = boto3.client("iam", region_name="us-east-1")
     iam.create_role(
         RoleName="TestRole",
-        AssumeRolePolicyDocument=json.dumps({
-            "Version": "2012-10-17",
-            "Statement": [{
-                "Effect": "Allow",
-                "Principal": {"Service": "ec2.amazonaws.com"},
-                "Action": "sts:AssumeRole",
-            }],
-        }),
+        AssumeRolePolicyDocument=json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {"Service": "ec2.amazonaws.com"},
+                        "Action": "sts:AssumeRole",
+                    }
+                ],
+            }
+        ),
     )
 
     # S3 bucket
@@ -164,8 +164,7 @@ class TestScanProfileCoreProducesZeroExtendedResources:
 
         # No resource should have _source="extended"
         extended_resources = [
-            r for r in result.inventory.resources
-            if r.properties.get("_source") == "extended"
+            r for r in result.inventory.resources if r.properties.get("_source") == "extended"
         ]
         assert extended_resources == [], (
             f"scan_profile='core' produced {len(extended_resources)} extended "
@@ -222,8 +221,7 @@ class TestScanProfileFullProducesBothCoreAndExtended:
         result = scanner.run(request)
 
         core_resources = [
-            r for r in result.inventory.resources
-            if r.properties.get("_source") == "core"
+            r for r in result.inventory.resources if r.properties.get("_source") == "core"
         ]
         assert len(core_resources) > 0, (
             "scan_profile='full' produced zero core resources; "
@@ -248,8 +246,7 @@ class TestScanProfileFullProducesBothCoreAndExtended:
         result = scanner.run(request)
 
         extended_resources = [
-            r for r in result.inventory.resources
-            if r.properties.get("_source") == "extended"
+            r for r in result.inventory.resources if r.properties.get("_source") == "extended"
         ]
         assert len(extended_resources) > 0, (
             "scan_profile='full' produced zero extended resources; "
@@ -273,9 +270,7 @@ class TestScanProfileFullProducesBothCoreAndExtended:
         scanner = DiscoveryScanner(SessionManager())
         result = scanner.run(request)
 
-        source_tags = {
-            r.properties.get("_source") for r in result.inventory.resources
-        }
+        source_tags = {r.properties.get("_source") for r in result.inventory.resources}
         assert "core" in source_tags, (
             "scan_profile='full' inventory missing _source='core' resources"
         )
@@ -553,9 +548,7 @@ class TestRoute53Collector:
         resources, warnings = collector.collect()
 
         # Verify hosted zone entry
-        zone_entries = [
-            r for r in resources if r.resource_type == "AWS::Route53::HostedZone"
-        ]
+        zone_entries = [r for r in resources if r.resource_type == "AWS::Route53::HostedZone"]
         assert len(zone_entries) >= 1, "Expected at least one HostedZone entry"
         zone_entry = zone_entries[0]
         assert zone_entry.region == "global"
@@ -566,9 +559,7 @@ class TestRoute53Collector:
         assert "is_private" in zone_entry.properties
 
         # Verify record set entries
-        record_entries = [
-            r for r in resources if r.resource_type == "AWS::Route53::RecordSet"
-        ]
+        record_entries = [r for r in resources if r.resource_type == "AWS::Route53::RecordSet"]
         assert len(record_entries) >= 1, "Expected at least one RecordSet entry"
 
         # All record entries should have region="global" and _source="extended"
@@ -597,20 +588,14 @@ class TestRoute53Collector:
         route53 = boto3.client("route53", region_name="us-east-1")
 
         # Create two zones
-        route53.create_hosted_zone(
-            Name="zone1.com.", CallerReference="ref-1"
-        )
-        route53.create_hosted_zone(
-            Name="zone2.com.", CallerReference="ref-2"
-        )
+        route53.create_hosted_zone(Name="zone1.com.", CallerReference="ref-1")
+        route53.create_hosted_zone(Name="zone2.com.", CallerReference="ref-2")
 
         session = _make_moto_session()
         collector = Route53Collector(session)
         resources, warnings = collector.collect()
 
-        zone_entries = [
-            r for r in resources if r.resource_type == "AWS::Route53::HostedZone"
-        ]
+        zone_entries = [r for r in resources if r.resource_type == "AWS::Route53::HostedZone"]
         assert len(zone_entries) == 2
 
         zone_names = {z.properties["zone_name"] for z in zone_entries}
@@ -633,9 +618,7 @@ class TestRoute53Collector:
         # We need to make the paginator's paginate() method raise AccessDenied.
         mock_paginator = MagicMock()
         mock_client.get_paginator.return_value = mock_paginator
-        mock_paginator.paginate.side_effect = _make_access_denied_error(
-            "ListHostedZones"
-        )
+        mock_paginator.paginate.side_effect = _make_access_denied_error("ListHostedZones")
 
         collector = Route53Collector(session)
         resources, warnings = collector.collect()
@@ -643,9 +626,7 @@ class TestRoute53Collector:
         # Should not raise, should return empty resources with a warning
         assert resources == []
         assert len(warnings) >= 1
-        assert any(
-            w.service == "route53" and w.region == "global" for w in warnings
-        )
+        assert any(w.service == "route53" and w.region == "global" for w in warnings)
 
     def test_route53_collector_per_zone_record_sets_failure(self) -> None:
         """Route53Collector continues to next zone when one zone's record sets fail.
@@ -675,19 +656,21 @@ class TestRoute53Collector:
         mock_client.get_paginator.side_effect = get_paginator_side_effect
 
         # list_hosted_zones returns one zone
-        mock_zones_paginator.paginate.return_value = iter([
-            {
-                "HostedZones": [
-                    {
-                        "Id": "/hostedzone/Z123456",
-                        "Name": "fail-zone.com.",
-                        "ResourceRecordSetCount": 5,
-                        "Config": {"PrivateZone": False},
-                    }
-                ],
-                "IsTruncated": False,
-            }
-        ])
+        mock_zones_paginator.paginate.return_value = iter(
+            [
+                {
+                    "HostedZones": [
+                        {
+                            "Id": "/hostedzone/Z123456",
+                            "Name": "fail-zone.com.",
+                            "ResourceRecordSetCount": 5,
+                            "Config": {"PrivateZone": False},
+                        }
+                    ],
+                    "IsTruncated": False,
+                }
+            ]
+        )
 
         # list_resource_record_sets raises AccessDenied
         mock_records_paginator.paginate.side_effect = _make_access_denied_error(
@@ -698,9 +681,7 @@ class TestRoute53Collector:
         resources, warnings = collector.collect()
 
         # The hosted zone entry should still be emitted
-        zone_entries = [
-            r for r in resources if r.resource_type == "AWS::Route53::HostedZone"
-        ]
+        zone_entries = [r for r in resources if r.resource_type == "AWS::Route53::HostedZone"]
         assert len(zone_entries) == 1
         assert zone_entries[0].properties["zone_name"] == "fail-zone.com."
         assert zone_entries[0].region == "global"
@@ -776,11 +757,7 @@ class TestCloudFrontCollector:
 
         # Verify distribution entry
         assert len(resources) >= 1
-        dist_entries = [
-            r
-            for r in resources
-            if r.resource_type == "AWS::CloudFront::Distribution"
-        ]
+        dist_entries = [r for r in resources if r.resource_type == "AWS::CloudFront::Distribution"]
         assert len(dist_entries) >= 1
 
         dist_entry = dist_entries[0]
@@ -843,11 +820,7 @@ class TestCloudFrontCollector:
         collector = CloudFrontCollector(session)
         resources, warnings = collector.collect()
 
-        dist_entries = [
-            r
-            for r in resources
-            if r.resource_type == "AWS::CloudFront::Distribution"
-        ]
+        dist_entries = [r for r in resources if r.resource_type == "AWS::CloudFront::Distribution"]
         assert len(dist_entries) == 2
 
         # All should have global region and extended source
@@ -884,9 +857,7 @@ class TestCloudFrontCollector:
         # Should not raise, should return empty resources with a warning
         assert resources == []
         assert len(warnings) >= 1
-        assert any(
-            w.service == "cloudfront" and w.region == "global" for w in warnings
-        )
+        assert any(w.service == "cloudfront" and w.region == "global" for w in warnings)
 
     def test_cloudfront_collector_empty_distribution_list(self) -> None:
         """CloudFrontCollector handles empty distribution list gracefully.
@@ -1083,8 +1054,7 @@ class TestElastiCacheCollectorHappyPath:
         resources, warnings = collector.collect(region)
 
         cluster_entries = [
-            r for r in resources
-            if r.resource_type == "AWS::ElastiCache::CacheCluster"
+            r for r in resources if r.resource_type == "AWS::ElastiCache::CacheCluster"
         ]
         assert len(cluster_entries) >= 1
         entry = cluster_entries[0]
@@ -1109,9 +1079,7 @@ class TestElastiCacheCollectorDefensive:
         collector = ElastiCacheCollector(session)
 
         mock_client = MagicMock()
-        mock_client.get_paginator.side_effect = _make_access_denied_error(
-            "DescribeCacheClusters"
-        )
+        mock_client.get_paginator.side_effect = _make_access_denied_error("DescribeCacheClusters")
 
         with patch.object(session, "client", return_value=mock_client):
             resources, warnings = collector.collect(region)
@@ -1186,9 +1154,7 @@ class TestElbCollectorDefensive:
         collector = ElbCollector(session)
 
         mock_client = MagicMock()
-        mock_client.get_paginator.side_effect = _make_access_denied_error(
-            "DescribeLoadBalancers"
-        )
+        mock_client.get_paginator.side_effect = _make_access_denied_error("DescribeLoadBalancers")
 
         with patch.object(session, "client", return_value=mock_client):
             resources, warnings = collector.collect(region)
@@ -1251,9 +1217,7 @@ class TestEbsCollectorDefensive:
         collector = EbsCollector(session)
 
         mock_client = MagicMock()
-        mock_client.get_paginator.side_effect = _make_access_denied_error(
-            "DescribeVolumes"
-        )
+        mock_client.get_paginator.side_effect = _make_access_denied_error("DescribeVolumes")
 
         with patch.object(session, "client", return_value=mock_client):
             resources, warnings = collector.collect(region)
@@ -1314,9 +1278,7 @@ class TestEfsCollectorDefensive:
         collector = EfsCollector(session)
 
         mock_client = MagicMock()
-        mock_client.get_paginator.side_effect = _make_access_denied_error(
-            "DescribeFileSystems"
-        )
+        mock_client.get_paginator.side_effect = _make_access_denied_error("DescribeFileSystems")
 
         with patch.object(session, "client", return_value=mock_client):
             resources, warnings = collector.collect(region)
@@ -1530,9 +1492,7 @@ class TestKmsCollectorHappyPath:
         resources, warnings = collector.collect(region)
 
         # Should find at least the customer-managed key we created
-        customer_keys = [
-            r for r in resources if r.resource_type == "AWS::KMS::Key"
-        ]
+        customer_keys = [r for r in resources if r.resource_type == "AWS::KMS::Key"]
         assert len(customer_keys) >= 1
         our_key = next(
             (r for r in customer_keys if r.properties.get("key_id") == key_id),
@@ -1620,9 +1580,7 @@ class TestEcrCollectorDefensive:
         collector = EcrCollector(session)
 
         mock_client = MagicMock()
-        mock_client.get_paginator.side_effect = _make_access_denied_error(
-            "DescribeRepositories"
-        )
+        mock_client.get_paginator.side_effect = _make_access_denied_error("DescribeRepositories")
 
         with patch.object(session, "client", return_value=mock_client):
             resources, warnings = collector.collect(region)
@@ -1687,9 +1645,7 @@ class TestRedshiftCollectorDefensive:
         collector = RedshiftCollector(session)
 
         mock_client = MagicMock()
-        mock_client.get_paginator.side_effect = _make_access_denied_error(
-            "DescribeClusters"
-        )
+        mock_client.get_paginator.side_effect = _make_access_denied_error("DescribeClusters")
 
         with patch.object(session, "client", return_value=mock_client):
             resources, warnings = collector.collect(region)
@@ -1755,9 +1711,7 @@ class TestOpenSearchCollectorDefensive:
 
         # OpenSearch uses list_domain_names directly (not paginated)
         mock_client = MagicMock()
-        mock_client.list_domain_names.side_effect = _make_access_denied_error(
-            "ListDomainNames"
-        )
+        mock_client.list_domain_names.side_effect = _make_access_denied_error("ListDomainNames")
 
         with patch.object(session, "client", return_value=mock_client):
             resources, warnings = collector.collect(region)
@@ -1802,29 +1756,38 @@ from src.outputs.schemas.inventory_schema import (
 _SCAN_PROFILES = st.sampled_from(["core", "full"])
 
 # Strategy for valid region codes
-_VALID_REGIONS = st.sampled_from([
-    "us-east-1", "us-west-2", "eu-west-1", "ap-southeast-1",
-])
+_VALID_REGIONS = st.sampled_from(
+    [
+        "us-east-1",
+        "us-west-2",
+        "eu-west-1",
+        "ap-southeast-1",
+    ]
+)
 
 # Strategy for valid CloudFormation-style resource types
-_RESOURCE_TYPES = st.sampled_from([
-    "AWS::EC2::Instance",
-    "AWS::DynamoDB::Table",
-    "AWS::SQS::Queue",
-    "AWS::SNS::Topic",
-    "AWS::S3::Bucket",
-    "AWS::Lambda::Function",
-    "AWS::SecretsManager::Secret",
-    "AWS::KMS::Key",
-    "AWS::ECR::Repository",
-    "AWS::ElastiCache::CacheCluster",
-])
+_RESOURCE_TYPES = st.sampled_from(
+    [
+        "AWS::EC2::Instance",
+        "AWS::DynamoDB::Table",
+        "AWS::SQS::Queue",
+        "AWS::SNS::Topic",
+        "AWS::S3::Bucket",
+        "AWS::Lambda::Function",
+        "AWS::SecretsManager::Secret",
+        "AWS::KMS::Key",
+        "AWS::ECR::Repository",
+        "AWS::ElastiCache::CacheCluster",
+    ]
+)
 
 # Strategy for generating ResourceEntry instances with random _source tags
 _SOURCE_TAGS = st.sampled_from(["core", "extended"])
 
 
-def _resource_entry_strategy(source: st.SearchStrategy[str] = _SOURCE_TAGS) -> st.SearchStrategy[ResourceEntry]:
+def _resource_entry_strategy(
+    source: st.SearchStrategy[str] = _SOURCE_TAGS,
+) -> st.SearchStrategy[ResourceEntry]:
     """Generate random ResourceEntry instances with configurable _source."""
     return st.builds(
         ResourceEntry,
@@ -1869,7 +1832,9 @@ class TestProperty10ScanProfileControlsCollectorInvocation:
     """
 
     @given(scan_profile=_SCAN_PROFILES)
-    @settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(
+        max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+    )
     @mock_aws
     def test_scan_profile_routes_collectors_correctly(self, scan_profile: str) -> None:
         """Scan profile correctly controls which collectors are invoked.
@@ -1892,9 +1857,7 @@ class TestProperty10ScanProfileControlsCollectorInvocation:
         result = scanner.run(request)
 
         # Gather the source tags from all resources
-        source_tags = {
-            r.properties.get("_source") for r in result.inventory.resources
-        }
+        source_tags = {r.properties.get("_source") for r in result.inventory.resources}
 
         if scan_profile == "core":
             # Only core collectors should have been invoked
@@ -1905,12 +1868,8 @@ class TestProperty10ScanProfileControlsCollectorInvocation:
             assert "core" in source_tags or len(result.inventory.resources) == 0
         else:
             # scan_profile == "full": both core and extended should be invoked
-            assert "core" in source_tags, (
-                "scan_profile='full' must invoke core collectors"
-            )
-            assert "extended" in source_tags, (
-                "scan_profile='full' must invoke extended collectors"
-            )
+            assert "core" in source_tags, "scan_profile='full' must invoke core collectors"
+            assert "extended" in source_tags, "scan_profile='full' must invoke extended collectors"
 
 
 # ===========================================================================
@@ -1938,7 +1897,9 @@ class TestProperty11SourceTaggingInvariant:
     """
 
     @given(scan_profile=_SCAN_PROFILES)
-    @settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(
+        max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+    )
     @mock_aws
     def test_all_resources_have_valid_source_tag(self, scan_profile: str) -> None:
         """Every resource must have a valid _source tag.
@@ -1999,14 +1960,10 @@ class TestProperty12InvalidScanProfileRejection:
     """
 
     @given(
-        invalid_profile=st.text(min_size=0, max_size=50).filter(
-            lambda s: s not in {"core", "full"}
-        )
+        invalid_profile=st.text(min_size=0, max_size=50).filter(lambda s: s not in {"core", "full"})
     )
     @settings(max_examples=100)
-    def test_invalid_scan_profile_raises_validation_error(
-        self, invalid_profile: str
-    ) -> None:
+    def test_invalid_scan_profile_raises_validation_error(self, invalid_profile: str) -> None:
         """Any string not in {"core", "full"} must raise ValidationError.
 
         Feature: extended-discovery-collectors, Property 12: Invalid Scan Profile Rejection
@@ -2065,8 +2022,11 @@ def _build_valid_inventory(
 
     # Build resources with valid types and source tags
     resource_types = [
-        "AWS::EC2::Instance", "AWS::DynamoDB::Table", "AWS::SQS::Queue",
-        "AWS::S3::Bucket", "AWS::Lambda::Function",
+        "AWS::EC2::Instance",
+        "AWS::DynamoDB::Table",
+        "AWS::SQS::Queue",
+        "AWS::S3::Bucket",
+        "AWS::Lambda::Function",
     ]
     resources: list[ResourceEntry] = []
     for i in range(num_resources):
@@ -2115,9 +2075,7 @@ class TestProperty14BackwardCompatibleSchemaRoundTrip:
 
     @given(inventory=_environment_inventory_strategy())
     @settings(max_examples=100)
-    def test_round_trip_preserves_equality(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_round_trip_preserves_equality(self, inventory: EnvironmentInventory) -> None:
         """Serialize → deserialize produces an equal model.
 
         Feature: extended-discovery-collectors, Property 14: Backward-Compatible Schema Round-Trip
@@ -2129,9 +2087,7 @@ class TestProperty14BackwardCompatibleSchemaRoundTrip:
 
     @given(inventory=_environment_inventory_strategy())
     @settings(max_examples=100)
-    def test_missing_scan_profile_defaults_to_core(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_missing_scan_profile_defaults_to_core(self, inventory: EnvironmentInventory) -> None:
         """JSON without scan_profile parses with default "core".
 
         Feature: extended-discovery-collectors, Property 14: Backward-Compatible Schema Round-Trip
@@ -2178,20 +2134,14 @@ class TestProperty15ExtendedCollectorDefensiveCompletion:
     11.3, 12.5, 13.5, 14.3, 15.3, 16.3**
     """
 
-    @given(
-        collector_index=st.integers(
-            min_value=0, max_value=len(_ALL_EXTENDED_COLLECTORS) - 1
-        )
-    )
+    @given(collector_index=st.integers(min_value=0, max_value=len(_ALL_EXTENDED_COLLECTORS) - 1))
     @settings(
         max_examples=100,
         deadline=None,
         suppress_health_check=[HealthCheck.function_scoped_fixture],
     )
     @mock_aws
-    def test_single_collector_failure_does_not_abort_scan(
-        self, collector_index: int
-    ) -> None:
+    def test_single_collector_failure_does_not_abort_scan(self, collector_index: int) -> None:
         """Scanner completes even when one extended collector raises.
 
         Feature: extended-discovery-collectors, Property 15: Extended Collector Defensive Completion
@@ -2215,9 +2165,7 @@ class TestProperty15ExtendedCollectorDefensiveCompletion:
         original_collect = target_class.collect
 
         def _failing_collect(*args, **kwargs):
-            raise RuntimeError(
-                f"Injected failure in {target_class.__name__}"
-            )
+            raise RuntimeError(f"Injected failure in {target_class.__name__}")
 
         target_class.collect = _failing_collect
         try:
@@ -2362,14 +2310,10 @@ class TestProperty17NoSecretLeakageFromExtendedCollectors:
 
         # The secret value may legitimately coincide with metadata the operator
         # chose to put in the name/description; that is user content, not a leak.
-        if (
-            secret_value not in secret_name
-            and secret_value not in secret_description
-        ):
+        if secret_value not in secret_name and secret_value not in secret_description:
             for emitted in emitted_values:
                 assert secret_value not in emitted, (
-                    "Secret value leaked into emitted metadata value: "
-                    f"{emitted!r}"
+                    f"Secret value leaked into emitted metadata value: {emitted!r}"
                 )
 
 
@@ -2473,13 +2417,8 @@ class TestProperty18MarkdownConditionalRendering:
             rendered_md = md_path.read_text(encoding="utf-8")
 
         # Determine whether "Extended Resources" section should be present
-        has_extended_resources = any(
-            r.properties.get("_source") == "extended"
-            for r in resources
-        )
-        should_have_section = (
-            scan_profile == "full" and has_extended_resources
-        )
+        has_extended_resources = any(r.properties.get("_source") == "extended" for r in resources)
+        should_have_section = scan_profile == "full" and has_extended_resources
 
         if should_have_section:
             assert "Extended Resources" in rendered_md, (

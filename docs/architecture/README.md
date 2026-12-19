@@ -9,11 +9,11 @@ Icons are the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons
 ```bash
 pip install -e ".[docs]"
 # Graphviz must be installed: brew install graphviz  |  apt-get install graphviz
-make diagrams          # renders docs/architecture/src/*.py to docs/images/*.png
+make diagrams          # renders docs/architecture/src/*.py to docs/images/*.png and *.svg
 make check-diagrams    # fails if a source uses non-AWS icons (also part of make check)
 ```
 
-Commit the Python source and the rendered PNG together.
+Each diagram is written twice: PNG for the README (GitHub shows it everywhere) and SVG for the docs site (zoom and text search). Commit the Python source and both renderings together.
 
 ## Files
 

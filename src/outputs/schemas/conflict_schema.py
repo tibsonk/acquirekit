@@ -273,9 +273,7 @@ class ConflictReport(BaseModel):
         # counts (and therefore sum to total_conflicts).
         expected_by_sev: dict[Severity, int] = {}
         for conflict in self.conflicts:
-            expected_by_sev[conflict.severity] = (
-                expected_by_sev.get(conflict.severity, 0) + 1
-            )
+            expected_by_sev[conflict.severity] = expected_by_sev.get(conflict.severity, 0) + 1
         if self.summary.conflicts_by_severity != expected_by_sev:
             raise ValueError(
                 "summary.conflicts_by_severity must match per-severity counts: "

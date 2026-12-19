@@ -1,4 +1,4 @@
-.PHONY: help install test test-unit lint check check-diagrams diagrams demo format clean discovery security conflicts merge-plan tracker deploy
+.PHONY: help install test test-unit lint check check-diagrams diagrams docs docs-serve bandit audit demo format clean discovery security conflicts merge-plan tracker deploy
 
 PYTHON ?= python3
 
@@ -11,6 +11,10 @@ help:
 	@echo "  check       Lint, type-check and test (what CI runs)"
 	@echo "  diagrams    Render docs/architecture/src/*.py to docs/images/ (needs Graphviz; pip install -e .[docs])"
 	@echo "  demo        Offline demo on sample data; reports go to ./demo-output/"
+	@echo "  docs        Build the docs site into ./site (mkdocs, strict)"
+	@echo "  docs-serve  Serve the docs site on http://127.0.0.1:8000"
+	@echo "  bandit      Run bandit on src (fails on medium and high)"
+	@echo "  audit       Run pip-audit on installed dependencies (needs network)"
 	@echo "  format      Auto-format with ruff"
 	@echo "  clean       Remove caches and build artifacts"
 	@echo "  discovery   Module 1: TARGET_ACCOUNT, ROLE_ARN, EXTERNAL_ID"
@@ -25,13 +29,14 @@ install:
 	$(PYTHON) -m pip install -e ".[dev,deploy]"
 
 test:
-	pytest tests/ -v
+	pytest tests/ -v --cov=src --cov-report=term:skip-covered
 
 test-unit:
 	pytest tests/unit -v
 
 lint:
 	ruff check src tests
+	ruff format --check src tests
 	mypy src
 
 check: lint check-diagrams test
@@ -42,6 +47,18 @@ check-diagrams:
 diagrams:
 	$(PYTHON) docs/architecture/src/render_all.py
 
+docs:
+	NO_MKDOCS_2_WARNING=1 mkdocs build --strict
+
+docs-serve:
+	NO_MKDOCS_2_WARNING=1 mkdocs serve
+
+bandit:
+	bandit -c pyproject.toml -r src -ll
+
+audit:
+	pip-audit
+
 demo:
 	$(PYTHON) -m src.cli demo --output-dir ./demo-output
 
@@ -50,7 +67,7 @@ format:
 	ruff check --fix src tests
 
 clean:
-	rm -rf .pytest_cache .mypy_cache .ruff_cache build dist *.egg-info
+	rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage build dist site *.egg-info
 	find . -type d -name __pycache__ -exec rm -rf {} +
 
 OUTPUT_DIR ?= ./outputs

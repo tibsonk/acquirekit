@@ -10,7 +10,8 @@ Key invariants enforced here:
 
 * Only this module calls ``sts:AssumeRole`` (Req 1.2).
 * Every produced ``boto3`` client is configured with the standard
-  retry policy ``{"mode": "standard", "max_attempts": 5}`` (Req 1.6).
+  retry policy ``{"mode": "adaptive", "max_attempts": N}`` (Req 1.6). N is 5 unless
+  ``ACQUIREKIT_MAX_ATTEMPTS`` says otherwise.
 * ``account_id`` is the value returned by ``sts:GetCallerIdentity`` after
   a successful assumption — not parsed from the role ARN — which is the
   authoritative source per Req 10.3 / Property 7 (account-id consistency).
@@ -28,6 +29,7 @@ are not blocked.
 
 from __future__ import annotations
 
+import os
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -54,9 +56,28 @@ _DEFAULT_SKEW_SECONDS = 300
 # stated 1-hour ceiling.
 _ASSUME_DURATION_SECONDS = 3600
 
-# Standard boto3 retry configuration applied to every produced client
-# (Req 1.6). Centralized here so collectors cannot accidentally bypass it.
-_CLIENT_RETRY_CONFIG = Config(retries={"mode": "standard", "max_attempts": 5})
+_DEFAULT_MAX_ATTEMPTS = 5
+
+
+def _max_attempts() -> int:
+    """Retry budget: ``ACQUIREKIT_MAX_ATTEMPTS`` (positive integer) or 5."""
+    raw = os.environ.get("ACQUIREKIT_MAX_ATTEMPTS", "").strip()
+    if not raw:
+        return _DEFAULT_MAX_ATTEMPTS
+    try:
+        value = int(raw)
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise ValueError(f"ACQUIREKIT_MAX_ATTEMPTS must be a positive integer, got {raw!r}")
+    return value
+
+
+# Adaptive boto3 retry configuration applied to every produced client
+# (Req 1.6). Adaptive mode adds client-side rate limiting, which matters when
+# discovery fans out over many services and regions. Centralized here so
+# collectors cannot accidentally bypass it.
+_CLIENT_RETRY_CONFIG = Config(retries={"mode": "adaptive", "max_attempts": _max_attempts()})
 
 
 def _now_utc() -> datetime:
@@ -193,9 +214,7 @@ class SessionManager:
         # --- input validation (task 3.4 hoisted into 3.1 to unblock tests)
         if not _ROLE_ARN_RE.match(role_arn):
             # Do NOT include external_id in the message (Req 1.9).
-            raise ValueError(
-                f"role_arn does not match expected IAM role ARN pattern: {role_arn!r}"
-            )
+            raise ValueError(f"role_arn does not match expected IAM role ARN pattern: {role_arn!r}")
         if external_id.strip() == "":
             raise ValueError("external_id must be a non-empty, non-whitespace string")
 
@@ -325,7 +344,8 @@ class SessionManager:
         # and contains all three required keys.
         creds = self._credentials
         assert creds is not None
-        client = boto3.client(
+        # service is a runtime string; boto3-stubs only types literal service names.
+        client = boto3.client(  # type: ignore[call-overload]
             service,
             region_name=region,
             aws_access_key_id=creds["AccessKeyId"],

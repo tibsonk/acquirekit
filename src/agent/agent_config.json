@@ -28,10 +28,10 @@
                 "required": true,
                 "description": "ARN of AcquireKitReadOnlyRole"
               },
-              "external_id": {
+              "account_alias": {
                 "type": "string",
                 "required": true,
-                "description": "ExternalId for the role"
+                "description": "Alias of the acquired account; the Lambda reads its ExternalId from Secrets Manager"
               },
               "regions": {
                 "type": "string",
@@ -201,10 +201,10 @@
                 "required": false,
                 "description": "Role ARN for live mode"
               },
-              "external_id": {
+              "account_alias": {
                 "type": "string",
                 "required": false,
-                "description": "ExternalId for live mode"
+                "description": "Account alias for live mode; the ExternalId comes from Secrets Manager"
               },
               "region": {
                 "type": "string",

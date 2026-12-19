@@ -59,9 +59,7 @@ from src.outputs.schemas.inventory_schema import (
 # 12-digit AWS account ID strategy. Matches ``ACCOUNT_ID_PATTERN`` so the
 # field-level regex constraint always succeeds — what we want to test is the
 # *cross-field* model_validator, not the regex.
-_account_id_strategy: st.SearchStrategy[str] = st.from_regex(
-    r"^[0-9]{12}$", fullmatch=True
-)
+_account_id_strategy: st.SearchStrategy[str] = st.from_regex(r"^[0-9]{12}$", fullmatch=True)
 
 # A finite pool of role-name suffixes. The role-name segment is not what
 # we're testing; it just needs to satisfy the ``role/.+`` portion of
@@ -352,10 +350,14 @@ def test_invalid_request_does_not_construct_aws_client(
     # module-level attribute on ``boto3`` itself covers that path and
     # any other module that does ``import boto3`` and resolves
     # ``boto3.client`` at call time.
-    with mock.patch("boto3.client", side_effect=_detecting_boto3_client), mock.patch(
-        "src.agent.session.boto3.client",
-        side_effect=_detecting_boto3_client,
-    ), pytest.raises(ValidationError):
+    with (
+        mock.patch("boto3.client", side_effect=_detecting_boto3_client),
+        mock.patch(
+            "src.agent.session.boto3.client",
+            side_effect=_detecting_boto3_client,
+        ),
+        pytest.raises(ValidationError),
+    ):
         DiscoveryRequest(
             target_account_id=target_account_id,
             role_arn=role_arn,
@@ -485,9 +487,7 @@ class _FakeClient:
         if self._construction_exception_factory is not None:
             raise self._construction_exception_factory()
         if self._paginator is None:
-            raise AssertionError(
-                "_FakeClient.get_paginator called without a configured paginator"
-            )
+            raise AssertionError("_FakeClient.get_paginator called without a configured paginator")
         return self._paginator
 
 
@@ -554,9 +554,7 @@ def _good_pages_strategy(
     counter = 0
     pages: list[dict[str, Any]] = []
     for _ in range(n_pages):
-        n_items = draw(
-            st.integers(min_value=min_items_per_page, max_value=max_items_per_page)
-        )
+        n_items = draw(st.integers(min_value=min_items_per_page, max_value=max_items_per_page))
         items: list[dict[str, Any]] = []
         for _ in range(n_items):
             tag = draw(_marker_strategy)
@@ -648,8 +646,7 @@ def test_collect_paginated_construction_failure_emits_single_warning(
     # Postcondition (b): no resources, exactly one warning.
     assert resources == [], f"[{case_id}] expected no resources, got {resources!r}"
     assert len(warnings) == 1, (
-        f"[{case_id}] expected exactly one warning, got {len(warnings)}: "
-        f"{warnings!r}"
+        f"[{case_id}] expected exactly one warning, got {len(warnings)}: {warnings!r}"
     )
 
     # Postcondition (c): warning is correctly attributed.
@@ -658,8 +655,7 @@ def test_collect_paginated_construction_failure_emits_single_warning(
     assert warning.service == service
     assert warning.region == region
     assert warning.error_code == expected_error_code, (
-        f"[{case_id}] expected error_code {expected_error_code!r}, "
-        f"got {warning.error_code!r}"
+        f"[{case_id}] expected error_code {expected_error_code!r}, got {warning.error_code!r}"
     )
 
 
@@ -736,9 +732,7 @@ def test_collect_paginated_mid_iteration_failure_preserves_earlier_pages(
     # strictly before the injection index. This is the contract of
     # Property 4.B: earlier successes are never lost.
     expected_markers: list[str] = [
-        item["Marker"]
-        for page in pages[:raise_at_index]
-        for item in page["Items"]
+        item["Marker"] for page in pages[:raise_at_index] for item in page["Items"]
     ]
 
     resources, warnings = _collect_paginated(
@@ -760,8 +754,7 @@ def test_collect_paginated_mid_iteration_failure_preserves_earlier_pages(
 
     # Postcondition (c): exactly one warning attributed to the failure.
     assert len(warnings) == 1, (
-        f"[{case_id}] expected exactly one warning, got {len(warnings)}: "
-        f"{warnings!r}"
+        f"[{case_id}] expected exactly one warning, got {len(warnings)}: {warnings!r}"
     )
     warning = warnings[0]
     assert isinstance(warning, PartialDataWarning)
@@ -822,12 +815,8 @@ def test_collect_paginated_per_item_normalization_failure(
     paginator = _FakePaginator(pages=[page])
     client = _FakeClient(paginator=paginator)
 
-    expected_good_markers = [
-        item["Marker"] for item in page["Items"] if not item["Bad"]
-    ]
-    expected_bad_markers = [
-        item["Marker"] for item in page["Items"] if item["Bad"]
-    ]
+    expected_good_markers = [item["Marker"] for item in page["Items"] if not item["Bad"]]
+    expected_bad_markers = [item["Marker"] for item in page["Items"] if item["Bad"]]
 
     resources, warnings = _collect_paginated(
         client=client,
@@ -841,14 +830,12 @@ def test_collect_paginated_per_item_normalization_failure(
     # Every good item appears in the resources list, in input order.
     actual_good_markers = [r.resource_id for r in resources]
     assert actual_good_markers == expected_good_markers, (
-        f"good markers mismatch: expected {expected_good_markers!r}, "
-        f"got {actual_good_markers!r}"
+        f"good markers mismatch: expected {expected_good_markers!r}, got {actual_good_markers!r}"
     )
 
     # Every bad item produces exactly one NormalizationError warning.
     assert len(warnings) == len(expected_bad_markers), (
-        f"expected {len(expected_bad_markers)} warnings, got {len(warnings)}: "
-        f"{warnings!r}"
+        f"expected {len(expected_bad_markers)} warnings, got {len(warnings)}: {warnings!r}"
     )
     for warning in warnings:
         assert isinstance(warning, PartialDataWarning)
@@ -881,9 +868,7 @@ def test_collect_paginated_happy_path_no_warnings(
     paginator = _FakePaginator(pages=pages)
     client = _FakeClient(paginator=paginator)
 
-    expected_markers: list[str] = [
-        item["Marker"] for page in pages for item in page["Items"]
-    ]
+    expected_markers: list[str] = [item["Marker"] for page in pages for item in page["Items"]]
 
     resources, warnings = _collect_paginated(
         client=client,
@@ -896,8 +881,7 @@ def test_collect_paginated_happy_path_no_warnings(
 
     actual_markers = [r.resource_id for r in resources]
     assert actual_markers == expected_markers, (
-        f"happy path lost items: expected {expected_markers!r}, "
-        f"got {actual_markers!r}"
+        f"happy path lost items: expected {expected_markers!r}, got {actual_markers!r}"
     )
     assert warnings == [], f"happy path emitted unexpected warnings: {warnings!r}"
 
@@ -926,32 +910,32 @@ def test_collect_paginated_happy_path_no_warnings(
 # the helper might encounter at construction time. Each strategy element is
 # a zero-arg factory so hypothesis can shrink to the simplest failing
 # exception class without re-binding closures.
-_unexpected_construction_exception_strategy: st.SearchStrategy[
-    Callable[[], BaseException]
-] = st.one_of(
-    # Non-defensive ClientError codes (anything outside the AccessDenied /
-    # UnauthorizedOperation / OptInRequired allowlist).
-    st.sampled_from(
-        [
-            "ThrottlingException",
-            "RequestLimitExceeded",
-            "ValidationException",
-            "InternalFailure",
-            "ServiceUnavailable",
-        ]
-    ).map(lambda code: (lambda c=code: _make_client_error(c))),
-    # Arbitrary Python built-in exceptions. ``BLE001`` does not apply here —
-    # we are deliberately probing the unbounded edge of the helper's
-    # defensive promise.
-    st.sampled_from(
-        [
-            lambda: RuntimeError("unexpected construction failure"),
-            lambda: ValueError("unexpected construction value error"),
-            lambda: TypeError("unexpected construction type error"),
-            lambda: KeyError("unexpected_key"),
-            lambda: AttributeError("unexpected attribute"),
-        ]
-    ),
+_unexpected_construction_exception_strategy: st.SearchStrategy[Callable[[], BaseException]] = (
+    st.one_of(
+        # Non-defensive ClientError codes (anything outside the AccessDenied /
+        # UnauthorizedOperation / OptInRequired allowlist).
+        st.sampled_from(
+            [
+                "ThrottlingException",
+                "RequestLimitExceeded",
+                "ValidationException",
+                "InternalFailure",
+                "ServiceUnavailable",
+            ]
+        ).map(lambda code: lambda c=code: _make_client_error(c)),
+        # Arbitrary Python built-in exceptions. ``BLE001`` does not apply here —
+        # we are deliberately probing the unbounded edge of the helper's
+        # defensive promise.
+        st.sampled_from(
+            [
+                lambda: RuntimeError("unexpected construction failure"),
+                lambda: ValueError("unexpected construction value error"),
+                lambda: TypeError("unexpected construction type error"),
+                lambda: KeyError("unexpected_key"),
+                lambda: AttributeError("unexpected attribute"),
+            ]
+        ),
+    )
 )
 
 
@@ -1013,9 +997,7 @@ def test_collect_paginated_unexpected_construction_exception(
     )
 
     # Postcondition (a): no resources were collected.
-    assert resources == [], (
-        f"unexpected construction exception produced resources: {resources!r}"
-    )
+    assert resources == [], f"unexpected construction exception produced resources: {resources!r}"
 
     # Postcondition (b): exactly one warning was emitted.
     assert len(warnings) == 1, (
@@ -1027,12 +1009,8 @@ def test_collect_paginated_unexpected_construction_exception(
     # service / region from inputs, non-empty error_code so triage works.
     warning = warnings[0]
     assert isinstance(warning, PartialDataWarning)
-    assert warning.service == service, (
-        f"expected service={service!r}, got {warning.service!r}"
-    )
-    assert warning.region == region, (
-        f"expected region={region!r}, got {warning.region!r}"
-    )
+    assert warning.service == service, f"expected service={service!r}, got {warning.service!r}"
+    assert warning.region == region, f"expected region={region!r}, got {warning.region!r}"
     assert warning.error_code is not None and warning.error_code != "", (
         f"expected non-empty error_code on warning, got {warning.error_code!r}"
     )
@@ -1283,9 +1261,7 @@ def test_cross_account_foreign_principals_emitted_exactly_once(
 
     expected_keys: set[tuple[str, str]] = set()
     for role in iam_roles:
-        expected_keys |= _expected_foreign_keys_for_resource(
-            role.arn, role.trust_policy
-        )
+        expected_keys |= _expected_foreign_keys_for_resource(role.arn, role.trust_policy)
 
     collector = CrossAccountReferenceCollector(
         account_id=_OWN_ACCOUNT_ID,
@@ -1364,9 +1340,7 @@ def test_cross_account_own_account_principals_never_emitted(
     )
     refs, warnings = collector.collect()
 
-    assert refs == [], (
-        f"own-account principals leaked into emission set: {refs!r}"
-    )
+    assert refs == [], f"own-account principals leaked into emission set: {refs!r}"
     # Defense-in-depth: even if some ref were emitted, none should ever
     # carry the scanned account ID as foreign_account_id.
     assert all(r.foreign_account_id != _OWN_ACCOUNT_ID for r in refs)
@@ -1511,9 +1485,7 @@ def test_cross_account_empty_trust_policy_is_silently_skipped(
     refs, warnings = collector.collect()
 
     assert refs == [], f"empty trust policies leaked references: {refs!r}"
-    assert warnings == [], (
-        f"empty trust policies emitted unexpected warnings: {warnings!r}"
-    )
+    assert warnings == [], f"empty trust policies emitted unexpected warnings: {warnings!r}"
 
 
 # ===========================================================================
@@ -1584,9 +1556,7 @@ _FIXTURE_ACCOUNT_ID: str = "123456789012"
 # moto does NOT validate that the role actually exists for ``sts:AssumeRole``,
 # so any well-formed ARN suffices. The value used here mirrors the ARN
 # pattern in ``tests/unit/test_session.py``.
-_FIXTURE_ROLE_ARN: str = (
-    f"arn:aws:iam::{_FIXTURE_ACCOUNT_ID}:role/AcquireKitReadOnlyRole"
-)
+_FIXTURE_ROLE_ARN: str = f"arn:aws:iam::{_FIXTURE_ACCOUNT_ID}:role/AcquireKitReadOnlyRole"
 
 # Non-whitespace ExternalId so ``DiscoveryRequest._validate_consistency``
 # accepts the request (Requirement 1.7 / Property 5).
@@ -1859,8 +1829,7 @@ def test_scanner_survives_mid_page_client_error_in_one_collector(
     fake_collect = _make_fake_collect(
         error_code="ThrottlingException",
         error_message_template=(
-            "{service} ({region}) page iteration failed: ThrottlingException "
-            "(example {index})"
+            "{service} ({region}) page iteration failed: ThrottlingException (example {index})"
         ),
     )
 
@@ -1950,8 +1919,7 @@ def test_scanner_survives_normalization_value_error_in_one_collector(
     fake_collect = _make_fake_collect(
         error_code="NormalizationError",
         error_message_template=(
-            "{service} ({region}) failed to normalize item {index}: "
-            "intentional ValueError"
+            "{service} ({region}) failed to normalize item {index}: intentional ValueError"
         ),
         n_warnings=n_failed_items,
     )
@@ -1973,8 +1941,7 @@ def test_scanner_survives_normalization_value_error_in_one_collector(
     matching = [
         w
         for w in inventory.warnings
-        if w.service == failed_service
-        and w.error_code == "NormalizationError"
+        if w.service == failed_service and w.error_code == "NormalizationError"
     ]
     assert len(matching) >= n_failed_items, (
         f"expected at least {n_failed_items} NormalizationError warnings "
@@ -2072,14 +2039,10 @@ def test_scanner_survives_endpoint_connection_error_for_one_region(
     """
     real_client = SessionManager.client
 
-    def patched_client(
-        self: SessionManager, service: str, region: str | None = None
-    ) -> Any:
+    def patched_client(self: SessionManager, service: str, region: str | None = None) -> Any:
         if region == affected_region:
             raise EndpointConnectionError(
-                endpoint_url=(
-                    f"https://{service}.{affected_region}.amazonaws.com"
-                )
+                endpoint_url=(f"https://{service}.{affected_region}.amazonaws.com")
             )
         return real_client(self, service, region=region)
 
@@ -2091,9 +2054,7 @@ def test_scanner_survives_endpoint_connection_error_for_one_region(
     _assert_inventory_is_valid(inventory)
 
     # Postcondition (3): warnings exist for the affected region.
-    region_warnings = [
-        w for w in inventory.warnings if w.region == affected_region
-    ]
+    region_warnings = [w for w in inventory.warnings if w.region == affected_region]
     assert len(region_warnings) >= 1, (
         f"expected at least one warning attributed to affected region "
         f"{affected_region!r}; warnings={inventory.warnings!r}"
@@ -2103,9 +2064,7 @@ def test_scanner_survives_endpoint_connection_error_for_one_region(
     other_regions = [r for r in _FIXTURE_REGIONS if r != affected_region]
     assert other_regions, "fixture must seed more than one region"
     other_region = other_regions[0]
-    other_region_resources = [
-        r for r in inventory.resources if r.region == other_region
-    ]
+    other_region_resources = [r for r in inventory.resources if r.region == other_region]
     assert len(other_region_resources) > 0, (
         f"expected resources from unaffected region {other_region!r}; "
         f"resources by region: "
@@ -2122,8 +2081,7 @@ def test_scanner_survives_endpoint_connection_error_for_one_region(
     affected_region_resources = [
         r
         for r in inventory.resources
-        if r.region == affected_region
-        and r.resource_type != "AWS::S3::Bucket"
+        if r.region == affected_region and r.resource_type != "AWS::S3::Bucket"
     ]
     assert affected_region_resources == [], (
         f"sabotaged region {affected_region!r} still produced regional "
@@ -2287,9 +2245,7 @@ def test_scanner_only_invokes_read_only_apis(
         # identifier (e.g. ``ec2``, ``s3``, ``sts``). We capture it
         # alongside the operation purely for triage — the prefix
         # assertion below operates on operation_name only.
-        captured_calls.append(
-            (self.meta.service_model.service_name, operation_name)
-        )
+        captured_calls.append((self.meta.service_model.service_name, operation_name))
         return real_make_api_call(self, operation_name, api_params)
 
     request = DiscoveryRequest(
@@ -2322,10 +2278,7 @@ def test_scanner_only_invokes_read_only_apis(
     mutating_calls = [
         (service, operation_name)
         for service, operation_name in captured_calls
-        if not any(
-            operation_name.startswith(prefix)
-            for prefix in _READ_ONLY_PREFIXES
-        )
+        if not any(operation_name.startswith(prefix) for prefix in _READ_ONLY_PREFIXES)
     ]
     assert mutating_calls == [], (
         f"Mutating API call(s) detected during scan: {mutating_calls!r}. "
@@ -2428,8 +2381,7 @@ def test_inventory_account_id_matches_arn_and_get_caller_identity(
     # the ARN itself rather than in target_account_id.
     arn_match = re.match(r"^arn:aws:iam::(\d{12}):role/", _FIXTURE_ROLE_ARN)
     assert arn_match is not None, (
-        f"_FIXTURE_ROLE_ARN does not match the IAM role ARN pattern: "
-        f"{_FIXTURE_ROLE_ARN!r}"
+        f"_FIXTURE_ROLE_ARN does not match the IAM role ARN pattern: {_FIXTURE_ROLE_ARN!r}"
     )
     arn_account_id = arn_match.group(1)
 
@@ -2532,9 +2484,7 @@ _VOLATILE_INVENTORY_FIELDS: tuple[str, ...] = (
 # them as upstream noise so the entry-point equivalence assertion below
 # pins the contract that actually matters: same code path, same resource
 # identities, same warnings, same aggregates.
-_VOLATILE_AWS_PROPERTY_FIELDS: frozenset[str] = frozenset(
-    {"LatestRestorableTime"}
-)
+_VOLATILE_AWS_PROPERTY_FIELDS: frozenset[str] = frozenset({"LatestRestorableTime"})
 
 
 def _mask_volatile_fields(data: dict[str, Any]) -> dict[str, Any]:
@@ -2589,6 +2539,14 @@ def _mask_volatile_fields(data: dict[str, Any]) -> dict[str, Any]:
     return masked
 
 
+@pytest.fixture(autouse=True)
+def _stub_external_id_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Lambda reads the ExternalId from Secrets Manager (B-06); stub it here."""
+    monkeypatch.setattr(
+        "src.agent.tools.discovery.resolve_external_id", lambda alias: _FIXTURE_EXTERNAL_ID
+    )
+
+
 def _build_agentcore_event(
     *,
     output_dir: Path,
@@ -2608,7 +2566,7 @@ def _build_agentcore_event(
         "parameters": [
             {"name": "target_account_id", "value": _FIXTURE_ACCOUNT_ID},
             {"name": "role_arn", "value": _FIXTURE_ROLE_ARN},
-            {"name": "external_id", "value": _FIXTURE_EXTERNAL_ID},
+            {"name": "account_alias", "value": "acquired-co"},
             {"name": "regions", "value": ",".join(regions)},
             {"name": "output_dir", "value": str(output_dir)},
             {"name": "include_cost_data", "value": "false"},
@@ -2694,9 +2652,7 @@ def test_lambda_handler_happy_path_returns_agentcore_response_shape(
     # Artefacts exist on disk under the requested ``output_dir``.
     json_path = Path(body["json_path"])
     markdown_path = Path(body["markdown_path"])
-    assert json_path.is_file(), (
-        f"lambda_handler did not write inventory JSON to {json_path!r}"
-    )
+    assert json_path.is_file(), f"lambda_handler did not write inventory JSON to {json_path!r}"
     assert markdown_path.is_file(), (
         f"lambda_handler did not write inventory Markdown to {markdown_path!r}"
     )
@@ -2704,8 +2660,7 @@ def test_lambda_handler_happy_path_returns_agentcore_response_shape(
         f"json_path {json_path!r} is not under requested output_dir {tmp_path!r}"
     )
     assert tmp_path in markdown_path.parents, (
-        f"markdown_path {markdown_path!r} is not under requested output_dir "
-        f"{tmp_path!r}"
+        f"markdown_path {markdown_path!r} is not under requested output_dir {tmp_path!r}"
     )
 
 
@@ -2756,9 +2711,7 @@ def test_cli_main_happy_path_exits_zero_and_prints_json_path(
 
     exit_code = cli_main(argv)
 
-    assert exit_code == 0, (
-        f"cli_main returned non-zero exit code {exit_code!r}"
-    )
+    assert exit_code == 0, f"cli_main returned non-zero exit code {exit_code!r}"
 
     captured = capsys.readouterr()
     assert "json_path" in captured.out, (
@@ -2775,8 +2728,7 @@ def test_cli_main_happy_path_exits_zero_and_prints_json_path(
     # Sanity: the JSON artefact actually exists where the CLI claims.
     expected_json = tmp_path / "inventory.json"
     assert expected_json.is_file(), (
-        f"CLI exit 0 but inventory.json missing at {expected_json!r}; "
-        f"stdout={captured.out!r}"
+        f"CLI exit 0 but inventory.json missing at {expected_json!r}; stdout={captured.out!r}"
     )
 
 
@@ -2820,9 +2772,7 @@ def test_lambda_handler_and_cli_main_produce_identical_inventory(
     event = _build_agentcore_event(output_dir=lambda_dir)
     response = lambda_handler(event, context=None)
     body = json.loads(
-        response["response"]["functionResponse"]["responseBody"][
-            "application/json"
-        ]["body"]
+        response["response"]["functionResponse"]["responseBody"]["application/json"]["body"]
     )
     lambda_inventory = json.loads(Path(body["json_path"]).read_text())
 
@@ -2854,9 +2804,7 @@ def test_lambda_handler_and_cli_main_produce_identical_inventory(
         assert field in lambda_inventory, (
             f"lambda_handler inventory missing volatile field {field!r}"
         )
-        assert field in cli_inventory, (
-            f"cli_main inventory missing volatile field {field!r}"
-        )
+        assert field in cli_inventory, f"cli_main inventory missing volatile field {field!r}"
 
     assert masked_lambda == masked_cli, (
         "lambda_handler and cli_main produced divergent inventories "

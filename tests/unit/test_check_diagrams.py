@@ -6,7 +6,9 @@ import importlib.util
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-_spec = importlib.util.spec_from_file_location("check_diagrams", REPO / "scripts" / "check_diagrams.py")
+_spec = importlib.util.spec_from_file_location(
+    "check_diagrams", REPO / "scripts" / "check_diagrams.py"
+)
 assert _spec and _spec.loader
 cd = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cd)
@@ -24,12 +26,16 @@ def test_repo_diagrams_pass() -> None:
 
 
 def test_aws_imports_pass(tmp_path: Path) -> None:
-    root = _tree(tmp_path, "from diagrams import Diagram, Edge\nfrom diagrams.aws.compute import EC2\n")
+    root = _tree(
+        tmp_path, "from diagrams import Diagram, Edge\nfrom diagrams.aws.compute import EC2\n"
+    )
     assert cd.check(root) == []
 
 
 def test_onprem_and_custom_fail(tmp_path: Path) -> None:
-    root = _tree(tmp_path, "from diagrams.onprem.client import Users\nfrom diagrams.custom import Custom\n")
+    root = _tree(
+        tmp_path, "from diagrams.onprem.client import Users\nfrom diagrams.custom import Custom\n"
+    )
     assert len(cd.check(root)) == 2
 
 

@@ -519,9 +519,7 @@ class TestSecurityScorecardAggregateConsistency:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_valid_scorecards_pass_validation(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_valid_scorecards_pass_validation(self, scorecard: SecurityScorecard) -> None:
         """A correctly generated SecurityScorecard passes model_validator.
 
         **Validates: Requirements 6.4, 6.5**
@@ -534,9 +532,7 @@ class TestSecurityScorecardAggregateConsistency:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_tampered_total_gaps_raises(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_tampered_total_gaps_raises(self, scorecard: SecurityScorecard) -> None:
         """Tampering with summary.total_gaps raises ValidationError.
 
         **Validates: Requirements 6.5**
@@ -549,9 +545,7 @@ class TestSecurityScorecardAggregateConsistency:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_tampered_gaps_by_dimension_raises(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_tampered_gaps_by_dimension_raises(self, scorecard: SecurityScorecard) -> None:
         """Tampering with summary.gaps_by_dimension raises ValidationError.
 
         **Validates: Requirements 6.4, 6.5**
@@ -566,9 +560,7 @@ class TestSecurityScorecardAggregateConsistency:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_tampered_gaps_by_severity_raises(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_tampered_gaps_by_severity_raises(self, scorecard: SecurityScorecard) -> None:
         """Tampering with summary.gaps_by_severity raises ValidationError.
 
         **Validates: Requirements 6.4, 6.5**
@@ -583,9 +575,7 @@ class TestSecurityScorecardAggregateConsistency:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_duplicate_gap_ids_raises(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_duplicate_gap_ids_raises(self, scorecard: SecurityScorecard) -> None:
         """Introducing duplicate gap_id values raises ValidationError.
 
         **Validates: Requirements 6.5**
@@ -824,9 +814,7 @@ def st_gap_group_with_shared_id(draw: st.DrawFn) -> list[SecurityGap]:
                     alphabet=st.characters(categories=("L", "N", "P", "Z")),
                 )
             ),
-            estimated_effort_hours=draw(
-                st.floats(min_value=0.1, max_value=100.0)
-            ),
+            estimated_effort_hours=draw(st.floats(min_value=0.1, max_value=100.0)),
             resource_id=draw(
                 st.text(
                     min_size=1,
@@ -937,9 +925,7 @@ class TestDeduplicationRetainsHigherSeverity:
 
     @settings(max_examples=100)
     @given(gaps=st_gap_list_with_duplicates())
-    def test_retained_entry_has_highest_severity(
-        self, gaps: list[SecurityGap]
-    ) -> None:
+    def test_retained_entry_has_highest_severity(self, gaps: list[SecurityGap]) -> None:
         """For each gap_id group, the retained entry has the highest severity.
 
         **Validates: Requirements 5.7**
@@ -970,9 +956,7 @@ class TestDeduplicationRetainsHigherSeverity:
 
     @settings(max_examples=100)
     @given(gaps=st_gap_list_with_duplicates())
-    def test_output_is_sorted_deterministically(
-        self, gaps: list[SecurityGap]
-    ) -> None:
+    def test_output_is_sorted_deterministically(self, gaps: list[SecurityGap]) -> None:
         """Output is sorted by (dimension.value, severity_rank, gap_id).
 
         **Validates: Requirements 5.7**
@@ -980,19 +964,14 @@ class TestDeduplicationRetainsHigherSeverity:
         result = deduplicate_gaps(gaps)
 
         # Verify sort order: (dimension.value, severity_rank, gap_id)
-        sort_keys = [
-            (g.dimension.value, _SEVERITY_RANK[g.severity], g.gap_id)
-            for g in result
-        ]
+        sort_keys = [(g.dimension.value, _SEVERITY_RANK[g.severity], g.gap_id) for g in result]
         assert sort_keys == sorted(sort_keys), (
             "Output is not sorted by (dimension.value, severity_rank, gap_id)"
         )
 
     @settings(max_examples=100)
     @given(gaps=st_gap_list_with_duplicates())
-    def test_deduplication_is_idempotent(
-        self, gaps: list[SecurityGap]
-    ) -> None:
+    def test_deduplication_is_idempotent(self, gaps: list[SecurityGap]) -> None:
         """Running deduplicate_gaps on its own output produces the same result.
 
         **Validates: Requirements 5.7**
@@ -1006,7 +985,6 @@ class TestDeduplicationRetainsHigherSeverity:
 # Unit tests for helpers (task 4.4)
 # Requirements: 5.7, 12.4
 # ---------------------------------------------------------------------------
-
 
 
 class TestGenerateGapId:
@@ -1312,7 +1290,6 @@ class TestDeduplicateGaps:
         assert gap_a_result.severity == Severity.CRITICAL
 
 
-
 # ---------------------------------------------------------------------------
 # TestEncryptionDimension (task 6.2)
 # Requirements: 2.3
@@ -1392,14 +1369,16 @@ class TestEncryptionDimension:
         """Unencrypted EBS volume → HIGH severity gap."""
 
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Volume",
-                "resource_id": "vol-12345",
-                "region": "us-east-1",
-                "properties": {"Encrypted": False},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Volume",
+                    "resource_id": "vol-12345",
+                    "region": "us-east-1",
+                    "properties": {"Encrypted": False},
+                }
+            ]
+        )
         dim_baseline = self._make_encryption_baseline()
         gaps = engine._evaluate_encryption(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -1410,14 +1389,16 @@ class TestEncryptionDimension:
     def test_encrypted_ebs_produces_no_gap(self) -> None:
         """Encrypted EBS volume → no gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Volume",
-                "resource_id": "vol-12345",
-                "region": "us-east-1",
-                "properties": {"Encrypted": True},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Volume",
+                    "resource_id": "vol-12345",
+                    "region": "us-east-1",
+                    "properties": {"Encrypted": True},
+                }
+            ]
+        )
         dim_baseline = self._make_encryption_baseline()
         gaps = engine._evaluate_encryption(inventory, dim_baseline)
         assert len(gaps) == 0
@@ -1425,14 +1406,16 @@ class TestEncryptionDimension:
     def test_s3_without_encryption_produces_medium_gap(self) -> None:
         """S3 bucket without encryption config → MEDIUM severity gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "my-bucket",
-                "region": "us-east-1",
-                "properties": {},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "my-bucket",
+                    "region": "us-east-1",
+                    "properties": {},
+                }
+            ]
+        )
         dim_baseline = self._make_encryption_baseline()
         gaps = engine._evaluate_encryption(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -1443,20 +1426,22 @@ class TestEncryptionDimension:
     def test_s3_with_encryption_produces_no_gap(self) -> None:
         """S3 bucket with BucketEncryption config → no gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "my-bucket",
-                "region": "us-east-1",
-                "properties": {
-                    "BucketEncryption": {
-                        "ServerSideEncryptionConfiguration": [
-                            {"ServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}
-                        ]
-                    }
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "my-bucket",
+                    "region": "us-east-1",
+                    "properties": {
+                        "BucketEncryption": {
+                            "ServerSideEncryptionConfiguration": [
+                                {"ServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}
+                            ]
+                        }
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_encryption_baseline()
         gaps = engine._evaluate_encryption(inventory, dim_baseline)
         assert len(gaps) == 0
@@ -1464,14 +1449,16 @@ class TestEncryptionDimension:
     def test_rds_without_encryption_produces_high_gap(self) -> None:
         """RDS instance without StorageEncrypted → HIGH severity gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::RDS::DBInstance",
-                "resource_id": "mydb",
-                "region": "us-east-1",
-                "properties": {"StorageEncrypted": False},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::RDS::DBInstance",
+                    "resource_id": "mydb",
+                    "region": "us-east-1",
+                    "properties": {"StorageEncrypted": False},
+                }
+            ]
+        )
         dim_baseline = self._make_encryption_baseline()
         gaps = engine._evaluate_encryption(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -1482,14 +1469,16 @@ class TestEncryptionDimension:
     def test_rds_with_encryption_produces_no_gap(self) -> None:
         """RDS instance with StorageEncrypted=True → no gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::RDS::DBInstance",
-                "resource_id": "mydb",
-                "region": "us-east-1",
-                "properties": {"StorageEncrypted": True},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::RDS::DBInstance",
+                    "resource_id": "mydb",
+                    "region": "us-east-1",
+                    "properties": {"StorageEncrypted": True},
+                }
+            ]
+        )
         dim_baseline = self._make_encryption_baseline()
         gaps = engine._evaluate_encryption(inventory, dim_baseline)
         assert len(gaps) == 0
@@ -1497,26 +1486,28 @@ class TestEncryptionDimension:
     def test_multiple_unencrypted_resources_produce_multiple_gaps(self) -> None:
         """Multiple unencrypted resources → one gap per resource."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Volume",
-                "resource_id": "vol-001",
-                "region": "us-east-1",
-                "properties": {"Encrypted": False},
-            },
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "bucket-no-enc",
-                "region": "us-east-1",
-                "properties": {},
-            },
-            {
-                "resource_type": "AWS::RDS::DBInstance",
-                "resource_id": "db-no-enc",
-                "region": "us-east-1",
-                "properties": {"StorageEncrypted": False},
-            },
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Volume",
+                    "resource_id": "vol-001",
+                    "region": "us-east-1",
+                    "properties": {"Encrypted": False},
+                },
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "bucket-no-enc",
+                    "region": "us-east-1",
+                    "properties": {},
+                },
+                {
+                    "resource_type": "AWS::RDS::DBInstance",
+                    "resource_id": "db-no-enc",
+                    "region": "us-east-1",
+                    "properties": {"StorageEncrypted": False},
+                },
+            ]
+        )
         dim_baseline = self._make_encryption_baseline()
         gaps = engine._evaluate_encryption(inventory, dim_baseline)
         assert len(gaps) == 3
@@ -1527,14 +1518,16 @@ class TestEncryptionDimension:
     def test_gap_ids_are_deterministic(self) -> None:
         """Same inputs produce the same gap_ids across runs."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Volume",
-                "resource_id": "vol-det",
-                "region": "us-east-1",
-                "properties": {"Encrypted": False},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Volume",
+                    "resource_id": "vol-det",
+                    "region": "us-east-1",
+                    "properties": {"Encrypted": False},
+                }
+            ]
+        )
         dim_baseline = self._make_encryption_baseline()
         gaps1 = engine._evaluate_encryption(inventory, dim_baseline)
         gaps2 = engine._evaluate_encryption(inventory, dim_baseline)
@@ -1614,22 +1607,24 @@ class TestNetworkDimension:
     def test_open_ssh_produces_critical_gap(self) -> None:
         """Security group open to 0.0.0.0/0 on port 22 → CRITICAL."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::SecurityGroup",
-                "resource_id": "sg-12345",
-                "region": "us-east-1",
-                "properties": {
-                    "IpPermissions": [
-                        {
-                            "FromPort": 22,
-                            "ToPort": 22,
-                            "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                        }
-                    ]
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::SecurityGroup",
+                    "resource_id": "sg-12345",
+                    "region": "us-east-1",
+                    "properties": {
+                        "IpPermissions": [
+                            {
+                                "FromPort": 22,
+                                "ToPort": 22,
+                                "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                            }
+                        ]
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_network_baseline()
         gaps = engine._evaluate_network(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -1640,22 +1635,24 @@ class TestNetworkDimension:
     def test_open_rdp_produces_critical_gap(self) -> None:
         """Security group open to 0.0.0.0/0 on port 3389 → CRITICAL."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::SecurityGroup",
-                "resource_id": "sg-rdp",
-                "region": "us-east-1",
-                "properties": {
-                    "IpPermissions": [
-                        {
-                            "FromPort": 3389,
-                            "ToPort": 3389,
-                            "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                        }
-                    ]
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::SecurityGroup",
+                    "resource_id": "sg-rdp",
+                    "region": "us-east-1",
+                    "properties": {
+                        "IpPermissions": [
+                            {
+                                "FromPort": 3389,
+                                "ToPort": 3389,
+                                "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                            }
+                        ]
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_network_baseline()
         gaps = engine._evaluate_network(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -1664,22 +1661,24 @@ class TestNetworkDimension:
     def test_open_non_sensitive_port_produces_high_gap(self) -> None:
         """Security group open to 0.0.0.0/0 on port 8080 → HIGH."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::SecurityGroup",
-                "resource_id": "sg-8080",
-                "region": "us-east-1",
-                "properties": {
-                    "IpPermissions": [
-                        {
-                            "FromPort": 8080,
-                            "ToPort": 8080,
-                            "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                        }
-                    ]
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::SecurityGroup",
+                    "resource_id": "sg-8080",
+                    "region": "us-east-1",
+                    "properties": {
+                        "IpPermissions": [
+                            {
+                                "FromPort": 8080,
+                                "ToPort": 8080,
+                                "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                            }
+                        ]
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_network_baseline()
         gaps = engine._evaluate_network(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -1688,22 +1687,24 @@ class TestNetworkDimension:
     def test_restricted_cidr_produces_no_gap(self) -> None:
         """Security group with restricted CIDR (not 0.0.0.0/0) → no gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::SecurityGroup",
-                "resource_id": "sg-safe",
-                "region": "us-east-1",
-                "properties": {
-                    "IpPermissions": [
-                        {
-                            "FromPort": 22,
-                            "ToPort": 22,
-                            "IpRanges": [{"CidrIp": "10.0.0.0/8"}],
-                        }
-                    ]
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::SecurityGroup",
+                    "resource_id": "sg-safe",
+                    "region": "us-east-1",
+                    "properties": {
+                        "IpPermissions": [
+                            {
+                                "FromPort": 22,
+                                "ToPort": 22,
+                                "IpRanges": [{"CidrIp": "10.0.0.0/8"}],
+                            }
+                        ]
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_network_baseline()
         gaps = engine._evaluate_network(inventory, dim_baseline)
         assert len(gaps) == 0
@@ -1711,22 +1712,24 @@ class TestNetworkDimension:
     def test_port_range_covering_sensitive_port_is_critical(self) -> None:
         """A range that includes port 22 (e.g., 0-1024) → CRITICAL."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::SecurityGroup",
-                "resource_id": "sg-range",
-                "region": "us-east-1",
-                "properties": {
-                    "IpPermissions": [
-                        {
-                            "FromPort": 0,
-                            "ToPort": 1024,
-                            "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                        }
-                    ]
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::SecurityGroup",
+                    "resource_id": "sg-range",
+                    "region": "us-east-1",
+                    "properties": {
+                        "IpPermissions": [
+                            {
+                                "FromPort": 0,
+                                "ToPort": 1024,
+                                "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                            }
+                        ]
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_network_baseline()
         gaps = engine._evaluate_network(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -1735,22 +1738,24 @@ class TestNetworkDimension:
     def test_all_traffic_rule_is_critical(self) -> None:
         """All-traffic rule (FromPort=-1, ToPort=-1) open → CRITICAL."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::SecurityGroup",
-                "resource_id": "sg-all",
-                "region": "us-east-1",
-                "properties": {
-                    "IpPermissions": [
-                        {
-                            "FromPort": -1,
-                            "ToPort": -1,
-                            "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                        }
-                    ]
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::SecurityGroup",
+                    "resource_id": "sg-all",
+                    "region": "us-east-1",
+                    "properties": {
+                        "IpPermissions": [
+                            {
+                                "FromPort": -1,
+                                "ToPort": -1,
+                                "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                            }
+                        ]
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_network_baseline()
         gaps = engine._evaluate_network(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -1759,27 +1764,29 @@ class TestNetworkDimension:
     def test_multiple_rules_on_same_sg_produce_multiple_gaps(self) -> None:
         """Multiple open ingress rules on same SG → multiple gaps."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::SecurityGroup",
-                "resource_id": "sg-multi",
-                "region": "us-east-1",
-                "properties": {
-                    "IpPermissions": [
-                        {
-                            "FromPort": 22,
-                            "ToPort": 22,
-                            "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                        },
-                        {
-                            "FromPort": 8080,
-                            "ToPort": 8080,
-                            "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                        },
-                    ]
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::SecurityGroup",
+                    "resource_id": "sg-multi",
+                    "region": "us-east-1",
+                    "properties": {
+                        "IpPermissions": [
+                            {
+                                "FromPort": 22,
+                                "ToPort": 22,
+                                "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                            },
+                            {
+                                "FromPort": 8080,
+                                "ToPort": 8080,
+                                "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                            },
+                        ]
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_network_baseline()
         gaps = engine._evaluate_network(inventory, dim_baseline)
         assert len(gaps) == 2
@@ -1790,14 +1797,16 @@ class TestNetworkDimension:
     def test_no_ip_permissions_produces_no_gap(self) -> None:
         """Security group with empty IpPermissions → no gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::SecurityGroup",
-                "resource_id": "sg-empty",
-                "region": "us-east-1",
-                "properties": {"IpPermissions": []},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::SecurityGroup",
+                    "resource_id": "sg-empty",
+                    "region": "us-east-1",
+                    "properties": {"IpPermissions": []},
+                }
+            ]
+        )
         dim_baseline = self._make_network_baseline()
         gaps = engine._evaluate_network(inventory, dim_baseline)
         assert len(gaps) == 0
@@ -1805,22 +1814,24 @@ class TestNetworkDimension:
     def test_gap_ids_are_deterministic(self) -> None:
         """Same inputs produce the same gap_ids across runs."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::SecurityGroup",
-                "resource_id": "sg-det",
-                "region": "us-east-1",
-                "properties": {
-                    "IpPermissions": [
-                        {
-                            "FromPort": 22,
-                            "ToPort": 22,
-                            "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                        }
-                    ]
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::SecurityGroup",
+                    "resource_id": "sg-det",
+                    "region": "us-east-1",
+                    "properties": {
+                        "IpPermissions": [
+                            {
+                                "FromPort": 22,
+                                "ToPort": 22,
+                                "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                            }
+                        ]
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_network_baseline()
         gaps1 = engine._evaluate_network(inventory, dim_baseline)
         gaps2 = engine._evaluate_network(inventory, dim_baseline)
@@ -1834,27 +1845,28 @@ class TestNetworkDimension:
         sensitive_ports = [22, 3389, 3306, 5432, 1433, 27017, 6379]
 
         for port in sensitive_ports:
-            inventory = self._make_inventory_with_resources([
-                {
-                    "resource_type": "AWS::EC2::SecurityGroup",
-                    "resource_id": f"sg-port-{port}",
-                    "region": "us-east-1",
-                    "properties": {
-                        "IpPermissions": [
-                            {
-                                "FromPort": port,
-                                "ToPort": port,
-                                "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                            }
-                        ]
-                    },
-                }
-            ])
+            inventory = self._make_inventory_with_resources(
+                [
+                    {
+                        "resource_type": "AWS::EC2::SecurityGroup",
+                        "resource_id": f"sg-port-{port}",
+                        "region": "us-east-1",
+                        "properties": {
+                            "IpPermissions": [
+                                {
+                                    "FromPort": port,
+                                    "ToPort": port,
+                                    "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                                }
+                            ]
+                        },
+                    }
+                ]
+            )
             gaps = engine._evaluate_network(inventory, dim_baseline)
             assert len(gaps) == 1, f"Port {port} should produce a gap"
-            assert gaps[0].severity == Severity.CRITICAL, (
-                f"Port {port} should be CRITICAL"
-            )
+            assert gaps[0].severity == Severity.CRITICAL, f"Port {port} should be CRITICAL"
+
 
 # ---------------------------------------------------------------------------
 # TestIncidentResponseDimension (task 6.4)
@@ -1952,13 +1964,15 @@ class TestIncidentResponseDimension:
     def test_guardduty_present_produces_no_gap(self) -> None:
         """GuardDuty detector present → no gap for guardduty_enabled."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::GuardDuty::Detector",
-                "resource_id": "detector-abc",
-                "region": "us-east-1",
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::GuardDuty::Detector",
+                    "resource_id": "detector-abc",
+                    "region": "us-east-1",
+                }
+            ]
+        )
         dim_baseline = self._make_incident_response_baseline()
         gaps = engine._evaluate_incident_response(inventory, dim_baseline)
         guardduty_gaps = [g for g in gaps if "GuardDuty" in g.finding]
@@ -1967,13 +1981,15 @@ class TestIncidentResponseDimension:
     def test_security_hub_present_produces_no_gap(self) -> None:
         """Security Hub present → no gap for security_hub_enabled."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::SecurityHub::Hub",
-                "resource_id": "hub-abc",
-                "region": "us-east-1",
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::SecurityHub::Hub",
+                    "resource_id": "hub-abc",
+                    "region": "us-east-1",
+                }
+            ]
+        )
         dim_baseline = self._make_incident_response_baseline()
         gaps = engine._evaluate_incident_response(inventory, dim_baseline)
         hub_gaps = [g for g in gaps if "Security Hub" in g.finding]
@@ -1982,18 +1998,20 @@ class TestIncidentResponseDimension:
     def test_both_present_produces_no_gaps(self) -> None:
         """Both GuardDuty and Security Hub present → no gaps."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::GuardDuty::Detector",
-                "resource_id": "detector-abc",
-                "region": "us-east-1",
-            },
-            {
-                "resource_type": "AWS::SecurityHub::Hub",
-                "resource_id": "hub-abc",
-                "region": "us-east-1",
-            },
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::GuardDuty::Detector",
+                    "resource_id": "detector-abc",
+                    "region": "us-east-1",
+                },
+                {
+                    "resource_type": "AWS::SecurityHub::Hub",
+                    "resource_id": "hub-abc",
+                    "region": "us-east-1",
+                },
+            ]
+        )
         dim_baseline = self._make_incident_response_baseline()
         gaps = engine._evaluate_incident_response(inventory, dim_baseline)
         assert len(gaps) == 0
@@ -2115,13 +2133,15 @@ class TestComplianceDimension:
     def test_config_present_produces_no_gap(self) -> None:
         """Config recorder present → no gap for config_recording."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::Config::ConfigurationRecorder",
-                "resource_id": "default",
-                "region": "us-east-1",
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::Config::ConfigurationRecorder",
+                    "resource_id": "default",
+                    "region": "us-east-1",
+                }
+            ]
+        )
         dim_baseline = self._make_compliance_baseline()
         gaps = engine._evaluate_compliance(inventory, dim_baseline)
         config_gaps = [g for g in gaps if "Config" in g.finding]
@@ -2130,13 +2150,15 @@ class TestComplianceDimension:
     def test_trusted_advisor_present_produces_no_gap(self) -> None:
         """Trusted Advisor check present → no gap for trusted_advisor."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::TrustedAdvisor::Check",
-                "resource_id": "ta-check-1",
-                "region": "global",
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::TrustedAdvisor::Check",
+                    "resource_id": "ta-check-1",
+                    "region": "global",
+                }
+            ]
+        )
         dim_baseline = self._make_compliance_baseline()
         gaps = engine._evaluate_compliance(inventory, dim_baseline)
         ta_gaps = [g for g in gaps if "Trusted Advisor" in g.finding]
@@ -2145,18 +2167,20 @@ class TestComplianceDimension:
     def test_both_present_produces_no_gaps(self) -> None:
         """Both Config and Trusted Advisor present → no gaps."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::Config::ConfigurationRecorder",
-                "resource_id": "default",
-                "region": "us-east-1",
-            },
-            {
-                "resource_type": "AWS::TrustedAdvisor::Check",
-                "resource_id": "ta-check-1",
-                "region": "global",
-            },
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::Config::ConfigurationRecorder",
+                    "resource_id": "default",
+                    "region": "us-east-1",
+                },
+                {
+                    "resource_type": "AWS::TrustedAdvisor::Check",
+                    "resource_id": "ta-check-1",
+                    "region": "global",
+                },
+            ]
+        )
         dim_baseline = self._make_compliance_baseline()
         gaps = engine._evaluate_compliance(inventory, dim_baseline)
         assert len(gaps) == 0
@@ -2203,7 +2227,9 @@ from src.outputs.schemas.inventory_schema import (
 from src.outputs.schemas.scorecard_schema import SecurityDimension
 
 # Path to the full baseline file used by the project
-_BASELINE_PATH = Path(__file__).resolve().parents[2] / "src" / "baselines" / "security_baseline.json"
+_BASELINE_PATH = (
+    Path(__file__).resolve().parents[2] / "src" / "baselines" / "security_baseline.json"
+)
 
 
 def _load_full_baseline() -> SecurityBaseline:
@@ -2216,6 +2242,7 @@ def _load_full_baseline() -> SecurityBaseline:
 # ---------------------------------------------------------------------------
 # Hypothesis strategy: minimal valid EnvironmentInventory
 # ---------------------------------------------------------------------------
+
 
 @st.composite
 def st_minimal_inventory(draw: st.DrawFn) -> EnvironmentInventory:
@@ -2322,9 +2349,7 @@ class TestDimensionCoverageCompleteness:
         _gaps, warnings = engine.evaluate(inventory)
 
         # No warnings about unrecognized dimensions
-        unrecognized_warnings = [
-            w for w in warnings if "unrecognized" in w.message.lower()
-        ]
+        unrecognized_warnings = [w for w in warnings if "unrecognized" in w.message.lower()]
         assert unrecognized_warnings == [], (
             f"Unexpected unrecognized dimension warnings: {unrecognized_warnings}"
         )
@@ -2429,10 +2454,7 @@ from hypothesis import strategies as st
 
 # Load the full baseline once for the determinism tests.
 _BASELINE_PATH = (
-    Path(__file__).resolve().parents[2]
-    / "src"
-    / "baselines"
-    / "security_baseline.json"
+    Path(__file__).resolve().parents[2] / "src" / "baselines" / "security_baseline.json"
 )
 with open(_BASELINE_PATH) as _f:
     _BASELINE = SecurityBaseline.model_validate_json(_f.read())
@@ -2466,7 +2488,9 @@ def st_violating_iam_role(draw: st.DrawFn) -> IamRoleSummary:
     inject_stale = draw(st.booleans())
 
     # Ensure at least one violation.
-    if not any([inject_wildcard_action, inject_wildcard_resource, inject_missing_mfa, inject_stale]):
+    if not any(
+        [inject_wildcard_action, inject_wildcard_resource, inject_missing_mfa, inject_stale]
+    ):
         inject_wildcard_action = True
 
     # Build trust policy statements.
@@ -2493,7 +2517,10 @@ def st_violating_iam_role(draw: st.DrawFn) -> IamRoleSummary:
     elif not inject_stale:
         # Recent usage (within 90 days).
         from datetime import timedelta
-        last_used_at = datetime.now(UTC) - timedelta(days=draw(st.integers(min_value=0, max_value=30)))
+
+        last_used_at = datetime.now(UTC) - timedelta(
+            days=draw(st.integers(min_value=0, max_value=30))
+        )
 
     attached_policies: list[str] = []
     if inject_wildcard_action:
@@ -2517,12 +2544,14 @@ def st_violating_resource(draw: st.DrawFn) -> ResourceEntry:
     or an open security group.
     """
     resource_type = draw(
-        st.sampled_from([
-            "AWS::EC2::Volume",
-            "AWS::S3::Bucket",
-            "AWS::RDS::DBInstance",
-            "AWS::EC2::SecurityGroup",
-        ])
+        st.sampled_from(
+            [
+                "AWS::EC2::Volume",
+                "AWS::S3::Bucket",
+                "AWS::RDS::DBInstance",
+                "AWS::EC2::SecurityGroup",
+            ]
+        )
     )
 
     resource_id = draw(
@@ -2573,9 +2602,7 @@ def st_inventory_with_violations(draw: st.DrawFn) -> EnvironmentInventory:
     the RuleEngine has meaningful work across multiple dimensions.
     """
     # Generate violating IAM roles (1-3).
-    iam_roles = draw(
-        st.lists(st_violating_iam_role(), min_size=1, max_size=3)
-    )
+    iam_roles = draw(st.lists(st_violating_iam_role(), min_size=1, max_size=3))
 
     # Ensure unique role names.
     seen_names: set[str] = set()
@@ -2587,9 +2614,7 @@ def st_inventory_with_violations(draw: st.DrawFn) -> EnvironmentInventory:
     iam_roles = unique_roles if unique_roles else iam_roles[:1]
 
     # Generate violating resources (1-5).
-    resources = draw(
-        st.lists(st_violating_resource(), min_size=1, max_size=5)
-    )
+    resources = draw(st.lists(st_violating_resource(), min_size=1, max_size=5))
 
     # Ensure unique resource_ids.
     seen_ids: set[str] = set()
@@ -2645,9 +2670,7 @@ class TestRuleEngineDeterminism:
         gaps_2, warnings_2 = engine.evaluate(inventory)
 
         # Same number of gaps.
-        assert len(gaps_1) == len(gaps_2), (
-            f"Gap count differs: {len(gaps_1)} vs {len(gaps_2)}"
-        )
+        assert len(gaps_1) == len(gaps_2), f"Gap count differs: {len(gaps_1)} vs {len(gaps_2)}"
 
         # Identical gap_ids in identical order.
         ids_1 = [g.gap_id for g in gaps_1]
@@ -2671,9 +2694,7 @@ class TestRuleEngineDeterminism:
 
     @settings(max_examples=100)
     @given(inventory=st_inventory_with_violations())
-    def test_evaluate_produces_gaps(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_evaluate_produces_gaps(self, inventory: EnvironmentInventory) -> None:
         """Inventories with known violations always produce at least one gap.
 
         **Validates: Requirements 3.3, 3.5**
@@ -2683,15 +2704,11 @@ class TestRuleEngineDeterminism:
         """
         engine = RuleEngine(baseline=_BASELINE)
         gaps, _ = engine.evaluate(inventory)
-        assert len(gaps) > 0, (
-            "Expected at least one gap from an inventory with violations"
-        )
+        assert len(gaps) > 0, "Expected at least one gap from an inventory with violations"
 
     @settings(max_examples=100)
     @given(inventory=st_inventory_with_violations())
-    def test_gap_ordering_is_deterministic(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_gap_ordering_is_deterministic(self, inventory: EnvironmentInventory) -> None:
         """Gaps are sorted by (dimension.value, severity_rank, gap_id).
 
         **Validates: Requirements 3.3, 3.5**
@@ -2699,20 +2716,14 @@ class TestRuleEngineDeterminism:
         engine = RuleEngine(baseline=_BASELINE)
         gaps, _ = engine.evaluate(inventory)
 
-        sort_keys = [
-            (g.dimension.value, _SEVERITY_RANK[g.severity], g.gap_id)
-            for g in gaps
-        ]
+        sort_keys = [(g.dimension.value, _SEVERITY_RANK[g.severity], g.gap_id) for g in gaps]
         assert sort_keys == sorted(sort_keys), (
-            "Gaps are not in deterministic order "
-            "(dimension.value, severity_rank, gap_id)"
+            "Gaps are not in deterministic order (dimension.value, severity_rank, gap_id)"
         )
 
     @settings(max_examples=100)
     @given(inventory=st_inventory_with_violations())
-    def test_full_gap_equality_across_runs(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_full_gap_equality_across_runs(self, inventory: EnvironmentInventory) -> None:
         """Full model equality: every field of every gap is identical.
 
         **Validates: Requirements 3.3, 3.5**
@@ -2740,7 +2751,9 @@ from pathlib import Path
 from src.agent.tools.security import SecurityBaseline
 
 # Load the full baseline from the project's baseline file.
-_BASELINE_PATH = Path(__file__).resolve().parents[2] / "src" / "baselines" / "security_baseline.json"
+_BASELINE_PATH = (
+    Path(__file__).resolve().parents[2] / "src" / "baselines" / "security_baseline.json"
+)
 _BASELINE_DATA = _json.loads(_BASELINE_PATH.read_text())
 _FULL_BASELINE = SecurityBaseline.model_validate(_BASELINE_DATA)
 
@@ -2785,47 +2798,57 @@ def st_violation_inventory(draw: st.DrawFn) -> EnvironmentInventory:
         last_used = datetime(2025, 5, 1, tzinfo=UTC)
 
         if violation_type == "wildcard_actions":
-            trust_policy["Statement"].append({
-                "Effect": "Allow",
-                "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
-                "Action": "*",
-                "Resource": arn,
-            })
+            trust_policy["Statement"].append(
+                {
+                    "Effect": "Allow",
+                    "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
+                    "Action": "*",
+                    "Resource": arn,
+                }
+            )
         elif violation_type == "wildcard_resources":
-            trust_policy["Statement"].append({
-                "Effect": "Allow",
-                "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
-                "Action": "sts:AssumeRole",
-                "Resource": "*",
-            })
+            trust_policy["Statement"].append(
+                {
+                    "Effect": "Allow",
+                    "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
+                    "Action": "sts:AssumeRole",
+                    "Resource": "*",
+                }
+            )
         elif violation_type == "stale":
             # Role not used in > 90 days
             last_used = datetime(2024, 1, 1, tzinfo=UTC)
-            trust_policy["Statement"].append({
-                "Effect": "Allow",
-                "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
-                "Action": "sts:AssumeRole",
-                "Resource": arn,
-            })
+            trust_policy["Statement"].append(
+                {
+                    "Effect": "Allow",
+                    "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
+                    "Action": "sts:AssumeRole",
+                    "Resource": arn,
+                }
+            )
 
-        iam_roles.append(IamRoleSummary(
-            role_name=role_name,
-            arn=arn,
-            trust_policy=trust_policy,
-            attached_managed_policies=attached_policies,
-            last_used_at=last_used,
-        ))
+        iam_roles.append(
+            IamRoleSummary(
+                role_name=role_name,
+                arn=arn,
+                trust_policy=trust_policy,
+                attached_managed_policies=attached_policies,
+                last_used_at=last_used,
+            )
+        )
 
     # --- Encryption violations: unencrypted EBS ---
     num_ebs = draw(st.integers(min_value=0, max_value=2))
     for i in range(num_ebs):
         vol_id = f"vol-{draw(st.text(min_size=8, max_size=8, alphabet='0123456789abcdef'))}"
-        resources.append(ResourceEntry(
-            resource_type="AWS::EC2::Volume",
-            resource_id=vol_id,
-            region="us-east-1",
-            properties={"Encrypted": False},
-        ))
+        resources.append(
+            ResourceEntry(
+                resource_type="AWS::EC2::Volume",
+                resource_id=vol_id,
+                region="us-east-1",
+                properties={"Encrypted": False},
+            )
+        )
 
     # --- Network violations: open security group ---
     num_sgs = draw(st.integers(min_value=0, max_value=2))
@@ -2838,51 +2861,61 @@ def st_violation_inventory(draw: st.DrawFn) -> EnvironmentInventory:
         else:
             port = draw(st.integers(min_value=8000, max_value=9000))
 
-        resources.append(ResourceEntry(
-            resource_type="AWS::EC2::SecurityGroup",
-            resource_id=sg_id,
-            region="us-east-1",
-            properties={
-                "IpPermissions": [{
-                    "FromPort": port,
-                    "ToPort": port,
-                    "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
-                }]
-            },
-        ))
+        resources.append(
+            ResourceEntry(
+                resource_type="AWS::EC2::SecurityGroup",
+                resource_id=sg_id,
+                region="us-east-1",
+                properties={
+                    "IpPermissions": [
+                        {
+                            "FromPort": port,
+                            "ToPort": port,
+                            "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
+                        }
+                    ]
+                },
+            )
+        )
 
     # --- S3 violations: no encryption and no public access block ---
     num_s3 = draw(st.integers(min_value=0, max_value=2))
     for i in range(num_s3):
         bucket_name = f"bucket-{draw(st.text(min_size=4, max_size=8, alphabet='abcdefghijklmnopqrstuvwxyz0123456789'))}"
-        resources.append(ResourceEntry(
-            resource_type="AWS::S3::Bucket",
-            resource_id=bucket_name,
-            region="us-east-1",
-            properties={},  # No encryption, no public access block
-        ))
+        resources.append(
+            ResourceEntry(
+                resource_type="AWS::S3::Bucket",
+                resource_id=bucket_name,
+                region="us-east-1",
+                properties={},  # No encryption, no public access block
+            )
+        )
 
     # --- VPCs without flow logs (Logging dimension) ---
     num_vpcs = draw(st.integers(min_value=0, max_value=2))
     for i in range(num_vpcs):
         vpc_id = f"vpc-{draw(st.text(min_size=8, max_size=8, alphabet='0123456789abcdef'))}"
-        vpcs.append(VpcSummary(
-            vpc_id=vpc_id,
-            region="us-east-1",
-            cidr_block=f"10.{i}.0.0/16",
-            is_default=False,
-        ))
+        vpcs.append(
+            VpcSummary(
+                vpc_id=vpc_id,
+                region="us-east-1",
+                cidr_block=f"10.{i}.0.0/16",
+                is_default=False,
+            )
+        )
 
     # --- Resources missing required tags (Tagging dimension) ---
     # All resources above lack tags, so they trigger tagging violations.
     # Ensure at least one resource always exists for tagging check.
     if not resources:
-        resources.append(ResourceEntry(
-            resource_type="AWS::EC2::Instance",
-            resource_id="i-0000000000000001",
-            region="us-east-1",
-            properties={},
-        ))
+        resources.append(
+            ResourceEntry(
+                resource_type="AWS::EC2::Instance",
+                resource_id="i-0000000000000001",
+                region="us-east-1",
+                properties={},
+            )
+        )
 
     # Build resource_by_type
     by_type: dict[str, int] = {}
@@ -2928,9 +2961,7 @@ class TestSecurityGapFieldCompleteness:
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_all_gaps_have_valid_dimension(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_all_gaps_have_valid_dimension(self, inventory: EnvironmentInventory) -> None:
         """Every gap produced has a valid SecurityDimension enum value.
 
         **Validates: Requirements 3.2, 12.1**
@@ -2944,15 +2975,12 @@ class TestSecurityGapFieldCompleteness:
         valid_dimensions = set(SecurityDimension)
         for gap in gaps:
             assert gap.dimension in valid_dimensions, (
-                f"gap_id={gap.gap_id}: dimension {gap.dimension!r} is not a "
-                f"valid SecurityDimension"
+                f"gap_id={gap.gap_id}: dimension {gap.dimension!r} is not a valid SecurityDimension"
             )
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_all_gaps_have_nonempty_finding(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_all_gaps_have_nonempty_finding(self, inventory: EnvironmentInventory) -> None:
         """Every gap produced has a non-empty finding string.
 
         **Validates: Requirements 3.2, 12.1**
@@ -2963,18 +2991,12 @@ class TestSecurityGapFieldCompleteness:
         assert len(gaps) > 0, "Expected at least one gap from violation inventory"
 
         for gap in gaps:
-            assert isinstance(gap.finding, str), (
-                f"gap_id={gap.gap_id}: finding is not a string"
-            )
-            assert len(gap.finding) > 0, (
-                f"gap_id={gap.gap_id}: finding is empty"
-            )
+            assert isinstance(gap.finding, str), f"gap_id={gap.gap_id}: finding is not a string"
+            assert len(gap.finding) > 0, f"gap_id={gap.gap_id}: finding is empty"
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_all_gaps_have_valid_severity(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_all_gaps_have_valid_severity(self, inventory: EnvironmentInventory) -> None:
         """Every gap produced has a valid Severity enum value.
 
         **Validates: Requirements 3.2, 12.1**
@@ -2987,15 +3009,12 @@ class TestSecurityGapFieldCompleteness:
         valid_severities = set(Severity)
         for gap in gaps:
             assert gap.severity in valid_severities, (
-                f"gap_id={gap.gap_id}: severity {gap.severity!r} is not a "
-                f"valid Severity"
+                f"gap_id={gap.gap_id}: severity {gap.severity!r} is not a valid Severity"
             )
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_all_gaps_have_nonempty_current_state(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_all_gaps_have_nonempty_current_state(self, inventory: EnvironmentInventory) -> None:
         """Every gap produced has a non-empty current_state string.
 
         **Validates: Requirements 3.2, 12.3**
@@ -3009,15 +3028,11 @@ class TestSecurityGapFieldCompleteness:
             assert isinstance(gap.current_state, str), (
                 f"gap_id={gap.gap_id}: current_state is not a string"
             )
-            assert len(gap.current_state) > 0, (
-                f"gap_id={gap.gap_id}: current_state is empty"
-            )
+            assert len(gap.current_state) > 0, f"gap_id={gap.gap_id}: current_state is empty"
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_all_gaps_have_nonempty_required_state(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_all_gaps_have_nonempty_required_state(self, inventory: EnvironmentInventory) -> None:
         """Every gap produced has a non-empty required_state string.
 
         **Validates: Requirements 3.2, 12.3**
@@ -3031,15 +3046,11 @@ class TestSecurityGapFieldCompleteness:
             assert isinstance(gap.required_state, str), (
                 f"gap_id={gap.gap_id}: required_state is not a string"
             )
-            assert len(gap.required_state) > 0, (
-                f"gap_id={gap.gap_id}: required_state is empty"
-            )
+            assert len(gap.required_state) > 0, f"gap_id={gap.gap_id}: required_state is empty"
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_all_gaps_have_nonempty_remediation(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_all_gaps_have_nonempty_remediation(self, inventory: EnvironmentInventory) -> None:
         """Every gap produced has a non-empty remediation string.
 
         **Validates: Requirements 3.2, 12.1**
@@ -3053,15 +3064,11 @@ class TestSecurityGapFieldCompleteness:
             assert isinstance(gap.remediation, str), (
                 f"gap_id={gap.gap_id}: remediation is not a string"
             )
-            assert len(gap.remediation) > 0, (
-                f"gap_id={gap.gap_id}: remediation is empty"
-            )
+            assert len(gap.remediation) > 0, f"gap_id={gap.gap_id}: remediation is empty"
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_all_gaps_have_positive_effort_hours(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_all_gaps_have_positive_effort_hours(self, inventory: EnvironmentInventory) -> None:
         """Every gap produced has estimated_effort_hours > 0.
 
         **Validates: Requirements 3.2, 12.2**
@@ -3079,9 +3086,7 @@ class TestSecurityGapFieldCompleteness:
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_all_gaps_have_nonempty_resource_id(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_all_gaps_have_nonempty_resource_id(self, inventory: EnvironmentInventory) -> None:
         """Every gap produced has a non-empty resource_id string.
 
         **Validates: Requirements 3.2, 12.1**
@@ -3095,15 +3100,11 @@ class TestSecurityGapFieldCompleteness:
             assert isinstance(gap.resource_id, str), (
                 f"gap_id={gap.gap_id}: resource_id is not a string"
             )
-            assert len(gap.resource_id) > 0, (
-                f"gap_id={gap.gap_id}: resource_id is empty"
-            )
+            assert len(gap.resource_id) > 0, f"gap_id={gap.gap_id}: resource_id is empty"
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_all_gaps_have_nonempty_gap_id(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_all_gaps_have_nonempty_gap_id(self, inventory: EnvironmentInventory) -> None:
         """Every gap produced has a non-empty gap_id (min_length=1).
 
         **Validates: Requirements 3.2, 12.4**
@@ -3114,13 +3115,8 @@ class TestSecurityGapFieldCompleteness:
         assert len(gaps) > 0, "Expected at least one gap from violation inventory"
 
         for gap in gaps:
-            assert isinstance(gap.gap_id, str), (
-                f"gap has non-string gap_id: {type(gap.gap_id)}"
-            )
-            assert len(gap.gap_id) >= 1, (
-                "gap has empty gap_id"
-            )
-
+            assert isinstance(gap.gap_id, str), f"gap has non-string gap_id: {type(gap.gap_id)}"
+            assert len(gap.gap_id) >= 1, "gap has empty gap_id"
 
 
 # ---------------------------------------------------------------------------
@@ -3275,9 +3271,7 @@ def _make_inventory_with_violations() -> EnvironmentInventory:
                 }
             ]
         },
-        attached_managed_policies=[
-            "arn:aws:iam::aws:policy/AdministratorAccess"
-        ],
+        attached_managed_policies=["arn:aws:iam::aws:policy/AdministratorAccess"],
     )
 
     unencrypted_volume = ResourceEntry(
@@ -3356,9 +3350,7 @@ class TestFaultIsolationPreservesPartialResults:
             gaps, warnings = engine.evaluate(inventory)
 
         # Assert: we got a warning for the failing dimension
-        failing_warnings = [
-            w for w in warnings if failing_dim in w.message
-        ]
+        failing_warnings = [w for w in warnings if failing_dim in w.message]
         assert len(failing_warnings) >= 1, (
             f"Expected a warning for failing dimension '{failing_dim}', "
             f"got warnings: {[w.message for w in warnings]}"
@@ -3394,9 +3386,7 @@ class TestFaultIsolationPreservesPartialResults:
 
     @settings(max_examples=100)
     @given(baseline=st_baseline_with_multiple_dimensions())
-    def test_warning_records_failure_details(
-        self, baseline: SecurityBaseline
-    ) -> None:
+    def test_warning_records_failure_details(self, baseline: SecurityBaseline) -> None:
         """When a dimension handler raises, the warning includes the
         dimension name and error description.
 
@@ -3423,9 +3413,7 @@ class TestFaultIsolationPreservesPartialResults:
             _gaps, warnings = engine.evaluate(inventory)
 
         # Find the warning for our failing dimension
-        relevant_warnings = [
-            w for w in warnings if failing_dim in w.message
-        ]
+        relevant_warnings = [w for w in warnings if failing_dim in w.message]
         assert len(relevant_warnings) >= 1
 
         # The warning message should contain error info
@@ -3456,9 +3444,7 @@ class TestFaultIsolationPreservesPartialResults:
         for dim_name in dim_names:
             handler_name = RuleEngine._DIMENSION_HANDLERS.get(dim_name)
             if handler_name is not None:
-                patches[handler_name] = RuntimeError(
-                    f"Simulated failure in {dim_name}"
-                )
+                patches[handler_name] = RuntimeError(f"Simulated failure in {dim_name}")
 
         # Apply all patches
         import unittest.mock as mock
@@ -3478,14 +3464,11 @@ class TestFaultIsolationPreservesPartialResults:
                 p.stop()
 
         # No gaps should be produced when all handlers fail
-        assert len(gaps) == 0, (
-            f"Expected 0 gaps when all dimensions fail, got {len(gaps)}"
-        )
+        assert len(gaps) == 0, f"Expected 0 gaps when all dimensions fail, got {len(gaps)}"
 
         # One warning per failing dimension
         assert len(warnings) == len(dim_names), (
-            f"Expected {len(dim_names)} warnings (one per dimension), "
-            f"got {len(warnings)}"
+            f"Expected {len(dim_names)} warnings (one per dimension), got {len(warnings)}"
         )
 
     @settings(max_examples=100)
@@ -3525,9 +3508,7 @@ class TestFaultIsolationPreservesPartialResults:
             assert gap.current_state, "current_state must be non-empty"
             assert gap.required_state, "required_state must be non-empty"
             assert gap.remediation, "remediation must be non-empty"
-            assert gap.estimated_effort_hours > 0, (
-                "estimated_effort_hours must be positive"
-            )
+            assert gap.estimated_effort_hours > 0, "estimated_effort_hours must be positive"
 
 
 # ---------------------------------------------------------------------------
@@ -3560,9 +3541,7 @@ class TestLoggingDimension:
             for r in resources:
                 entry = ResourceEntry(**r)
                 entries.append(entry)
-                by_type[entry.resource_type] = (
-                    by_type.get(entry.resource_type, 0) + 1
-                )
+                by_type[entry.resource_type] = by_type.get(entry.resource_type, 0) + 1
 
         vpc_summaries = []
         if vpcs:
@@ -3751,9 +3730,7 @@ class TestTaggingDimension:
         for r in resources:
             entry = ResourceEntry(**r)
             entries.append(entry)
-            by_type[entry.resource_type] = (
-                by_type.get(entry.resource_type, 0) + 1
-            )
+            by_type[entry.resource_type] = by_type.get(entry.resource_type, 0) + 1
 
         return EnvironmentInventory(
             account_id="123456789012",
@@ -3793,14 +3770,16 @@ class TestTaggingDimension:
     def test_resource_missing_all_tags_produces_medium_gap(self) -> None:
         """Resource with no tags → MEDIUM gap listing all required tags."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Instance",
-                "resource_id": "i-12345",
-                "region": "us-east-1",
-                "tags": {},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Instance",
+                    "resource_id": "i-12345",
+                    "region": "us-east-1",
+                    "tags": {},
+                }
+            ]
+        )
         dim_baseline = self._make_tagging_baseline()
         gaps = engine._evaluate_tagging(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -3813,14 +3792,16 @@ class TestTaggingDimension:
     def test_resource_missing_some_tags_produces_gap(self) -> None:
         """Resource missing one of three required tags → gap with that tag."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Instance",
-                "resource_id": "i-partial",
-                "region": "us-east-1",
-                "tags": {"Environment": "prod", "Owner": "team-a"},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Instance",
+                    "resource_id": "i-partial",
+                    "region": "us-east-1",
+                    "tags": {"Environment": "prod", "Owner": "team-a"},
+                }
+            ]
+        )
         dim_baseline = self._make_tagging_baseline()
         gaps = engine._evaluate_tagging(inventory, dim_baseline)
         assert len(gaps) == 1
@@ -3831,18 +3812,20 @@ class TestTaggingDimension:
     def test_resource_with_all_tags_produces_no_gap(self) -> None:
         """Resource with all required tags → no gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Instance",
-                "resource_id": "i-tagged",
-                "region": "us-east-1",
-                "tags": {
-                    "Environment": "production",
-                    "Owner": "team-x",
-                    "CostCenter": "CC-123",
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Instance",
+                    "resource_id": "i-tagged",
+                    "region": "us-east-1",
+                    "tags": {
+                        "Environment": "production",
+                        "Owner": "team-x",
+                        "CostCenter": "CC-123",
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_tagging_baseline()
         gaps = engine._evaluate_tagging(inventory, dim_baseline)
         assert len(gaps) == 0
@@ -3850,20 +3833,22 @@ class TestTaggingDimension:
     def test_multiple_untagged_resources_produce_multiple_gaps(self) -> None:
         """Multiple resources missing tags → one gap per resource."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Instance",
-                "resource_id": "i-001",
-                "region": "us-east-1",
-                "tags": {},
-            },
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "my-bucket",
-                "region": "us-east-1",
-                "tags": {"Environment": "dev"},
-            },
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Instance",
+                    "resource_id": "i-001",
+                    "region": "us-east-1",
+                    "tags": {},
+                },
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "my-bucket",
+                    "region": "us-east-1",
+                    "tags": {"Environment": "dev"},
+                },
+            ]
+        )
         dim_baseline = self._make_tagging_baseline()
         gaps = engine._evaluate_tagging(inventory, dim_baseline)
         assert len(gaps) == 2
@@ -3873,14 +3858,16 @@ class TestTaggingDimension:
         from src.agent.tools.security import BaselineRule, DimensionBaseline
 
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Instance",
-                "resource_id": "i-001",
-                "region": "us-east-1",
-                "tags": {},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Instance",
+                    "resource_id": "i-001",
+                    "region": "us-east-1",
+                    "tags": {},
+                }
+            ]
+        )
         dim_baseline = DimensionBaseline(
             rules=[
                 BaselineRule(
@@ -3898,14 +3885,16 @@ class TestTaggingDimension:
     def test_gap_ids_are_deterministic(self) -> None:
         """Running the same evaluation twice produces the same gap_ids."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Instance",
-                "resource_id": "i-det",
-                "region": "us-east-1",
-                "tags": {},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Instance",
+                    "resource_id": "i-det",
+                    "region": "us-east-1",
+                    "tags": {},
+                }
+            ]
+        )
         dim_baseline = self._make_tagging_baseline()
         gaps1 = engine._evaluate_tagging(inventory, dim_baseline)
         gaps2 = engine._evaluate_tagging(inventory, dim_baseline)
@@ -3939,9 +3928,7 @@ class TestDataProtectionDimension:
         for r in resources:
             entry = ResourceEntry(**r)
             entries.append(entry)
-            by_type[entry.resource_type] = (
-                by_type.get(entry.resource_type, 0) + 1
-            )
+            by_type[entry.resource_type] = by_type.get(entry.resource_type, 0) + 1
 
         return EnvironmentInventory(
             account_id="123456789012",
@@ -3986,14 +3973,16 @@ class TestDataProtectionDimension:
     def test_s3_public_access_no_block_produces_critical_gap(self) -> None:
         """S3 bucket without PublicAccessBlockConfiguration → CRITICAL gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "public-bucket",
-                "region": "us-east-1",
-                "properties": {},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "public-bucket",
+                    "region": "us-east-1",
+                    "properties": {},
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps = engine._evaluate_data_protection(inventory, dim_baseline)
         public_gaps = [g for g in gaps if "public access" in g.finding.lower()]
@@ -4004,21 +3993,23 @@ class TestDataProtectionDimension:
     def test_s3_public_access_partial_block_produces_critical_gap(self) -> None:
         """S3 bucket with incomplete PublicAccessBlock → CRITICAL gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "partial-bucket",
-                "region": "us-east-1",
-                "properties": {
-                    "PublicAccessBlockConfiguration": {
-                        "BlockPublicAcls": True,
-                        "IgnorePublicAcls": True,
-                        "BlockPublicPolicy": False,
-                        "RestrictPublicBuckets": True,
-                    }
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "partial-bucket",
+                    "region": "us-east-1",
+                    "properties": {
+                        "PublicAccessBlockConfiguration": {
+                            "BlockPublicAcls": True,
+                            "IgnorePublicAcls": True,
+                            "BlockPublicPolicy": False,
+                            "RestrictPublicBuckets": True,
+                        }
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps = engine._evaluate_data_protection(inventory, dim_baseline)
         public_gaps = [g for g in gaps if "public access" in g.finding.lower()]
@@ -4028,21 +4019,23 @@ class TestDataProtectionDimension:
     def test_s3_full_block_produces_no_gap(self) -> None:
         """S3 bucket with all four Block Public Access settings → no gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "secure-bucket",
-                "region": "us-east-1",
-                "properties": {
-                    "PublicAccessBlockConfiguration": {
-                        "BlockPublicAcls": True,
-                        "IgnorePublicAcls": True,
-                        "BlockPublicPolicy": True,
-                        "RestrictPublicBuckets": True,
-                    }
-                },
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "secure-bucket",
+                    "region": "us-east-1",
+                    "properties": {
+                        "PublicAccessBlockConfiguration": {
+                            "BlockPublicAcls": True,
+                            "IgnorePublicAcls": True,
+                            "BlockPublicPolicy": True,
+                            "RestrictPublicBuckets": True,
+                        }
+                    },
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps = engine._evaluate_data_protection(inventory, dim_baseline)
         public_gaps = [g for g in gaps if "public access" in g.finding.lower()]
@@ -4051,31 +4044,33 @@ class TestDataProtectionDimension:
     def test_s3_wildcard_principal_produces_high_gap(self) -> None:
         """S3 bucket with Principal: '*' in policy → HIGH gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "wild-bucket",
-                "region": "us-east-1",
-                "properties": {
-                    "PublicAccessBlockConfiguration": {
-                        "BlockPublicAcls": True,
-                        "IgnorePublicAcls": True,
-                        "BlockPublicPolicy": True,
-                        "RestrictPublicBuckets": True,
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "wild-bucket",
+                    "region": "us-east-1",
+                    "properties": {
+                        "PublicAccessBlockConfiguration": {
+                            "BlockPublicAcls": True,
+                            "IgnorePublicAcls": True,
+                            "BlockPublicPolicy": True,
+                            "RestrictPublicBuckets": True,
+                        },
+                        "Policy": {
+                            "Statement": [
+                                {
+                                    "Effect": "Allow",
+                                    "Principal": "*",
+                                    "Action": "s3:GetObject",
+                                    "Resource": "arn:aws:s3:::wild-bucket/*",
+                                }
+                            ]
+                        },
                     },
-                    "Policy": {
-                        "Statement": [
-                            {
-                                "Effect": "Allow",
-                                "Principal": "*",
-                                "Action": "s3:GetObject",
-                                "Resource": "arn:aws:s3:::wild-bucket/*",
-                            }
-                        ]
-                    },
-                },
-            }
-        ])
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps = engine._evaluate_data_protection(inventory, dim_baseline)
         wildcard_gaps = [g for g in gaps if "wildcard principal" in g.finding.lower()]
@@ -4086,31 +4081,33 @@ class TestDataProtectionDimension:
     def test_s3_wildcard_principal_in_aws_dict_produces_high_gap(self) -> None:
         """S3 bucket with Principal: {AWS: '*'} in policy → HIGH gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "wild-bucket-2",
-                "region": "us-east-1",
-                "properties": {
-                    "PublicAccessBlockConfiguration": {
-                        "BlockPublicAcls": True,
-                        "IgnorePublicAcls": True,
-                        "BlockPublicPolicy": True,
-                        "RestrictPublicBuckets": True,
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "wild-bucket-2",
+                    "region": "us-east-1",
+                    "properties": {
+                        "PublicAccessBlockConfiguration": {
+                            "BlockPublicAcls": True,
+                            "IgnorePublicAcls": True,
+                            "BlockPublicPolicy": True,
+                            "RestrictPublicBuckets": True,
+                        },
+                        "Policy": {
+                            "Statement": [
+                                {
+                                    "Effect": "Allow",
+                                    "Principal": {"AWS": "*"},
+                                    "Action": "s3:GetObject",
+                                    "Resource": "arn:aws:s3:::wild-bucket-2/*",
+                                }
+                            ]
+                        },
                     },
-                    "Policy": {
-                        "Statement": [
-                            {
-                                "Effect": "Allow",
-                                "Principal": {"AWS": "*"},
-                                "Action": "s3:GetObject",
-                                "Resource": "arn:aws:s3:::wild-bucket-2/*",
-                            }
-                        ]
-                    },
-                },
-            }
-        ])
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps = engine._evaluate_data_protection(inventory, dim_baseline)
         wildcard_gaps = [g for g in gaps if "wildcard principal" in g.finding.lower()]
@@ -4120,33 +4117,33 @@ class TestDataProtectionDimension:
     def test_s3_no_wildcard_principal_produces_no_gap(self) -> None:
         """S3 bucket with specific principal in policy → no wildcard gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "safe-bucket",
-                "region": "us-east-1",
-                "properties": {
-                    "PublicAccessBlockConfiguration": {
-                        "BlockPublicAcls": True,
-                        "IgnorePublicAcls": True,
-                        "BlockPublicPolicy": True,
-                        "RestrictPublicBuckets": True,
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "safe-bucket",
+                    "region": "us-east-1",
+                    "properties": {
+                        "PublicAccessBlockConfiguration": {
+                            "BlockPublicAcls": True,
+                            "IgnorePublicAcls": True,
+                            "BlockPublicPolicy": True,
+                            "RestrictPublicBuckets": True,
+                        },
+                        "Policy": {
+                            "Statement": [
+                                {
+                                    "Effect": "Allow",
+                                    "Principal": {"AWS": "arn:aws:iam::111111111111:root"},
+                                    "Action": "s3:GetObject",
+                                    "Resource": "arn:aws:s3:::safe-bucket/*",
+                                }
+                            ]
+                        },
                     },
-                    "Policy": {
-                        "Statement": [
-                            {
-                                "Effect": "Allow",
-                                "Principal": {
-                                    "AWS": "arn:aws:iam::111111111111:root"
-                                },
-                                "Action": "s3:GetObject",
-                                "Resource": "arn:aws:s3:::safe-bucket/*",
-                            }
-                        ]
-                    },
-                },
-            }
-        ])
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps = engine._evaluate_data_protection(inventory, dim_baseline)
         wildcard_gaps = [g for g in gaps if "wildcard principal" in g.finding.lower()]
@@ -4155,21 +4152,23 @@ class TestDataProtectionDimension:
     def test_s3_no_policy_produces_no_wildcard_gap(self) -> None:
         """S3 bucket without any bucket policy → no wildcard principal gap."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "no-policy-bucket",
-                "region": "us-east-1",
-                "properties": {
-                    "PublicAccessBlockConfiguration": {
-                        "BlockPublicAcls": True,
-                        "IgnorePublicAcls": True,
-                        "BlockPublicPolicy": True,
-                        "RestrictPublicBuckets": True,
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "no-policy-bucket",
+                    "region": "us-east-1",
+                    "properties": {
+                        "PublicAccessBlockConfiguration": {
+                            "BlockPublicAcls": True,
+                            "IgnorePublicAcls": True,
+                            "BlockPublicPolicy": True,
+                            "RestrictPublicBuckets": True,
+                        },
                     },
-                },
-            }
-        ])
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps = engine._evaluate_data_protection(inventory, dim_baseline)
         wildcard_gaps = [g for g in gaps if "wildcard principal" in g.finding.lower()]
@@ -4178,25 +4177,27 @@ class TestDataProtectionDimension:
     def test_both_violations_on_same_bucket(self) -> None:
         """S3 bucket with both public access and wildcard principal → 2 gaps."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "bad-bucket",
-                "region": "us-east-1",
-                "properties": {
-                    "Policy": {
-                        "Statement": [
-                            {
-                                "Effect": "Allow",
-                                "Principal": "*",
-                                "Action": "s3:GetObject",
-                                "Resource": "arn:aws:s3:::bad-bucket/*",
-                            }
-                        ]
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "bad-bucket",
+                    "region": "us-east-1",
+                    "properties": {
+                        "Policy": {
+                            "Statement": [
+                                {
+                                    "Effect": "Allow",
+                                    "Principal": "*",
+                                    "Action": "s3:GetObject",
+                                    "Resource": "arn:aws:s3:::bad-bucket/*",
+                                }
+                            ]
+                        },
                     },
-                },
-            }
-        ])
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps = engine._evaluate_data_protection(inventory, dim_baseline)
         assert len(gaps) == 2
@@ -4207,14 +4208,16 @@ class TestDataProtectionDimension:
     def test_gap_ids_are_deterministic(self) -> None:
         """Running the same evaluation twice produces the same gap_ids."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::S3::Bucket",
-                "resource_id": "det-bucket",
-                "region": "us-east-1",
-                "properties": {},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "det-bucket",
+                    "region": "us-east-1",
+                    "properties": {},
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps1 = engine._evaluate_data_protection(inventory, dim_baseline)
         gaps2 = engine._evaluate_data_protection(inventory, dim_baseline)
@@ -4225,14 +4228,16 @@ class TestDataProtectionDimension:
     def test_non_s3_resources_ignored(self) -> None:
         """Non-S3 resources are not evaluated for data protection."""
         engine = self._make_engine()
-        inventory = self._make_inventory_with_resources([
-            {
-                "resource_type": "AWS::EC2::Instance",
-                "resource_id": "i-12345",
-                "region": "us-east-1",
-                "properties": {},
-            }
-        ])
+        inventory = self._make_inventory_with_resources(
+            [
+                {
+                    "resource_type": "AWS::EC2::Instance",
+                    "resource_id": "i-12345",
+                    "region": "us-east-1",
+                    "properties": {},
+                }
+            ]
+        )
         dim_baseline = self._make_data_protection_baseline()
         gaps = engine._evaluate_data_protection(inventory, dim_baseline)
         assert len(gaps) == 0
@@ -4382,9 +4387,7 @@ class TestSecurityAssessorE2E:
         import json as _json
 
         inventory_path = tmp_path / "inventory.json"
-        inventory_path.write_text(
-            _json.dumps(self._build_fixture_inventory(), indent=2)
-        )
+        inventory_path.write_text(_json.dumps(self._build_fixture_inventory(), indent=2))
         return inventory_path
 
     def _create_mock_claude_analyzer(self) -> ClaudeAnalyzer:
@@ -4452,21 +4455,15 @@ class TestSecurityAssessorE2E:
         assert len(iam_gaps) >= 1, "Expected at least one IAM gap"
 
         # Encryption violations (unencrypted EBS)
-        enc_gaps = [
-            g for g in scorecard.gaps if g.dimension == SecurityDimension.ENCRYPTION
-        ]
+        enc_gaps = [g for g in scorecard.gaps if g.dimension == SecurityDimension.ENCRYPTION]
         assert len(enc_gaps) >= 1, "Expected at least one Encryption gap"
 
         # Network violations (open SG on port 22)
-        net_gaps = [
-            g for g in scorecard.gaps if g.dimension == SecurityDimension.NETWORK
-        ]
+        net_gaps = [g for g in scorecard.gaps if g.dimension == SecurityDimension.NETWORK]
         assert len(net_gaps) >= 1, "Expected at least one Network gap"
 
         # Tagging violations (missing required tags)
-        tag_gaps = [
-            g for g in scorecard.gaps if g.dimension == SecurityDimension.TAGGING
-        ]
+        tag_gaps = [g for g in scorecard.gaps if g.dimension == SecurityDimension.TAGGING]
         assert len(tag_gaps) >= 1, "Expected at least one Tagging gap"
 
         # All gaps should have required fields (Req 3.2)
@@ -4508,8 +4505,7 @@ class TestSecurityAssessorE2E:
         wildcard_action_gaps = [
             g
             for g in scorecard.gaps
-            if g.dimension == SecurityDimension.IAM
-            and "wildcard actions" in g.finding.lower()
+            if g.dimension == SecurityDimension.IAM and "wildcard actions" in g.finding.lower()
         ]
         if wildcard_action_gaps:
             assert wildcard_action_gaps[0].severity == Severity.CRITICAL
@@ -4518,8 +4514,7 @@ class TestSecurityAssessorE2E:
         wildcard_resource_gaps = [
             g
             for g in scorecard.gaps
-            if g.dimension == SecurityDimension.IAM
-            and "wildcard resource" in g.finding.lower()
+            if g.dimension == SecurityDimension.IAM and "wildcard resource" in g.finding.lower()
         ]
         if wildcard_resource_gaps:
             assert wildcard_resource_gaps[0].severity == Severity.HIGH
@@ -4538,8 +4533,7 @@ class TestSecurityAssessorE2E:
         sg_gaps = [
             g
             for g in scorecard.gaps
-            if g.dimension == SecurityDimension.NETWORK
-            and "sg-open22" in (g.resource_id or "")
+            if g.dimension == SecurityDimension.NETWORK and "sg-open22" in (g.resource_id or "")
         ]
         assert len(sg_gaps) >= 1, "Expected open port 22 gap"
         assert sg_gaps[0].severity == Severity.CRITICAL
@@ -4580,9 +4574,7 @@ class TestSecurityAssessorE2E:
         # Gap IDs must be identical across runs
         ids_1 = sorted([g.gap_id for g in scorecard_1.gaps])
         ids_2 = sorted([g.gap_id for g in scorecard_2.gaps])
-        assert ids_1 == ids_2, (
-            f"Gap IDs not deterministic: run1={ids_1}, run2={ids_2}"
-        )
+        assert ids_1 == ids_2, f"Gap IDs not deterministic: run1={ids_1}, run2={ids_2}"
 
         # Gap ordering must be deterministic (Req 3.5)
         ordered_ids_1 = [g.gap_id for g in scorecard_1.gaps]
@@ -4685,9 +4677,7 @@ class TestSecurityScorecardSerializationRoundTrip:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_round_trip_produces_equivalent_object(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_round_trip_produces_equivalent_object(self, scorecard: SecurityScorecard) -> None:
         """Serialize → deserialize produces an equivalent SecurityScorecard.
 
         **Validates: Requirements 6.8, 7.1**
@@ -4698,9 +4688,7 @@ class TestSecurityScorecardSerializationRoundTrip:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_enum_values_serialize_as_bare_strings(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_enum_values_serialize_as_bare_strings(self, scorecard: SecurityScorecard) -> None:
         """Enum values in JSON are bare strings (e.g., "HIGH" not "Severity.HIGH").
 
         **Validates: Requirements 6.8, 7.1**
@@ -4747,9 +4735,7 @@ class TestSecurityScorecardSerializationRoundTrip:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_timestamps_serialize_as_iso_8601_utc(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_timestamps_serialize_as_iso_8601_utc(self, scorecard: SecurityScorecard) -> None:
         """assessment_timestamp serializes as ISO 8601 UTC string.
 
         **Validates: Requirements 6.8, 7.1**
@@ -4765,14 +4751,10 @@ class TestSecurityScorecardSerializationRoundTrip:
         ts_str = parsed["assessment_timestamp"]
 
         # Must be a string
-        assert isinstance(ts_str, str), (
-            f"Timestamp is not a string: {type(ts_str)}"
-        )
+        assert isinstance(ts_str, str), f"Timestamp is not a string: {type(ts_str)}"
 
         # Must contain ISO 8601 'T' separator
-        assert "T" in ts_str, (
-            f"Timestamp '{ts_str}' does not contain ISO 8601 'T' separator"
-        )
+        assert "T" in ts_str, f"Timestamp '{ts_str}' does not contain ISO 8601 'T' separator"
 
         # Must indicate UTC (Z or +00:00)
         assert ts_str.endswith("Z") or ts_str.endswith("+00:00"), (
@@ -4787,9 +4769,7 @@ class TestSecurityScorecardSerializationRoundTrip:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_round_trip_preserves_all_gaps(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_round_trip_preserves_all_gaps(self, scorecard: SecurityScorecard) -> None:
         """Round-trip preserves gap count, gap_ids, dimensions, and severities.
 
         **Validates: Requirements 6.8, 7.1**
@@ -4817,9 +4797,7 @@ class TestSecurityScorecardSerializationRoundTrip:
 
     @settings(max_examples=100)
     @given(scorecard=st_security_scorecard())
-    def test_round_trip_preserves_summary_aggregates(
-        self, scorecard: SecurityScorecard
-    ) -> None:
+    def test_round_trip_preserves_summary_aggregates(self, scorecard: SecurityScorecard) -> None:
         """Round-trip preserves summary.total_gaps, gaps_by_dimension, gaps_by_severity.
 
         **Validates: Requirements 6.8, 7.1**
@@ -4853,9 +4831,7 @@ class TestRuleViolationDetection:
 
     @settings(max_examples=100)
     @given(inventory=st_inventory_with_violations())
-    def test_wildcard_iam_produces_iam_gap(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_wildcard_iam_produces_iam_gap(self, inventory: EnvironmentInventory) -> None:
         """IAM roles with wildcard actions produce IAM dimension gaps.
 
         **Validates: Requirements 2.2**
@@ -4864,22 +4840,14 @@ class TestRuleViolationDetection:
         gaps, _ = engine.evaluate(inventory)
 
         # Check if inventory has IAM roles with wildcard actions
-        has_wildcard = any(
-            engine._has_wildcard_actions(role) for role in inventory.iam_roles
-        )
+        has_wildcard = any(engine._has_wildcard_actions(role) for role in inventory.iam_roles)
         if has_wildcard:
-            iam_gaps = [
-                g for g in gaps if g.dimension == SecurityDimension.IAM
-            ]
-            assert len(iam_gaps) >= 1, (
-                "Expected IAM gap for wildcard action role"
-            )
+            iam_gaps = [g for g in gaps if g.dimension == SecurityDimension.IAM]
+            assert len(iam_gaps) >= 1, "Expected IAM gap for wildcard action role"
 
     @settings(max_examples=100)
     @given(inventory=st_inventory_with_violations())
-    def test_unencrypted_ebs_produces_encryption_gap(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_unencrypted_ebs_produces_encryption_gap(self, inventory: EnvironmentInventory) -> None:
         """Unencrypted EBS volumes produce Encryption dimension gaps.
 
         **Validates: Requirements 2.3**
@@ -4888,28 +4856,20 @@ class TestRuleViolationDetection:
         gaps, _ = engine.evaluate(inventory)
 
         has_unencrypted_ebs = any(
-            r.resource_type == "AWS::EC2::Volume"
-            and not r.properties.get("Encrypted", False)
+            r.resource_type == "AWS::EC2::Volume" and not r.properties.get("Encrypted", False)
             for r in inventory.resources
         )
         if has_unencrypted_ebs:
-            enc_gaps = [
-                g for g in gaps
-                if g.dimension == SecurityDimension.ENCRYPTION
-            ]
-            assert len(enc_gaps) >= 1, (
-                "Expected Encryption gap for unencrypted EBS"
-            )
+            enc_gaps = [g for g in gaps if g.dimension == SecurityDimension.ENCRYPTION]
+            assert len(enc_gaps) >= 1, "Expected Encryption gap for unencrypted EBS"
             # Severity should be HIGH per baseline
-            assert any(
-                g.severity == Severity.HIGH for g in enc_gaps
-            ), "Expected HIGH severity for unencrypted EBS"
+            assert any(g.severity == Severity.HIGH for g in enc_gaps), (
+                "Expected HIGH severity for unencrypted EBS"
+            )
 
     @settings(max_examples=100)
     @given(inventory=st_inventory_with_violations())
-    def test_open_sg_produces_network_gap(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_open_sg_produces_network_gap(self, inventory: EnvironmentInventory) -> None:
         """Open security groups produce Network dimension gaps.
 
         **Validates: Requirements 2.4**
@@ -4920,28 +4880,18 @@ class TestRuleViolationDetection:
         has_open_sg = any(
             r.resource_type == "AWS::EC2::SecurityGroup"
             and any(
-                any(
-                    ip.get("CidrIp") == "0.0.0.0/0"
-                    for ip in perm.get("IpRanges", [])
-                )
+                any(ip.get("CidrIp") == "0.0.0.0/0" for ip in perm.get("IpRanges", []))
                 for perm in r.properties.get("IpPermissions", [])
             )
             for r in inventory.resources
         )
         if has_open_sg:
-            net_gaps = [
-                g for g in gaps
-                if g.dimension == SecurityDimension.NETWORK
-            ]
-            assert len(net_gaps) >= 1, (
-                "Expected Network gap for open security group"
-            )
+            net_gaps = [g for g in gaps if g.dimension == SecurityDimension.NETWORK]
+            assert len(net_gaps) >= 1, "Expected Network gap for open security group"
 
     @settings(max_examples=100)
     @given(inventory=st_violation_inventory())
-    def test_missing_tags_produces_tagging_gap(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_missing_tags_produces_tagging_gap(self, inventory: EnvironmentInventory) -> None:
         """Resources missing required tags produce Tagging dimension gaps.
 
         **Validates: Requirements 2.6**
@@ -4952,23 +4902,15 @@ class TestRuleViolationDetection:
         # Check if any resource is missing required tags
         required_tags = ["Environment", "Owner", "CostCenter"]
         has_missing_tags = any(
-            any(tag not in (r.tags or {}) for tag in required_tags)
-            for r in inventory.resources
+            any(tag not in (r.tags or {}) for tag in required_tags) for r in inventory.resources
         )
         if has_missing_tags:
-            tag_gaps = [
-                g for g in gaps
-                if g.dimension == SecurityDimension.TAGGING
-            ]
-            assert len(tag_gaps) >= 1, (
-                "Expected Tagging gap for resources missing required tags"
-            )
+            tag_gaps = [g for g in gaps if g.dimension == SecurityDimension.TAGGING]
+            assert len(tag_gaps) >= 1, "Expected Tagging gap for resources missing required tags"
 
     @settings(max_examples=100)
     @given(inventory=st_inventory_with_violations())
-    def test_severity_matches_baseline(
-        self, inventory: EnvironmentInventory
-    ) -> None:
+    def test_severity_matches_baseline(self, inventory: EnvironmentInventory) -> None:
         """Gap severities match the baseline severity mapping.
 
         **Validates: Requirements 2.2, 2.3, 2.4, 2.6, 2.7**
@@ -4990,24 +4932,29 @@ class TestRuleViolationDetection:
 # ---------------------------------------------------------------------------
 
 
-
 @st.composite
 def st_claude_finding(draw: st.DrawFn) -> dict:
     """Generate a valid Claude response finding dict."""
     dimension = draw(st.sampled_from([d.value for d in SecurityDimension]))
     severity = draw(st.sampled_from([s.value for s in Severity]))
-    finding = draw(st.text(min_size=5, max_size=80,
-                           alphabet=st.characters(categories=("L", "N", "Z"))))
-    current_state = draw(st.text(min_size=5, max_size=60,
-                                  alphabet=st.characters(categories=("L", "N", "Z"))))
-    required_state = draw(st.text(min_size=5, max_size=60,
-                                   alphabet=st.characters(categories=("L", "N", "Z"))))
-    remediation = draw(st.text(min_size=5, max_size=80,
-                                alphabet=st.characters(categories=("L", "N", "Z"))))
-    resource_id = draw(st.text(min_size=3, max_size=40,
-                                alphabet=st.characters(categories=("L", "N", "P"))))
-    check_type = draw(st.text(min_size=3, max_size=20,
-                               alphabet=st.characters(categories=("L", "N"))))
+    finding = draw(
+        st.text(min_size=5, max_size=80, alphabet=st.characters(categories=("L", "N", "Z")))
+    )
+    current_state = draw(
+        st.text(min_size=5, max_size=60, alphabet=st.characters(categories=("L", "N", "Z")))
+    )
+    required_state = draw(
+        st.text(min_size=5, max_size=60, alphabet=st.characters(categories=("L", "N", "Z")))
+    )
+    remediation = draw(
+        st.text(min_size=5, max_size=80, alphabet=st.characters(categories=("L", "N", "Z")))
+    )
+    resource_id = draw(
+        st.text(min_size=3, max_size=40, alphabet=st.characters(categories=("L", "N", "P")))
+    )
+    check_type = draw(
+        st.text(min_size=3, max_size=20, alphabet=st.characters(categories=("L", "N")))
+    )
     effort = draw(st.floats(min_value=0.5, max_value=50.0))
 
     return {
@@ -5027,6 +4974,7 @@ def st_claude_finding(draw: st.DrawFn) -> dict:
 def st_claude_response_json(draw: st.DrawFn) -> str:
     """Generate a valid JSON array response matching expected Claude schema."""
     import json as _json
+
     num_findings = draw(st.integers(min_value=1, max_value=5))
     findings = [draw(st_claude_finding()) for _ in range(num_findings)]
     return _json.dumps(findings)
@@ -5046,27 +4994,22 @@ class TestClaudeResponseParsing:
 
     @settings(max_examples=100)
     @given(response_json=st_claude_response_json())
-    def test_parse_produces_one_gap_per_finding(
-        self, response_json: str
-    ) -> None:
+    def test_parse_produces_one_gap_per_finding(self, response_json: str) -> None:
         """Each valid finding in Claude response produces one SecurityGap.
 
         **Validates: Requirements 4.3**
         """
         import json as _json
+
         analyzer = ClaudeAnalyzer()
         gaps = analyzer._parse_response(response_json)
 
         findings = _json.loads(response_json)
-        assert len(gaps) == len(findings), (
-            f"Expected {len(findings)} gaps, got {len(gaps)}"
-        )
+        assert len(gaps) == len(findings), f"Expected {len(findings)} gaps, got {len(gaps)}"
 
     @settings(max_examples=100)
     @given(response_json=st_claude_response_json())
-    def test_all_required_fields_populated(
-        self, response_json: str
-    ) -> None:
+    def test_all_required_fields_populated(self, response_json: str) -> None:
         """All gaps from _parse_response have required fields populated.
 
         **Validates: Requirements 4.3**
@@ -5082,20 +5025,17 @@ class TestClaudeResponseParsing:
             assert gap.current_state, "current_state must be non-empty"
             assert gap.required_state, "required_state must be non-empty"
             assert gap.remediation, "remediation must be non-empty"
-            assert gap.estimated_effort_hours > 0, (
-                "estimated_effort_hours must be positive"
-            )
+            assert gap.estimated_effort_hours > 0, "estimated_effort_hours must be positive"
 
     @settings(max_examples=100)
     @given(response_json=st_claude_response_json())
-    def test_no_data_loss_in_finding_text(
-        self, response_json: str
-    ) -> None:
+    def test_no_data_loss_in_finding_text(self, response_json: str) -> None:
         """The finding text from Claude response is preserved in SecurityGap.
 
         **Validates: Requirements 4.3**
         """
         import json as _json
+
         analyzer = ClaudeAnalyzer()
         gaps = analyzer._parse_response(response_json)
 
@@ -5108,7 +5048,6 @@ class TestClaudeResponseParsing:
 # TestClaudeAnalyzer unit tests (task 8.3)
 # Requirements: 4.4, 4.5, 4.2
 # ---------------------------------------------------------------------------
-
 
 
 class TestClaudeAnalyzerUnit:
@@ -5147,8 +5086,7 @@ class TestClaudeAnalyzerUnit:
 
         # Mock _get_bedrock_client to raise
         with patch.object(
-            analyzer, "_get_bedrock_client",
-            side_effect=RuntimeError("Bedrock unavailable")
+            analyzer, "_get_bedrock_client", side_effect=RuntimeError("Bedrock unavailable")
         ):
             gaps, warnings = analyzer.analyze(inventory, baseline)
 
@@ -5163,8 +5101,10 @@ class TestClaudeAnalyzerUnit:
         """
         assert "READ-ONLY" in ClaudeAnalyzer._SYSTEM_PROMPT
         assert "NEVER" in ClaudeAnalyzer._SYSTEM_PROMPT
-        assert "write access" in ClaudeAnalyzer._SYSTEM_PROMPT.lower() or \
-               "write" in ClaudeAnalyzer._SYSTEM_PROMPT.lower()
+        assert (
+            "write access" in ClaudeAnalyzer._SYSTEM_PROMPT.lower()
+            or "write" in ClaudeAnalyzer._SYSTEM_PROMPT.lower()
+        )
 
     def test_relevant_subset_minimizes_token_count(self) -> None:
         """_extract_relevant_subset returns only complex/relevant data.
@@ -5178,11 +5118,13 @@ class TestClaudeAnalyzerUnit:
             role_name="SimpleServiceRole",
             arn="arn:aws:iam::123456789012:role/SimpleServiceRole",
             trust_policy={
-                "Statement": [{
-                    "Effect": "Allow",
-                    "Principal": {"Service": "lambda.amazonaws.com"},
-                    "Action": "sts:AssumeRole",
-                }]
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {"Service": "lambda.amazonaws.com"},
+                        "Action": "sts:AssumeRole",
+                    }
+                ]
             },
             attached_managed_policies=[],
         )
@@ -5222,16 +5164,13 @@ class TestClaudeAnalyzerUnit:
         subset = analyzer._extract_relevant_subset(inventory)
 
         # Complex role should be included, simple may not
-        assert len(subset["complex_roles"]) >= 1, (
-            "Expected at least the complex role in subset"
-        )
+        assert len(subset["complex_roles"]) >= 1, "Expected at least the complex role in subset"
         # Total data should be smaller than full inventory
         import json as _json
+
         subset_size = len(_json.dumps(subset))
         full_size = len(inventory.model_dump_json())
-        assert subset_size < full_size, (
-            "Subset should be smaller than full inventory"
-        )
+        assert subset_size < full_size, "Subset should be smaller than full inventory"
 
     def test_malformed_claude_response_no_crash(self) -> None:
         """Malformed Claude response produces no crash and returns empty gaps.
@@ -5250,11 +5189,20 @@ class TestClaudeAnalyzerUnit:
 
         # Test with array containing invalid entries
         import json as _json
-        malformed = _json.dumps([
-            {"dimension": "INVALID_DIM", "severity": "HIGH", "finding": "x",
-             "current_state": "a", "required_state": "b", "remediation": "c",
-             "estimated_effort_hours": 1.0},
-        ])
+
+        malformed = _json.dumps(
+            [
+                {
+                    "dimension": "INVALID_DIM",
+                    "severity": "HIGH",
+                    "finding": "x",
+                    "current_state": "a",
+                    "required_state": "b",
+                    "remediation": "c",
+                    "estimated_effort_hours": 1.0,
+                },
+            ]
+        )
         gaps = analyzer._parse_response(malformed)
         assert gaps == [], "Invalid dimension should be skipped"
 
@@ -5279,40 +5227,28 @@ class TestLiveFindingMappingCompleteness:
     # Feature: security-posture-assessment, Property 8
 
     @settings(max_examples=100)
-    @given(label=st.sampled_from(
-        ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFORMATIONAL"]
-    ))
-    def test_map_hub_severity_produces_valid_severity(
-        self, label: str
-    ) -> None:
+    @given(label=st.sampled_from(["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFORMATIONAL"]))
+    def test_map_hub_severity_produces_valid_severity(self, label: str) -> None:
         """All valid Security Hub labels map to valid Severity enum values.
 
         **Validates: Requirements 5.3**
         """
         result = LiveFindingsCollector._map_hub_severity(label)
-        assert result in Severity, (
-            f"Label '{label}' mapped to invalid severity: {result}"
-        )
+        assert result in Severity, f"Label '{label}' mapped to invalid severity: {result}"
 
     @settings(max_examples=100)
     @given(severity=st.floats(min_value=0.0, max_value=8.9))
-    def test_map_guardduty_severity_produces_valid_severity(
-        self, severity: float
-    ) -> None:
+    def test_map_guardduty_severity_produces_valid_severity(self, severity: float) -> None:
         """All GuardDuty severity values in [0, 8.9] map to valid Severity.
 
         **Validates: Requirements 5.4**
         """
         result = LiveFindingsCollector._map_guardduty_severity(severity)
-        assert result in Severity, (
-            f"GuardDuty severity {severity} mapped to invalid: {result}"
-        )
+        assert result in Severity, f"GuardDuty severity {severity} mapped to invalid: {result}"
 
     @settings(max_examples=100)
     @given(severity=st.floats(min_value=7.0, max_value=8.9))
-    def test_guardduty_high_range_maps_to_critical(
-        self, severity: float
-    ) -> None:
+    def test_guardduty_high_range_maps_to_critical(self, severity: float) -> None:
         """GuardDuty severity 7.0-8.9 → CRITICAL.
 
         **Validates: Requirements 5.4**
@@ -5322,9 +5258,7 @@ class TestLiveFindingMappingCompleteness:
 
     @settings(max_examples=100)
     @given(severity=st.floats(min_value=4.0, max_value=6.9))
-    def test_guardduty_mid_range_maps_to_high(
-        self, severity: float
-    ) -> None:
+    def test_guardduty_mid_range_maps_to_high(self, severity: float) -> None:
         """GuardDuty severity 4.0-6.9 → HIGH.
 
         **Validates: Requirements 5.4**
@@ -5334,9 +5268,7 @@ class TestLiveFindingMappingCompleteness:
 
     @settings(max_examples=100)
     @given(severity=st.floats(min_value=2.0, max_value=3.9))
-    def test_guardduty_low_mid_range_maps_to_medium(
-        self, severity: float
-    ) -> None:
+    def test_guardduty_low_mid_range_maps_to_medium(self, severity: float) -> None:
         """GuardDuty severity 2.0-3.9 → MEDIUM.
 
         **Validates: Requirements 5.4**
@@ -5383,21 +5315,17 @@ class TestLiveFindingsCollectorUnit:
         gaps, warnings = collector.collect()
 
         # Should have a warning for Security Hub
-        hub_warnings = [
-            w for w in warnings if "Security Hub" in w.message
-        ]
+        hub_warnings = [w for w in warnings if "Security Hub" in w.message]
         assert len(hub_warnings) >= 1, "Expected Security Hub warning"
         assert hub_warnings[0].dimension == SecurityDimension.INCIDENT_RESPONSE
 
         # Should have a SecurityGap in IncidentResponse for Security Hub
         hub_gaps = [
-            g for g in gaps
-            if g.dimension == SecurityDimension.INCIDENT_RESPONSE
-            and "Security Hub" in g.finding
+            g
+            for g in gaps
+            if g.dimension == SecurityDimension.INCIDENT_RESPONSE and "Security Hub" in g.finding
         ]
-        assert len(hub_gaps) >= 1, (
-            "Expected SecurityGap for unavailable Security Hub"
-        )
+        assert len(hub_gaps) >= 1, "Expected SecurityGap for unavailable Security Hub"
 
     def test_guardduty_unavailable_produces_warning_and_gap(self) -> None:
         """GuardDuty unavailable → warning + SecurityGap in IncidentResponse.
@@ -5407,9 +5335,7 @@ class TestLiveFindingsCollectorUnit:
         mock_session = MagicMock()
         # Security Hub succeeds with no findings
         hub_client = MagicMock()
-        hub_client.get_findings.return_value = {
-            "Findings": [], "NextToken": None
-        }
+        hub_client.get_findings.return_value = {"Findings": [], "NextToken": None}
         # GuardDuty client raises
         gd_client = MagicMock()
         gd_client.list_detectors.side_effect = Exception("AccessDeniedException")
@@ -5427,21 +5353,17 @@ class TestLiveFindingsCollectorUnit:
         gaps, warnings = collector.collect()
 
         # Should have a warning for GuardDuty
-        gd_warnings = [
-            w for w in warnings if "GuardDuty" in w.message
-        ]
+        gd_warnings = [w for w in warnings if "GuardDuty" in w.message]
         assert len(gd_warnings) >= 1, "Expected GuardDuty warning"
         assert gd_warnings[0].dimension == SecurityDimension.INCIDENT_RESPONSE
 
         # Should have a SecurityGap in IncidentResponse for GuardDuty
         gd_gaps = [
-            g for g in gaps
-            if g.dimension == SecurityDimension.INCIDENT_RESPONSE
-            and "GuardDuty" in g.finding
+            g
+            for g in gaps
+            if g.dimension == SecurityDimension.INCIDENT_RESPONSE and "GuardDuty" in g.finding
         ]
-        assert len(gd_gaps) >= 1, (
-            "Expected SecurityGap for unavailable GuardDuty"
-        )
+        assert len(gd_gaps) >= 1, "Expected SecurityGap for unavailable GuardDuty"
 
     def test_severity_mapping_boundary_values(self) -> None:
         """Severity mapping boundary values produce correct mappings.
@@ -5482,6 +5404,7 @@ class TestSecurityAssessorOrchestration:
     def _write_valid_inventory(tmp_path: Path) -> Path:
         """Write a valid fixture inventory JSON to tmp_path."""
         import json as _json
+
         inventory_data = {
             "schema_version": "1.0",
             "account_id": "123456789012",
@@ -5490,13 +5413,15 @@ class TestSecurityAssessorOrchestration:
             "regions_skipped": [],
             "total_resources": 1,
             "resources_by_type": {"AWS::EC2::Volume": 1},
-            "resources": [{
-                "resource_type": "AWS::EC2::Volume",
-                "resource_id": "vol-test001",
-                "region": "us-east-1",
-                "properties": {"Encrypted": False},
-                "tags": {},
-            }],
+            "resources": [
+                {
+                    "resource_type": "AWS::EC2::Volume",
+                    "resource_id": "vol-test001",
+                    "region": "us-east-1",
+                    "properties": {"Encrypted": False},
+                    "tags": {},
+                }
+            ],
             "vpcs": [],
             "iam_roles": [],
             "scan_duration_seconds": 5.0,
@@ -5663,9 +5588,16 @@ class TestSecurityAssessorOrchestration:
                 message=f"Dimension '{dim}' failed: simulated failure",
                 resources_skipped=0,
             )
-            for dim in ["IAM", "Encryption", "Network", "Logging",
-                        "Tagging", "DataProtection", "IncidentResponse",
-                        "Compliance"]
+            for dim in [
+                "IAM",
+                "Encryption",
+                "Network",
+                "Logging",
+                "Tagging",
+                "DataProtection",
+                "IncidentResponse",
+                "Compliance",
+            ]
         ]
         mock_engine.evaluate.return_value = ([], all_dimension_warnings)
 
@@ -5694,7 +5626,6 @@ class TestSecurityAssessorOrchestration:
 # ---------------------------------------------------------------------------
 
 
-
 @st.composite
 def st_scorecard_with_gaps(draw: st.DrawFn) -> SecurityScorecard:
     """Generate a SecurityScorecard with at least one gap for rendering tests."""
@@ -5705,31 +5636,46 @@ def st_scorecard_with_gaps(draw: st.DrawFn) -> SecurityScorecard:
 
     for i in range(num_gaps):
         gap_id = f"render-gap-{i}-" + draw(
-            st.text(min_size=3, max_size=8,
-                    alphabet=st.characters(categories=("L", "N")))
+            st.text(min_size=3, max_size=8, alphabet=st.characters(categories=("L", "N")))
         )
         while gap_id in used_ids:
             gap_id = f"render-gap-{i}-" + draw(
-                st.text(min_size=3, max_size=8,
-                        alphabet=st.characters(categories=("L", "N")))
+                st.text(min_size=3, max_size=8, alphabet=st.characters(categories=("L", "N")))
             )
         used_ids.add(gap_id)
-        gaps.append(SecurityGap(
-            gap_id=gap_id,
-            dimension=draw(st.sampled_from(list(SecurityDimension))),
-            finding=draw(st.text(min_size=5, max_size=60,
-                                  alphabet=st.characters(categories=("L", "N", "Z")))),
-            severity=draw(st.sampled_from(list(Severity))),
-            current_state=draw(st.text(min_size=3, max_size=40,
-                                        alphabet=st.characters(categories=("L", "N", "Z")))),
-            required_state=draw(st.text(min_size=3, max_size=40,
-                                         alphabet=st.characters(categories=("L", "N", "Z")))),
-            remediation=draw(st.text(min_size=3, max_size=60,
-                                      alphabet=st.characters(categories=("L", "N", "Z")))),
-            estimated_effort_hours=draw(st.floats(min_value=0.5, max_value=20.0)),
-            resource_id=draw(st.text(min_size=3, max_size=30,
-                                      alphabet=st.characters(categories=("L", "N", "P")))),
-        ))
+        gaps.append(
+            SecurityGap(
+                gap_id=gap_id,
+                dimension=draw(st.sampled_from(list(SecurityDimension))),
+                finding=draw(
+                    st.text(
+                        min_size=5, max_size=60, alphabet=st.characters(categories=("L", "N", "Z"))
+                    )
+                ),
+                severity=draw(st.sampled_from(list(Severity))),
+                current_state=draw(
+                    st.text(
+                        min_size=3, max_size=40, alphabet=st.characters(categories=("L", "N", "Z"))
+                    )
+                ),
+                required_state=draw(
+                    st.text(
+                        min_size=3, max_size=40, alphabet=st.characters(categories=("L", "N", "Z"))
+                    )
+                ),
+                remediation=draw(
+                    st.text(
+                        min_size=3, max_size=60, alphabet=st.characters(categories=("L", "N", "Z"))
+                    )
+                ),
+                estimated_effort_hours=draw(st.floats(min_value=0.5, max_value=20.0)),
+                resource_id=draw(
+                    st.text(
+                        min_size=3, max_size=30, alphabet=st.characters(categories=("L", "N", "P"))
+                    )
+                ),
+            )
+        )
 
     # Build consistent summary
     by_dim: dict[SecurityDimension, int] = {}
@@ -5778,9 +5724,7 @@ class TestMarkdownRenderingCompleteness:
         md_path = renderer.write_markdown(scorecard, tmp_path)
         content = md_path.read_text()
 
-        assert "Executive Summary" in content, (
-            "Markdown must contain 'Executive Summary' section"
-        )
+        assert "Executive Summary" in content, "Markdown must contain 'Executive Summary' section"
         assert str(scorecard.summary.total_gaps) in content
 
     @settings(max_examples=100)
@@ -5898,6 +5842,7 @@ class TestScorecardRendererUnit:
         Validates: Requirement 7.1
         """
         import json as _json
+
         scorecard = self._make_scorecard_with_gaps()
         renderer = ScorecardRenderer()
         json_path = renderer.write_json(scorecard, tmp_path)
@@ -5935,6 +5880,7 @@ class TestScorecardRendererUnit:
         Validates: Requirement 7.5
         """
         import os
+
         scorecard = self._make_scorecard_with_gaps()
         renderer = ScorecardRenderer()
 
@@ -6020,9 +5966,7 @@ class TestCLIArgumentParsing:
 
         # Monkeypatch boto3 to raise if called
         with patch("boto3.client") as mock_boto:
-            mock_boto.side_effect = AssertionError(
-                "boto3.client called in offline mode"
-            )
+            mock_boto.side_effect = AssertionError("boto3.client called in offline mode")
 
             assessor = SecurityAssessor(
                 claude_analyzer=mock_claude,
@@ -6064,17 +6008,22 @@ class TestCLIArgumentParsing:
         Validates: Requirements 1.4, 8.5
         """
         import json as _json
+
         inv_path = tmp_path / "inventory.json"
-        inv_path.write_text(_json.dumps({
-            "schema_version": "1.0",
-            "account_id": "123456789012",
-            "scan_timestamp": "2025-06-01T12:00:00+00:00",
-            "regions_scanned": ["us-east-1"],
-            "total_resources": 0,
-            "resources_by_type": {},
-            "resources": [],
-            "scan_duration_seconds": 5.0,
-        }))
+        inv_path.write_text(
+            _json.dumps(
+                {
+                    "schema_version": "1.0",
+                    "account_id": "123456789012",
+                    "scan_timestamp": "2025-06-01T12:00:00+00:00",
+                    "regions_scanned": ["us-east-1"],
+                    "total_resources": 0,
+                    "resources_by_type": {},
+                    "resources": [],
+                    "scan_duration_seconds": 5.0,
+                }
+            )
+        )
         output_dir = tmp_path / "output"
         output_dir.mkdir()
 
@@ -6199,6 +6148,7 @@ class TestReadOnlyEnforcement:
                     elif method_name == "list_detectors":
                         return {"DetectorIds": []}
                     return {}
+
                 return _tracked
 
             # Override __getattr__ to track calls
@@ -6212,9 +6162,7 @@ class TestReadOnlyEnforcement:
         mock_claude = MagicMock(spec=ClaudeAnalyzer)
         mock_claude.analyze.return_value = ([], [])
 
-        live_collector = LiveFindingsCollector(
-            session_manager=mock_session
-        )
+        live_collector = LiveFindingsCollector(session_manager=mock_session)
 
         assessor = SecurityAssessor(
             claude_analyzer=mock_claude,
@@ -6230,9 +6178,7 @@ class TestReadOnlyEnforcement:
         )
 
         # All API calls should be read-only
-        read_only_prefixes = (
-            "get_", "list_", "describe_", "batch_get_"
-        )
+        read_only_prefixes = ("get_", "list_", "describe_", "batch_get_")
         for call in api_calls:
             method = call.split(":")[1]
             assert any(method.startswith(p) for p in read_only_prefixes), (
@@ -6247,12 +6193,8 @@ class TestReadOnlyEnforcement:
         prompt = ClaudeAnalyzer._SYSTEM_PROMPT
 
         # Must contain explicit read-only semantics
-        assert "READ-ONLY" in prompt, (
-            "System prompt must contain 'READ-ONLY'"
-        )
-        assert "NEVER" in prompt, (
-            "System prompt must contain 'NEVER' (prohibition)"
-        )
+        assert "READ-ONLY" in prompt, "System prompt must contain 'READ-ONLY'"
+        assert "NEVER" in prompt, "System prompt must contain 'NEVER' (prohibition)"
         # Must prohibit mutation actions
         assert "write access" in prompt.lower() or "mutation" in prompt.lower(), (
             "System prompt must reference write access prohibition"

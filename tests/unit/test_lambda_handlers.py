@@ -70,9 +70,9 @@ def _plan_json(acquired: str, parent: str) -> str:
 
 
 def test_helpers() -> None:
-    assert parse_parameters({"parameters": [{"name": "a", "value": "1"}, "junk", {"name": ""}]}) == {
-        "a": "1"
-    }
+    assert parse_parameters(
+        {"parameters": [{"name": "a", "value": "1"}, "junk", {"name": ""}]}
+    ) == {"a": "1"}
     assert coerce_bool("True") and not coerce_bool("no")
     out = build_response({}, "G", "f", {"x": 1})
     assert out["response"]["actionGroup"] == "G"
