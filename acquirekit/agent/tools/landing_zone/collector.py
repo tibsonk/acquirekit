@@ -120,8 +120,8 @@ def collect_organization(
     org_client: Any, ct_client: Any | None = None, *, now: datetime | None = None
 ) -> OrganizationSnapshot:
     """Snapshot the organization that ``org_client`` belongs to."""
-    warnings: list[str] = []
-    snap = OrganizationSnapshot(collected_at=now or datetime.now(UTC), warnings=warnings)
+    snap = OrganizationSnapshot(collected_at=now or datetime.now(UTC))
+    warnings = snap.warnings  # pydantic copies a list passed in, so write to the model's own
 
     org = _safe(warnings, "organizations:DescribeOrganization", org_client.describe_organization)
     if not org:
@@ -320,10 +320,8 @@ def collect_account_state(
     session: Any, account_id: str, regions: list[str], *, now: datetime | None = None
 ) -> AcquiredAccountState:
     """Read the acquired account through an assumed-role ``SessionManager``."""
-    warnings: list[str] = []
-    state = AcquiredAccountState(
-        account_id=account_id, collected_at=now or datetime.now(UTC), warnings=warnings
-    )
+    state = AcquiredAccountState(account_id=account_id, collected_at=now or datetime.now(UTC))
+    warnings = state.warnings  # pydantic copies a list passed in, so write to the model's own
 
     try:
         org = session.client("organizations", region="us-east-1").describe_organization()
@@ -380,12 +378,20 @@ def collect_account_state(
             RegionalService(region=region, detail=rec.get("name", "")) for rec in recorders
         ]
 
-        gd = session.client("guardduty", region=region)
-        detectors = _safe(
+        gd = _safe(
             warnings,
-            f"guardduty:ListDetectors {region}",
-            lambda c=gd: c.list_detectors()["DetectorIds"],  # type: ignore[misc]
-            [],
+            f"guardduty:CreateClient {region}",
+            lambda r=region: session.client("guardduty", region=r),  # type: ignore[misc]
+        )
+        detectors = (
+            _safe(
+                warnings,
+                f"guardduty:ListDetectors {region}",
+                lambda c=gd: c.list_detectors()["DetectorIds"],  # type: ignore[misc]
+                [],
+            )
+            if gd is not None
+            else []
         )
         for det in detectors:
             admin = _safe(
@@ -404,7 +410,13 @@ def collect_account_state(
                 )
             )
 
-        sh = session.client("securityhub", region=region)
+        sh = _safe(
+            warnings,
+            f"securityhub:CreateClient {region}",
+            lambda r=region: session.client("securityhub", region=r),  # type: ignore[misc]
+        )
+        if sh is None:
+            continue
         try:
             sh.describe_hub()
         except ClientError as exc:

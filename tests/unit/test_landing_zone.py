@@ -200,6 +200,22 @@ def test_collect_account_state_standalone_account() -> None:
     assert state.organization_id is None
 
 
+@mock_aws
+def test_client_creation_error_does_not_abort_account_read() -> None:
+    from botocore.exceptions import InvalidRegionError
+
+    class _Session:
+        def client(self, service: str, region: str | None = None) -> Any:
+            if service in ("guardduty", "securityhub"):
+                raise InvalidRegionError(region_name=region)
+            return boto3.client(service, region_name=region or "us-east-1")  # type: ignore[call-overload]
+
+    state = collect_account_state(_Session(), "123456789012", ["us-east-1"])
+    assert any(w.startswith("guardduty:CreateClient") for w in state.warnings)
+    assert any(w.startswith("securityhub:CreateClient") for w in state.warnings)
+    assert state.root_mfa_enabled is False
+
+
 def test_landing_zone_check_cli_and_merge_plan_report(tmp_path: Path) -> None:
     inv = DEMO / "acquired_inventory.json"
     argv = [

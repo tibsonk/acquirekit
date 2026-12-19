@@ -24,3 +24,16 @@ EDGE_ATTR = {"fontname": "Helvetica", "fontsize": "12"}
 PARENT_CLUSTER = {"bgcolor": "#FDEBF1", "pencolor": "#CD2264", "fontname": "Helvetica"}
 ACQUIRED_CLUSTER = {"bgcolor": "#E8F3FA", "pencolor": "#147EBA", "fontname": "Helvetica"}
 PLAIN_CLUSTER = {"bgcolor": "#F5F5F5", "pencolor": "#7D8998", "fontname": "Helvetica"}
+
+
+def edge(label: str = "", **attrs: str) -> "Edge":
+    """An edge that leaves and enters at the side of the node (default east to west).
+
+    Graphviz clips an edge at the node box, which includes the text under the icon. A side
+    port puts the arrow tip on the icon instead of in empty space. Pass ``tailport`` and
+    ``headport`` for top-to-bottom diagrams.
+    """
+    from diagrams import Edge
+
+    merged = {"tailport": "e", "headport": "w", **attrs}
+    return Edge(label=label, **merged)

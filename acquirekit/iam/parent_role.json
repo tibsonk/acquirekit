@@ -97,10 +97,20 @@
                     "config:Describe*",
                     "config:Get*",
                     "config:List*",
-                    "organizations:Describe*",
-                    "organizations:List*",
-                    "controltower:Get*",
-                    "controltower:List*",
+                    "organizations:DescribeOrganization",
+                    "organizations:ListRoots",
+                    "organizations:ListOrganizationalUnitsForParent",
+                    "organizations:ListAccountsForParent",
+                    "organizations:ListPolicies",
+                    "organizations:DescribePolicy",
+                    "organizations:ListTargetsForPolicy",
+                    "organizations:ListAWSServiceAccessForOrganization",
+                    "organizations:ListDelegatedAdministrators",
+                    "organizations:ListDelegatedServicesForAccount",
+                    "controltower:ListLandingZones",
+                    "controltower:GetLandingZone",
+                    "controltower:ListEnabledControls",
+                    "controltower:ListEnabledBaselines",
                     "tag:Get*"
                   ]
                 },
@@ -136,10 +146,20 @@
                   "Effect": "Allow",
                   "Resource": "*",
                   "Action": [
-                    "organizations:Describe*",
-                    "organizations:List*",
-                    "controltower:Get*",
-                    "controltower:List*"
+                    "organizations:DescribeOrganization",
+                    "organizations:ListRoots",
+                    "organizations:ListOrganizationalUnitsForParent",
+                    "organizations:ListAccountsForParent",
+                    "organizations:ListPolicies",
+                    "organizations:DescribePolicy",
+                    "organizations:ListTargetsForPolicy",
+                    "organizations:ListAWSServiceAccessForOrganization",
+                    "organizations:ListDelegatedAdministrators",
+                    "organizations:ListDelegatedServicesForAccount",
+                    "controltower:ListLandingZones",
+                    "controltower:GetLandingZone",
+                    "controltower:ListEnabledControls",
+                    "controltower:ListEnabledBaselines"
                   ]
                 }
               ]

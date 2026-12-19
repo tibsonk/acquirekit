@@ -119,6 +119,24 @@ def _sensitive_deny(props: dict[str, Any]) -> set[str]:
     return set(deny[0]["Action"])
 
 
+_LANDING_ZONE_READS = (
+    "organizations:DescribeOrganization",
+    "organizations:ListRoots",
+    "organizations:ListOrganizationalUnitsForParent",
+    "organizations:ListAccountsForParent",
+    "organizations:ListPolicies",
+    "organizations:DescribePolicy",
+    "organizations:ListTargetsForPolicy",
+    "organizations:ListAWSServiceAccessForOrganization",
+    "organizations:ListDelegatedAdministrators",
+    "organizations:ListDelegatedServicesForAccount",
+    "controltower:ListLandingZones",
+    "controltower:GetLandingZone",
+    "controltower:ListEnabledControls",
+    "controltower:ListEnabledBaselines",
+)
+
+
 def test_read_roles_deny_sensitive_data_reads(acquired: dict[str, Any]) -> None:
     assert _sensitive_deny(_role(acquired, "AcquireKitReadOnlyRole")) == _SENSITIVE_DENY
     parent = json.loads((IAM_DIR / "parent_role.json").read_text())
@@ -193,11 +211,12 @@ def test_landing_zone_calls_are_allowed_by_the_read_roles(acquired: dict[str, An
     # Parent side: Organizations and Control Tower list/get calls.
     parent = json.loads((IAM_DIR / "parent_role.json").read_text())
     parent_actions = _not_actions(_role(parent, "AcquireKitParentReaderRole"))
-    for action in (
-        "organizations:Describe*",
-        "organizations:List*",
-        "controltower:Get*",
-        "controltower:List*",
-    ):
+    for action in _LANDING_ZONE_READS:
         assert action in parent_actions
+    # Exact actions, no wildcards, for Organizations and Control Tower.
+    assert not {
+        a
+        for a in parent_actions
+        if a.endswith("*") and a.split(":")[0] in {"organizations", "controltower"}
+    }
     assert 'boto3.client("controltower"' in (lz / "cli.py").read_text(encoding="utf-8")

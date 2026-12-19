@@ -31,8 +31,8 @@ as the `landing-zone` Gateway tool.
 
 Organization policies can be listed only from the management account or a delegated administrator.
 Run `collect-org` there. A failed call becomes a warning in the report, not a crash.
-`AcquireKitParentReaderRole` (`acquirekit/iam/parent_role.json`) holds `organizations:Describe*`,
-`organizations:List*`, `controltower:Get*` and `controltower:List*`. The acquired role needs
+`AcquireKitParentReaderRole` (`acquirekit/iam/parent_role.json`) holds exactly the Organizations and
+Control Tower actions in the first two rows above, no wildcards. The acquired role needs
 nothing new: its allow list already covers the calls above.
 
 ## As an agent tool
