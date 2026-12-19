@@ -10,9 +10,12 @@ You need Python 3.11 or newer and git.
 git clone https://github.com/<OWNER>/acquirekit.git
 cd acquirekit
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,deploy]"
 acquirekit demo
 ```
+
+Use `.[dev,deploy]` if you plan to run `make check` (the CDK tests need the `deploy` extra).
+The demo works from any directory once installed; reports go to `./demo-output/` in the directory you run it from.
 
 `make demo` does the same. Reports appear in `./demo-output/`. Open `merge_plan.md` first.
 
@@ -102,7 +105,7 @@ Add `--help` to any of them.
 | `AccessDenied` on AssumeRole | Wrong ExternalId, wrong role ARN, or your caller is not the trusted principal |
 | `AccessDenied` on `bedrock:InvokeModel` | Model access is not enabled in the region, or the caller lacks Bedrock permission |
 | `assess` reports no AI findings | Bedrock failed. The scorecard still has the rule-based findings and a warning |
-| `acquirekit: command not found` | Activate the virtualenv, or run `python -m src.cli` |
+| `acquirekit: command not found` | Activate the virtualenv, or run `python -m src.cli` from the repo root |
 | Python version error | AcquireKit needs Python 3.11 or newer |
 
 ## Next steps
