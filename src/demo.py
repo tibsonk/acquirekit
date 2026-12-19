@@ -127,7 +127,7 @@ def run_demo(output_dir: Path) -> int:
     print("Module 1 is skipped (it needs a live account); a sample inventory is used.")
     env = {
         "AWS_ACCESS_KEY_ID": "demo",
-        "AWS_SECRET_ACCESS_KEY": "demo",  # noqa: S106 - dummy value, never sent anywhere
+        "AWS_SECRET_ACCESS_KEY": "demo",  # noqa: S106  # nosec B105 - dummy value, never sent anywhere
         "AWS_DEFAULT_REGION": "us-east-1",
     }
     with (

@@ -1,7 +1,7 @@
 {
   "agentName": "AcquireKit",
   "description": "AI-powered M&A cloud environment integration tool. Discovers, assesses, and plans the integration of acquired company AWS environments.",
-  "foundationModel": "anthropic.claude-sonnet-4-20250514",
+  "foundationModel": "anthropic.claude-sonnet-4-6",
   "agentResourceRoleArn": "arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitAgentExecutionRole",
   "instruction": "See src/agent/prompts/system_prompt.txt",
   "idleSessionTTLInSeconds": 1800,

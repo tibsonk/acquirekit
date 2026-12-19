@@ -7,12 +7,18 @@ from diagrams.aws.management import Config
 from diagrams.aws.ml import Bedrock
 from diagrams.aws.security import IAMRole
 
-from _common import (ACQUIRED_CLUSTER, EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR,
-                     PARENT_CLUSTER)
+from _common import ACQUIRED_CLUSTER, EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR, PARENT_CLUSTER
 
-with Diagram("AcquireKit: architecture overview", filename=str(OUT_DIR / "readme-architecture"),
-             outformat=["png", "svg"], show=False, direction="LR",
-             graph_attr=GRAPH_ATTR, node_attr=NODE_ATTR, edge_attr=EDGE_ATTR):
+with Diagram(
+    "AcquireKit: architecture overview",
+    filename=str(OUT_DIR / "readme-architecture"),
+    outformat=["png", "svg"],
+    show=False,
+    direction="LR",
+    graph_attr=GRAPH_ATTR,
+    node_attr=NODE_ATTR,
+    edge_attr=EDGE_ATTR,
+):
     operator = User("Operator")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
         m1 = Lambda("1 Discovery")

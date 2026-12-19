@@ -9,12 +9,21 @@ from diagrams.aws.storage import S3
 
 from _common import EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR, PARENT_CLUSTER
 
-with Diagram("AcquireKit: data flow", filename=str(OUT_DIR / "data-flow"),
-             outformat=["png", "svg"], show=False, direction="LR",
-             graph_attr=GRAPH_ATTR, node_attr=NODE_ATTR, edge_attr=EDGE_ATTR):
+with Diagram(
+    "AcquireKit: data flow",
+    filename=str(OUT_DIR / "data-flow"),
+    outformat=["png", "svg"],
+    show=False,
+    direction="LR",
+    graph_attr=GRAPH_ATTR,
+    node_attr=NODE_ATTR,
+    edge_attr=EDGE_ATTR,
+):
     operator = User("Operator\n(reads JSON + Markdown)")
     reports = S3("Report files\n(output dir)")
-    with Cluster("Acquired account (read-only)", graph_attr={"bgcolor": "#E8F3FA", "pencolor": "#147EBA"}):
+    with Cluster(
+        "Acquired account (read-only)", graph_attr={"bgcolor": "#E8F3FA", "pencolor": "#147EBA"}
+    ):
         cfg = Config("Config")
         trail = Cloudtrail("CloudTrail")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):

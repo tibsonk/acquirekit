@@ -3,15 +3,24 @@
 from diagrams import Cluster, Diagram, Edge
 from diagrams.aws.management import Cloudformation
 from diagrams.aws.ml import Bedrock
-from diagrams.aws.security import (IAMRole, IdentityAndAccessManagementIamAWSSts,
-                                   IdentityAndAccessManagementIamPermissions)
+from diagrams.aws.security import (
+    IAMRole,
+    IdentityAndAccessManagementIamAWSSts,
+    IdentityAndAccessManagementIamPermissions,
+)
 
-from _common import (ACQUIRED_CLUSTER, EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR,
-                     PARENT_CLUSTER)
+from _common import ACQUIRED_CLUSTER, EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR, PARENT_CLUSTER
 
-with Diagram("AcquireKit: IAM trust model", filename=str(OUT_DIR / "iam-trust-model"),
-             outformat=["png", "svg"], show=False, direction="LR",
-             graph_attr=GRAPH_ATTR, node_attr=NODE_ATTR, edge_attr=EDGE_ATTR):
+with Diagram(
+    "AcquireKit: IAM trust model",
+    filename=str(OUT_DIR / "iam-trust-model"),
+    outformat=["png", "svg"],
+    show=False,
+    direction="LR",
+    graph_attr=GRAPH_ATTR,
+    node_attr=NODE_ATTR,
+    edge_attr=EDGE_ATTR,
+):
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
         bedrock = Bedrock("bedrock.amazonaws.com")
         exec_role = IAMRole("AcquireKitAgent\nExecutionRole")

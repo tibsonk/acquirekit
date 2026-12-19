@@ -336,9 +336,10 @@ def discover_org_command(argv: Sequence[str]) -> int:
 def build_role_link(
     template_url: str,
     parent_account: str,
-    agent_role_arn: str | None = None,
+    discovery_role_arn: str | None = None,
     region: str = "us-east-1",
     external_id: str | None = None,
+    tracker_role_arn: str | None = None,
 ) -> str:
     """Build a CloudFormation quick-create URL for the read-only role."""
     if not template_url.startswith("https://"):
@@ -347,8 +348,10 @@ def build_role_link(
         raise ValueError("--parent-account must be 12 digits")
     if not re.fullmatch(r"[a-z]{2}(-[a-z]+)+-\d", region):
         raise ValueError("--region looks wrong")
-    role = agent_role_arn or f"arn:aws:iam::{parent_account}:role/AcquireKitAgentExecutionRole"
-    params = {"ParentAccountId": parent_account, "AgentRoleArn": role}
+    role = discovery_role_arn or f"arn:aws:iam::{parent_account}:role/AcquireKitDiscoveryRole"
+    params = {"ParentAccountId": parent_account, "DiscoveryRoleArn": role}
+    if tracker_role_arn:
+        params["TrackerRoleArn"] = tracker_role_arn
     if external_id:
         params["ExternalId"] = external_id
     query = "&".join(
@@ -372,7 +375,11 @@ def role_link_command(argv: Sequence[str]) -> int:
     )
     p.add_argument("--parent-account", required=True, help="12-digit parent account ID.")
     p.add_argument(
-        "--agent-role-arn", help="Default: AcquireKitAgentExecutionRole in the parent account."
+        "--discovery-role-arn", help="Default: AcquireKitDiscoveryRole in the parent account."
+    )
+    p.add_argument(
+        "--tracker-role-arn",
+        help="Optional: AcquireKitTrackerRole in the parent account, to let the tracker assume the role.",
     )
     p.add_argument("--region", default="us-east-1")
     p.add_argument(
@@ -382,7 +389,12 @@ def role_link_command(argv: Sequence[str]) -> int:
     ns = p.parse_args(argv)
     try:
         url = build_role_link(
-            ns.template_url, ns.parent_account, ns.agent_role_arn, ns.region, ns.external_id
+            ns.template_url,
+            ns.parent_account,
+            ns.discovery_role_arn,
+            ns.region,
+            ns.external_id,
+            ns.tracker_role_arn,
         )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)

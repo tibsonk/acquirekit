@@ -26,7 +26,10 @@ from constructs import Construct
 AGENT_ROLE_NAME = "AcquireKitAgentExecutionRole"
 PARENT_READER_ROLE_NAME = "AcquireKitParentReaderRole"
 READ_ONLY_ROLE_NAME = "AcquireKitReadOnlyRole"
-DEFAULT_MODEL_ID = "anthropic.claude-sonnet-4-20250514"
+DEFAULT_MODEL_ID = "anthropic.claude-sonnet-4-6"
+# Secrets Manager name prefix for per-account ExternalIds (B-06). The Lambdas read
+# <prefix><account_alias>; see src/agent/external_id.py.
+EXTERNAL_ID_SECRET_PREFIX = "acquirekit/external-id/"
 
 # Lambda tool module -> IAM role name. Discovery and tracker names are
 # fixed because the customer template (src/iam/acquired_role.yaml) trusts them.
@@ -201,6 +204,23 @@ class IamStack(Stack):
                     actions=["sts:AssumeRole"],
                     resources=acquired_arns,
                     conditions=conditions or None,
+                )
+            )
+        secret_arn = f"arn:aws:secretsmanager:*:{self.account}:secret:{EXTERNAL_ID_SECRET_PREFIX}*"
+        for module in ASSUME_ROLE_MODULES:
+            self.function_roles[module].add_to_policy(
+                iam.PolicyStatement(
+                    sid="ReadExternalIdSecrets",
+                    actions=["secretsmanager:GetSecretValue"],
+                    resources=[secret_arn],
+                )
+            )
+            Validations.of(self.function_roles[module]).acknowledge(
+                Acknowledgment(
+                    id=f"AwsSolutions-IAM5[Resource::arn:aws:secretsmanager:*:{account}:secret:"
+                    f"{EXTERNAL_ID_SECRET_PREFIX}*]",
+                    reason="One secret per acquired account under a fixed name prefix; "
+                    "Secrets Manager appends a random suffix to every secret ARN.",
                 )
             )
         self.function_roles["discovery"].add_to_policy(

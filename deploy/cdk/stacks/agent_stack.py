@@ -86,6 +86,9 @@ S3_ACCESS: dict[str, tuple[tuple[str, ...], str]] = {
     "tracker": (("merge_plan", "tracker"), "tracker"),
 }
 BEDROCK_MODULES = ("security", "merge_plan")
+# Keep in step with iam_stack.py (a test compares them).
+ASSUME_ROLE_MODULES = ("discovery", "tracker")
+EXTERNAL_ID_SECRET_PREFIX = "acquirekit/external-id/"
 
 _CODE_EXCLUDES = [
     "/.git",
@@ -97,6 +100,11 @@ _CODE_EXCLUDES = [
     "/demo-output",
     "/examples",
     "/Project_Docs",
+    "/build",
+    "/dist",
+    "/site",
+    "/scripts",
+    "cdk.out",
     "**/__pycache__",
     "*.egg-info",
     ".*",
@@ -228,10 +236,12 @@ class AgentStack(Stack):
                 removal_policy=RemovalPolicy.RETAIN,
             )
             environment = {
-                "ACQUIREKIT_MODEL_ID": config["foundationModel"],
+                "ACQUIREKIT_REGION": self.region,
                 "ACQUIREKIT_OUTPUT_BUCKET": output_bucket.bucket_name,
                 "ACQUIREKIT_OUTPUT_PREFIX": S3_ACCESS[module][1] + "/",
             }
+            if module in ASSUME_ROLE_MODULES:
+                environment["ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX"] = EXTERNAL_ID_SECRET_PREFIX
             if module in BEDROCK_MODULES:
                 environment["ACQUIREKIT_GUARDRAIL_ID"] = self.guardrail.attr_guardrail_id
                 environment["ACQUIREKIT_GUARDRAIL_VERSION"] = self.guardrail_version.attr_version

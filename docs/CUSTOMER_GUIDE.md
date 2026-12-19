@@ -127,7 +127,7 @@ A real-time remediation progress dashboard:
 
 ## Sample Outputs
 
-Full sample files demonstrating each module's output are available in the [`docs/examples/`](examples/) directory:
+Full sample files demonstrating each module's output are available in the `docs/examples/` directory (start with the [inventory sample](examples/inventory-sample.md)):
 
 - `inventory-sample.json` / `inventory-sample.md` — Environment Inventory
 - `scorecard-sample.json` / `scorecard-sample.md` — Security Posture Scorecard

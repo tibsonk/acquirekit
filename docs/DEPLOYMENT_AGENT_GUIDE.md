@@ -39,9 +39,9 @@ Three roles. Their definitions live in `src/iam/` (CloudFormation JSON and YAML)
 
 | Role | Account | Trust (who may assume) | Permissions | Why |
 |------|---------|------------------------|-------------|-----|
-| `AcquireKitAgentExecutionRole` | Parent | `bedrock.amazonaws.com` and `lambda.amazonaws.com`, both with `aws:SourceAccount` = the parent account | `sts:AssumeRole` on `arn:aws:iam::*:role/AcquireKitReadOnlyRole` and on the parent reader role; `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` on the configured Claude model only; `AWSLambdaBasicExecutionRole` (logs) | Runs the agent and Lambda tools. The only role that can reach the acquired account |
-| `AcquireKitParentReaderRole` | Parent | The agent execution role | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Reads the parent account to build the baseline inventory without write access |
-| `AcquireKitReadOnlyRole` | Acquired | The agent execution role ARN, only with the matching `sts:ExternalId` (minimum 16 characters) and `aws:PrincipalAccount` = the parent account. Sessions last at most 1 hour | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Lets AcquireKit read the acquired account. The customer deploys it and can delete it at any time |
+| `AcquireKitAgentExecutionRole` | Parent | `bedrock.amazonaws.com` with `aws:SourceAccount` = the parent account | `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` on the configured Claude model only. No `sts:AssumeRole` | Bedrock agent resource role. Left for the AgentCore port; the per-module Lambda roles do the cross-account work |
+| `AcquireKitParentReaderRole` | Parent | The discovery Lambda role | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Reads the parent account to build the baseline inventory without write access |
+| `AcquireKitReadOnlyRole` | Acquired | `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole` (the Lambda roles), only with the matching `sts:ExternalId` (minimum 16 characters) and `aws:PrincipalAccount` = the parent account. Sessions last at most 1 hour | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Lets AcquireKit read the acquired account. The customer deploys it and can delete it at any time |
 
 Deny statements on both reader roles (do not weaken them):
 
@@ -143,14 +143,15 @@ Read the IAM changes. Stop if you see any Allow beyond section 3.
 deploy/scripts/deploy_agent.sh
 ```
 
-It builds the Lambda layer and runs `cdk deploy --all --require-approval broadening`. Note the outputs `AgentRoleArn`, `ParentReaderRoleArn` and `AgentId`.
+It builds the Lambda layer and runs `cdk deploy --all --require-approval broadening`. Note the outputs `DiscoveryRoleArn`, `TrackerRoleArn`, `ParentReaderRoleArn` and `OutputBucketName`.
 
 **Step 7. Create the customer stack in the acquired account.** Use credentials for the acquired account (not the parent). Generate an ExternalId of at least 16 characters and keep it out of files:
 
 ```bash
 export EXTERNAL_ID="$(openssl rand -hex 16)"
 export PARENT_ACCOUNT_ID="$ACQUIREKIT_PARENT_ACCOUNT_ID"
-export AGENT_ROLE_ARN="$ACQUIREKIT_AGENT_ROLE_ARN"
+export DISCOVERY_ROLE_ARN="arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitDiscoveryRole"
+export TRACKER_ROLE_ARN="arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitTrackerRole"
 aws sts get-caller-identity          # Account must be <ACQUIRED_ACCOUNT_ID>
 deploy/scripts/setup_cross_account_role.sh
 ```

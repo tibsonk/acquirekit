@@ -16,12 +16,28 @@ git clone https://github.com/<OWNER>/acquirekit.git && cd acquirekit
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 acquirekit demo        # offline demo, writes ./demo-output/ (see docs/QUICKSTART.md)
+acquirekit report --input-dir ./demo-output   # one combined report.html
 acquirekit discover \
   --output-dir ./outputs \
   --target-account <ACQUIRED_ACCOUNT_ID> \
   --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_ID>:role/AcquireKitReadOnlyRole \
   --external-id <YOUR_EXTERNAL_ID>
 ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `acquirekit demo` | Offline run on sample data |
+| `acquirekit discover` | Module 1 on one account |
+| `acquirekit discover-org` | Scan every account in an AWS Organization |
+| `acquirekit run` | Run the pipeline. `--dry-run` shows the plan and cost, `--token-budget` caps Bedrock tokens |
+| `acquirekit report` | Build one combined `report.html` from the module outputs. [Sample](examples/sample-output/report.html) |
+| `acquirekit role-link` | Print a Launch Stack link for the customer role |
+| `acquirekit gen-external-id` | Create a random ExternalId |
+| `acquirekit --version` | Show the version |
+
+What one run costs: [docs/COST.md](docs/COST.md).
 
 ## Using an AI coding assistant
 
@@ -51,7 +67,7 @@ The CDK stacks and deploy scripts have unit tests only and have not been deploye
 
 ## Architecture
 
-![AcquireKit Architecture](docs/images/readme-architecture.png)
+![AcquireKit Architecture](docs/images/readme-architecture.svg)
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details including IAM trust model, data flow, and AWS service maps.
 
@@ -73,6 +89,8 @@ ACQUIREKIT_AGENT_ROLE_ARN=arn:aws:iam::<id>:role/AcquireKitAgentExecutionRole
 ACQUIREKIT_BASELINE_PATH=./src/baselines/
 ACQUIREKIT_OUTPUT_PATH=./outputs/
 ```
+
+The deployed Lambdas also read `ACQUIREKIT_OUTPUT_BUCKET`, `ACQUIREKIT_GUARDRAIL_ID` and `ACQUIREKIT_EXTERNAL_ID_SECRET_PREFIX`. The CDK stacks set them. The ExternalId is never a tool parameter. It is read from Secrets Manager by account alias.
 
 The model defaults to Claude Sonnet 4.6 through a cross-region inference profile chosen from `ACQUIREKIT_REGION`. Set `ACQUIREKIT_MODEL_ID` to override it, and `ACQUIREKIT_GUARDRAIL_ID` to add a Bedrock Guardrail. All variables are in [docs/SETUP.md](docs/SETUP.md#environment-variables).
 

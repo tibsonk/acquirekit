@@ -42,6 +42,7 @@ dev = [
     "pytest-cov>=5.0",
     "bandit>=1.7.9",
     "pip-audit>=2.7",
+    "cfn-lint>=1.0",
     # Type stubs for the AWS services the code calls (C-12). Add a service here
     # when a new collector uses it.
     "boto3-stubs[account,accessanalyzer,bedrock-runtime,ce,cloudformation,cloudfront,cloudtrail,cloudwatch,config,dynamodb,ec2,ecr,ecs,efs,eks,elasticache,elbv2,guardduty,iam,kms,lambda,opensearch,organizations,redshift,resource-explorer-2,route53,s3,secretsmanager,securityhub,sns,sqs,sts]>=1.34",
@@ -52,7 +53,8 @@ docs = [
     "mkdocs-material>=9.5",
 ]
 deploy = [
-    "aws-cdk-lib>=2.100.0",
+    "aws-cdk-lib>=2.279.0",
+    "cdk-nag>=3.1,<4",
     "constructs>=10.0.0",
 ]
 
@@ -85,6 +87,7 @@ src = [
     "agent/prompts/*.txt",
     "agent/*.json",
     "outputs/templates/*.md",
+    "outputs/templates/*.html",
     "demo_data/*.json",
     "iam/*.json",
     "iam/*.yaml",

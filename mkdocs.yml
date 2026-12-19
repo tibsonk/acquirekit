@@ -42,6 +42,7 @@ nav:
       - Quickstart: QUICKSTART.md
       - Setup: SETUP.md
   - Guides:
+      - Cost estimate: COST.md
       - Customer guide: CUSTOMER_GUIDE.md
       - Operator playbook: OPERATOR_PLAYBOOK.md
       - Deployment agent guide: DEPLOYMENT_AGENT_GUIDE.md

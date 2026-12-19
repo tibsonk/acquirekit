@@ -2,7 +2,7 @@
 
 **Rule: architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`.**
 
-Icons are the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/), used under AWS's terms for architecture diagrams. The Python [`diagrams`](https://diagrams.mingrammer.com/) package bundles them as `diagrams.aws.*`. Do not use generic, third-party or hand-drawn icons for AWS services.
+Icons are the [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/), used under AWS's terms for architecture diagrams. The Python [`diagrams`](https://diagrams.mingrammer.com/) package bundles them as `diagrams.aws.*`. Diagram icons are AWS Architecture Icons (attribution in the NOTICE file). Do not use generic, third-party or hand-drawn icons for AWS services.
 
 ## Render
 

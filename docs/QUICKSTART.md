@@ -29,7 +29,7 @@ The demo works from any directory once installed; reports go to `./demo-output/`
 
 The demo uses fictional sample data and makes no AWS calls. It skips Module 1 (that needs a
 real account) and replaces both Bedrock calls with canned answers. Modules 2 to 5 are the real code.
-To preview output without installing, see [`examples/sample-output/`](../examples/sample-output/).
+To preview output without installing, see `examples/sample-output/` in the repository.
 
 ## Part 2: your own accounts (about 7 minutes plus Bedrock setup)
 
@@ -47,15 +47,15 @@ Pick a long random ExternalId (at least 16 characters) and keep it secret.
 
 ```bash
 export PARENT_ACCOUNT_ID=111111111111
-export AGENT_ROLE_ARN=arn:aws:iam::111111111111:role/AcquireKitAgentExecutionRole
+export DISCOVERY_ROLE_ARN=arn:aws:iam::111111111111:role/AcquireKitDiscoveryRole
 export EXTERNAL_ID="$(openssl rand -hex 16)"
 # Run with credentials for the ACQUIRED account:
 deploy/scripts/setup_cross_account_role.sh
 ```
 
 The script prints the role ARN. The template is `src/iam/acquired_role.yaml`. Read it before you deploy.
-`AGENT_ROLE_ARN` is the principal in the parent account that is allowed to assume the role. If you
-run from your own CLI session, use the ARN of that role instead.
+`DISCOVERY_ROLE_ARN` is the principal in the parent account that is allowed to assume the role. If you
+run from your own CLI session, use the ARN of that role instead. Set `TRACKER_ROLE_ARN` too if the Integration Tracker should read the account.
 
 ### 2. Scan the acquired account
 
@@ -147,4 +147,4 @@ leave accounts out.
 
 - [SETUP.md](SETUP.md) for the full setup and prerequisite checks
 - [ARCHITECTURE.md](ARCHITECTURE.md) for design and the IAM trust model
-- [CONTRIBUTING.md](../CONTRIBUTING.md) to help improve the project
+- `CONTRIBUTING.md` in the repository root to help improve the project

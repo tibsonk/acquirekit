@@ -4,7 +4,7 @@
 
 AcquireKit is an AI-powered M&A cloud integration assessment tool built on AWS. It performs read-only scans of acquired AWS environments and produces integration planning deliverables.
 
-![High-level architecture](images/high-level-architecture.png)
+![High-level architecture](images/high-level-architecture.svg)
 
 > Source: [`architecture/src/high_level_architecture.py`](architecture/src/high_level_architecture.py)
 
@@ -15,7 +15,7 @@ AcquireKit is an AI-powered M&A cloud integration assessment tool built on AWS. 
 3. STS sessions limited to 1 hour; refreshed as needed
 4. All API calls are read-only — explicit Deny on mutating actions
 
-![IAM Trust Model](images/iam-trust-model.png)
+![IAM Trust Model](images/iam-trust-model.svg)
 
 > Source: [`architecture/src/iam_trust_model.py`](architecture/src/iam_trust_model.py)
 
@@ -31,7 +31,7 @@ AcquireKit is an AI-powered M&A cloud integration assessment tool built on AWS. 
 
 Data moves through the pipeline in a strict sequence. Each module consumes typed Pydantic schemas produced by upstream modules — no module imports another directly.
 
-![Data Flow](images/data-flow.png)
+![Data Flow](images/data-flow.svg)
 
 > Source: [`architecture/src/data_flow.py`](architecture/src/data_flow.py)
 
@@ -55,7 +55,7 @@ Data moves through the pipeline in a strict sequence. Each module consumes typed
 
 ## AWS Services Used
 
-![AWS Services Map](images/aws-services-map.png)
+![AWS Services Map](images/aws-services-map.svg)
 
 > Source: [`architecture/src/aws_services_map.py`](architecture/src/aws_services_map.py)
 
@@ -69,7 +69,7 @@ Data moves through the pipeline in a strict sequence. Each module consumes typed
 
 ## Editing Diagrams
 
-Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`. Sources are Python files in `docs/architecture/src/`; PNGs are written to `docs/images/`. See [architecture/README.md](architecture/README.md).
+Architecture diagrams use official AWS Architecture Icons only, from source, rendered with `make diagrams`. Sources are Python files in `docs/architecture/src/`; PNGs and SVGs are written to `docs/images/`. See [architecture/README.md](architecture/README.md).
 
 ## Detailed Diagram Files
 
@@ -77,4 +77,4 @@ Architecture diagrams use official AWS Architecture Icons only, from source, ren
 - [IAM Trust Model](architecture/iam-trust-model.md) — cross-account trust chain and policy details
 - [Module Interactions](architecture/module-interactions.md) — inputs/outputs per module with schema types
 
-- [Overall system](images/acquirekit-overall.png) and [Module 1 discovery](images/module-1-discovery.png) — larger diagrams
+- [Overall system](images/acquirekit-overall.svg) and [Module 1 discovery](images/module-1-discovery.svg) — larger diagrams

@@ -1,4 +1,4 @@
-.PHONY: help install test test-unit lint check check-diagrams diagrams docs docs-serve bandit audit demo format clean discovery security conflicts merge-plan tracker deploy
+.PHONY: help install test test-unit lint check check-iac report check-diagrams diagrams docs docs-serve bandit audit demo format clean discovery security conflicts merge-plan tracker deploy
 
 PYTHON ?= python3
 
@@ -15,6 +15,8 @@ help:
 	@echo "  docs-serve  Serve the docs site on http://127.0.0.1:8000"
 	@echo "  bandit      Run bandit on src (fails on medium and high)"
 	@echo "  audit       Run pip-audit on installed dependencies (needs network)"
+	@echo "  report      Build the combined HTML report from ./demo-output"
+	@echo "  check-iac   cfn-lint, cfn-guard and an offline cdk synth (needs cfn-guard and Node)"
 	@echo "  format      Auto-format with ruff"
 	@echo "  clean       Remove caches and build artifacts"
 	@echo "  discovery   Module 1: TARGET_ACCOUNT, ROLE_ARN, EXTERNAL_ID"
@@ -61,6 +63,15 @@ audit:
 
 demo:
 	$(PYTHON) -m src.cli demo --output-dir ./demo-output
+
+report:
+	$(PYTHON) -m src.cli report --input-dir ./demo-output
+
+check-iac:
+	cfn-lint src/iam/*.json src/iam/*.yaml
+	cfn-guard test --rules-file src/iam/guard/acquirekit_iam.guard --test-data src/iam/guard/acquirekit_iam_tests.yaml
+	cfn-guard validate --rules src/iam/guard/acquirekit_iam.guard --data src/iam/acquired_role.yaml --data src/iam/acquired_role.json --data src/iam/parent_role.json --data src/iam/agent_execution_role.json
+	cd deploy/cdk && npx --yes aws-cdk@2 synth -q -c acquired_account_ids=111111111111
 
 format:
 	ruff format src tests

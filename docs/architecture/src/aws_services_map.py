@@ -12,13 +12,25 @@ from diagrams.aws.storage import S3
 
 from _common import EDGE_ATTR, GRAPH_ATTR, NODE_ATTR, OUT_DIR, PLAIN_CLUSTER
 
-with Diagram("AcquireKit: AWS services used (read-only)", filename=str(OUT_DIR / "aws-services-map"),
-             outformat=["png", "svg"], show=False, direction="TB",
-             graph_attr=GRAPH_ATTR, node_attr=NODE_ATTR, edge_attr=EDGE_ATTR):
+with Diagram(
+    "AcquireKit: AWS services used (read-only)",
+    filename=str(OUT_DIR / "aws-services-map"),
+    outformat=["png", "svg"],
+    show=False,
+    direction="TB",
+    graph_attr=GRAPH_ATTR,
+    node_attr=NODE_ATTR,
+    edge_attr=EDGE_ATTR,
+):
     with Cluster("Module 1: Discovery", graph_attr=PLAIN_CLUSTER):
         row1 = [EC2("EC2"), VPC("VPC"), S3("S3"), RDS("RDS"), Lambda("Lambda"), ECS("ECS")]
-        row2 = [EKS("EKS"), IAM("IAM"), Cloudformation("CloudFormation"), Config("Config"),
-                CostExplorer("Cost Explorer")]
+        row2 = [
+            EKS("EKS"),
+            IAM("IAM"),
+            Cloudformation("CloudFormation"),
+            Config("Config"),
+            CostExplorer("Cost Explorer"),
+        ]
         for top, bottom in zip(row1, row2):  # invisible edges stack the rows
             top >> Edge(style="invis") >> bottom
     with Cluster("Module 2: Security", graph_attr=PLAIN_CLUSTER):

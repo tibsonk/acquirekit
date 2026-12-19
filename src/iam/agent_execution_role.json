@@ -4,7 +4,7 @@
   "Parameters": {
     "ExpectedModelId": {
       "Type": "String",
-      "Default": "anthropic.claude-sonnet-4-20250514",
+      "Default": "anthropic.claude-sonnet-4-6",
       "Description": "Bedrock model ID prefix the agent may invoke. Nothing else is allowed."
     },
     "PermissionsBoundaryArn": {

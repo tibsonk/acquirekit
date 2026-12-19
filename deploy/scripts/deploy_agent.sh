@@ -32,5 +32,5 @@ if [ -n "${ACQUIREKIT_PERMISSIONS_BOUNDARY_ARN:-}" ]; then
 fi
 
 cd "$ROOT/deploy/cdk"
-"$PYTHON" -m pip install --quiet -e "$ROOT[deploy]"
+"$PYTHON" -m pip install --quiet -e "${ROOT}[deploy]"
 npx --yes aws-cdk@2 deploy --all --require-approval broadening "${CONTEXT[@]}" "$@"
