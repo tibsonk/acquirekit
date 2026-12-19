@@ -4,7 +4,19 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "deps"
+    labels: [dependencies]
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "ci"
+    labels: [github-actions]
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
