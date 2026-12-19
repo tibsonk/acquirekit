@@ -1,11 +1,31 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "AcquireKit parent baseline reader role. Read-only role in the parent account, assumed only by AcquireKitAgentExecutionRole to inventory the parent environment for conflict detection.",
+  "Description": "AcquireKit parent baseline reader role. Read-only role in the parent account, assumed only by the discovery Lambda role (AcquireKitDiscoveryRole) to inventory the parent environment for conflict detection.",
   "Parameters": {
-    "AgentRoleArn": {
+    "DiscoveryRoleArn": {
       "Type": "String",
-      "Description": "ARN of AcquireKitAgentExecutionRole in this account.",
+      "Description": "ARN of AcquireKitDiscoveryRole (the discovery Lambda role) in this account.",
       "AllowedPattern": "^arn:aws:iam::\\d{12}:role/[\\w+=,.@/-]+$"
+    },
+    "PermissionsBoundaryArn": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Optional. ARN of a managed policy to set as the role's permissions boundary. Leave empty for none.",
+      "AllowedPattern": "^$|^arn:aws[a-z-]*:iam::(\\d{12}|aws):policy/[\\w+=,.@/-]+$"
+    }
+  },
+  "Conditions": {
+    "HasPermissionsBoundary": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            ""
+          ]
+        }
+      ]
     }
   },
   "Resources": {
@@ -15,13 +35,28 @@
         "RoleName": "AcquireKitParentReaderRole",
         "Description": "Read-only role used to read the parent baseline.",
         "MaxSessionDuration": 3600,
+        "PermissionsBoundary": {
+          "Fn::If": [
+            "HasPermissionsBoundary",
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            {
+              "Ref": "AWS::NoValue"
+            }
+          ]
+        },
         "AssumeRolePolicyDocument": {
           "Version": "2012-10-17",
           "Statement": [
             {
-              "Sid": "AllowAgentRole",
+              "Sid": "AllowDiscoveryRole",
               "Effect": "Allow",
-              "Principal": { "AWS": { "Ref": "AgentRoleArn" } },
+              "Principal": {
+                "AWS": {
+                  "Ref": "DiscoveryRoleArn"
+                }
+              },
               "Action": "sts:AssumeRole"
             }
           ]
@@ -79,7 +114,11 @@
                     "secretsmanager:GetSecretValue",
                     "ssm:GetParameter*",
                     "kms:Decrypt",
-                    "lambda:GetFunction"
+                    "lambda:GetFunction",
+                    "ecs:DescribeTaskDefinition",
+                    "cloudformation:GetTemplate",
+                    "codebuild:BatchGetProjects",
+                    "states:DescribeStateMachine"
                   ]
                 }
               ]
@@ -87,8 +126,14 @@
           }
         ],
         "Tags": [
-          { "Key": "Project", "Value": "AcquireKit" },
-          { "Key": "AccessPosture", "Value": "ReadOnly" }
+          {
+            "Key": "Project",
+            "Value": "AcquireKit"
+          },
+          {
+            "Key": "AccessPosture",
+            "Value": "ReadOnly"
+          }
         ]
       }
     }
@@ -96,7 +141,12 @@
   "Outputs": {
     "RoleArn": {
       "Description": "ARN of the parent baseline reader role.",
-      "Value": { "Fn::GetAtt": ["AcquireKitParentReaderRole", "Arn"] }
+      "Value": {
+        "Fn::GetAtt": [
+          "AcquireKitParentReaderRole",
+          "Arn"
+        ]
+      }
     }
   }
 }

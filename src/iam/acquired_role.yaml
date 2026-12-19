@@ -10,12 +10,17 @@
 #
 # WHAT IT CREATES:
 #   A single IAM role named `AcquireKitReadOnlyRole` that the parent account's
-#   Bedrock AgentCore agent assumes via `sts:AssumeRole` with an `ExternalId`
-#   to perform a strictly read-only environment inventory scan.
+#   discovery (and optionally tracker) Lambda roles assume via `sts:AssumeRole`
+#   with an `ExternalId` to perform a strictly read-only environment scan.
 #
 # CUSTOMER-FACING PARAMETERS:
 #   - ParentAccountId : 12-digit AWS account ID of the AcquireKit parent
 #                       account that hosts the agent and Lambda functions.
+#   - DiscoveryRoleArn: ARN of AcquireKitDiscoveryRole in the parent account.
+#   - TrackerRoleArn  : Optional. ARN of AcquireKitTrackerRole; set it to let
+#                       the Integration Tracker read Config/CloudTrail here.
+#   - PermissionsBoundaryArn : Optional managed policy ARN used as the role's
+#                       permissions boundary (for accounts that require one).
 #   - ExternalId      : Shared secret string (NoEcho, min length 16) configured
 #                       on both sides to satisfy the trust policy's
 #                       confused-deputy check. Treat like a credential — store
@@ -25,8 +30,10 @@
 #                       a 16-character minimum.
 #
 # SECURITY POSTURE (defense-in-depth):
-#   1. Trust policy names the agent role ARN (AgentRoleArn) as the principal and
-#      requires the ParentAccountId and a matching sts:ExternalId.
+#   1. Trust policy names the parent discovery Lambda role (DiscoveryRoleArn)
+#      and, optionally, the tracker Lambda role (TrackerRoleArn) as the only
+#      principals, and requires the ParentAccountId and a matching
+#      sts:ExternalId.
 #   2. AWS-managed `SecurityAudit` policy — read-only across security-relevant
 #      services (IAM, Config, Trusted Advisor, GuardDuty, Security Hub, etc.).
 #   3. AWS-managed `ViewOnlyAccess` job-function policy — read-only across
@@ -52,7 +59,8 @@
 #       --capabilities CAPABILITY_NAMED_IAM \
 #       --parameter-overrides \
 #           ParentAccountId=<PARENT_ACCOUNT_ID> \
-#           AgentRoleArn=arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitAgentExecutionRole \
+#           DiscoveryRoleArn=arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitDiscoveryRole \
+#           TrackerRoleArn=arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitTrackerRole \
 #           ExternalId=<shared-secret-min-16-chars>
 # =============================================================================
 
@@ -70,13 +78,31 @@ Parameters:
     AllowedPattern: ^\d{12}$
     ConstraintDescription: ParentAccountId must be exactly 12 digits.
 
-  AgentRoleArn:
+  DiscoveryRoleArn:
     Type: String
     Description: >-
-      ARN of the AcquireKitAgentExecutionRole in the parent account. Only this
-      role may assume the read-only role.
+      ARN of AcquireKitDiscoveryRole (the discovery Lambda role) in the parent
+      account. It may assume the read-only role.
     AllowedPattern: ^arn:aws:iam::\d{12}:role/[\w+=,.@/-]+$
-    ConstraintDescription: AgentRoleArn must be an IAM role ARN.
+    ConstraintDescription: DiscoveryRoleArn must be an IAM role ARN.
+
+  TrackerRoleArn:
+    Type: String
+    Default: ''
+    Description: >-
+      Optional. ARN of AcquireKitTrackerRole in the parent account. When set,
+      the Integration Tracker may also assume the read-only role.
+    AllowedPattern: ^$|^arn:aws:iam::\d{12}:role/[\w+=,.@/-]+$
+    ConstraintDescription: TrackerRoleArn must be empty or an IAM role ARN.
+
+  PermissionsBoundaryArn:
+    Type: String
+    Default: ''
+    Description: >-
+      Optional. ARN of a managed policy to set as the role's permissions
+      boundary. Leave empty for none.
+    AllowedPattern: ^$|^arn:aws[a-z-]*:iam::(\d{12}|aws):policy/[\w+=,.@/-]+$
+    ConstraintDescription: PermissionsBoundaryArn must be empty or an IAM policy ARN.
 
   ExternalId:
     Type: String
@@ -89,6 +115,14 @@ Parameters:
     MaxLength: 1224
     ConstraintDescription: ExternalId must be 16 to 1224 characters.
 
+Conditions:
+  HasTrackerRole:
+    Fn::Not:
+      - Fn::Equals: [!Ref TrackerRoleArn, '']
+  HasPermissionsBoundary:
+    Fn::Not:
+      - Fn::Equals: [!Ref PermissionsBoundaryArn, '']
+
 Resources:
   AcquireKitReadOnlyRole:
     Type: AWS::IAM::Role
@@ -96,13 +130,22 @@ Resources:
       RoleName: AcquireKitReadOnlyRole
       Description: Read-only role for AcquireKit cross-account M&A discovery.
       MaxSessionDuration: 3600
+      PermissionsBoundary:
+        Fn::If:
+          - HasPermissionsBoundary
+          - !Ref PermissionsBoundaryArn
+          - !Ref AWS::NoValue
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
           - Sid: AllowParentAccountAssumeWithExternalId
             Effect: Allow
             Principal:
-              AWS: !Ref AgentRoleArn
+              AWS:
+                Fn::If:
+                  - HasTrackerRole
+                  - [!Ref DiscoveryRoleArn, !Ref TrackerRoleArn]
+                  - [!Ref DiscoveryRoleArn]
             Action: sts:AssumeRole
             Condition:
               StringEquals:
@@ -225,6 +268,13 @@ Resources:
                   - 'ssm:GetParameter*'
                   - 'kms:Decrypt'
                   - 'lambda:GetFunction'
+                  # Return environment variables, templates or definitions that
+                  # can hold secrets. lambda:GetFunctionConfiguration is NOT
+                  # here: Discovery calls it for VPC-attached functions.
+                  - 'ecs:DescribeTaskDefinition'
+                  - 'cloudformation:GetTemplate'
+                  - 'codebuild:BatchGetProjects'
+                  - 'states:DescribeStateMachine'
       Tags:
         - Key: Project
           Value: AcquireKit
