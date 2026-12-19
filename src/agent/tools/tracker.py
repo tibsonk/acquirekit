@@ -450,13 +450,13 @@ class BlockerDetector:
 
         return blocker_map
 
-    def _build_dependency_graph(self, task_mappings: list[TaskMapping]) -> nx.DiGraph:
+    def _build_dependency_graph(self, task_mappings: list[TaskMapping]) -> nx.DiGraph[str]:
         """Build directed graph from task dependencies.
 
         Nodes are task_ids. Edge A -> B means "B depends on A" (A must
         complete before B can start).
         """
-        graph = nx.DiGraph()
+        graph: nx.DiGraph[str] = nx.DiGraph()
 
         for mapping in task_mappings:
             graph.add_node(mapping.task_id)
@@ -466,7 +466,7 @@ class BlockerDetector:
 
         return graph
 
-    def _detect_cycles(self, graph: nx.DiGraph) -> set[str]:
+    def _detect_cycles(self, graph: nx.DiGraph[str]) -> set[str]:
         """Return all task_ids that participate in any cycle."""
         cycle_members: set[str] = set()
         for cycle in nx.simple_cycles(graph):
@@ -690,7 +690,7 @@ class DashboardRenderer:
         import jinja2
 
         path = output_dir / "tracker_status.md"
-        env = jinja2.Environment(
+        env = jinja2.Environment(  # nosec B701 - output is Markdown, not HTML; escaping would corrupt it. HTML output must use autoescape=True
             loader=jinja2.FileSystemLoader(str(self._template_dir)),
             autoescape=False,
             undefined=jinja2.StrictUndefined,

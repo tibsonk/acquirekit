@@ -183,7 +183,7 @@ def _make_conflict_id(conflict_type: ConflictType, *key_parts: str) -> str:
         generation — not for any security purpose.
     """
     canonical_key = "|".join(sorted(key_parts))
-    digest = hashlib.sha1(canonical_key.encode("utf-8")).hexdigest()[:12]
+    digest = hashlib.sha1(canonical_key.encode("utf-8"), usedforsecurity=False).hexdigest()[:12]
     return f"{conflict_type.value}-{digest}"
 
 

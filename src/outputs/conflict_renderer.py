@@ -126,7 +126,7 @@ class ConflictReportRenderer:
             OutputWriteError: If creating ``path.parent`` or writing the file
                 raises ``OSError``.
         """
-        env = jinja2.Environment(
+        env = jinja2.Environment(  # nosec B701 - output is Markdown, not HTML; escaping would corrupt it. HTML output must use autoescape=True
             loader=jinja2.FileSystemLoader(str(self._template_dir)),
             autoescape=False,
             undefined=jinja2.StrictUndefined,

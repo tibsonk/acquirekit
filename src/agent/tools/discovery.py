@@ -6850,7 +6850,7 @@ def _build_request_from_event(event: dict[str, Any]) -> DiscoveryRequest:
 
     # Lambda's writable filesystem is /tmp; default there when the caller
     # does not pass an explicit output_dir (Requirement 9.4).
-    kwargs["output_dir"] = params.get("output_dir") or "/tmp/outputs"
+    kwargs["output_dir"] = params.get("output_dir") or "/tmp/outputs"  # nosec B108 - the only writable path in Lambda
 
     if "include_cost_data" in params:
         kwargs["include_cost_data"] = _coerce_bool(params["include_cost_data"])
@@ -6905,18 +6905,21 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         event: AgentCore Lambda invocation event. Expected shape::
 
             {
-              "actionGroup": "DiscoveryTools",
-              "function": "run_discovery",
-              "parameters": [
-                {"name": "target_account_id", "value": "987654321098"},
-                {"name": "role_arn",          "value": "arn:aws:iam::987654321098:role/AcquireKitReadOnlyRole"},
-                {"name": "account_alias",     "value": "acquired-co"},
-                # optional:
-                {"name": "regions",            "value": "us-east-1,us-west-2"},
-                {"name": "output_dir",         "value": "/tmp/outputs"},
-                {"name": "include_cost_data",  "value": "true"},
-                {"name": "cost_lookback_months","value": "3"},
-              ]
+                "actionGroup": "DiscoveryTools",
+                "function": "run_discovery",
+                "parameters": [
+                    {"name": "target_account_id", "value": "987654321098"},
+                    {
+                        "name": "role_arn",
+                        "value": "arn:aws:iam::987654321098:role/AcquireKitReadOnlyRole",
+                    },
+                    {"name": "account_alias", "value": "acquired-co"},
+                    # optional:
+                    {"name": "regions", "value": "us-east-1,us-west-2"},
+                    {"name": "output_dir", "value": "/tmp/outputs"},
+                    {"name": "include_cost_data", "value": "true"},
+                    {"name": "cost_lookback_months", "value": "3"},
+                ],
             }
 
         context: AWS Lambda context object. Unused — present for the

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-DEFAULT_OUTPUT_DIR = "/tmp/outputs"  # noqa: S108 - the only writable path in Lambda
+DEFAULT_OUTPUT_DIR = "/tmp/outputs"  # noqa: S108  # nosec B108 - the only writable path in Lambda
 
 
 def parse_parameters(event: dict[str, Any]) -> dict[str, Any]:

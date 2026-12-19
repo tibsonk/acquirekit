@@ -472,7 +472,7 @@ class MergePlanGenerator:
                 error_code = exc.response.get("Error", {}).get("Code", "")
                 if error_code == "ThrottlingException":
                     # Exponential backoff — does NOT consume an attempt
-                    delay = (2**attempt) + random.uniform(0, 1)
+                    delay = (2**attempt) + random.uniform(0, 1)  # nosec B311 - backoff jitter, not security
                     self._logger.warning(
                         "Bedrock throttled (attempt %d), backing off %.1fs",
                         attempt,
@@ -635,9 +635,9 @@ class GraphRenderer:
             plan: A valid MergePlan instance (already validated via Pydantic).
         """
         self._plan = plan
-        self._graph: nx.DiGraph | None = None
+        self._graph: nx.DiGraph[str] | None = None
 
-    def build_graph(self) -> nx.DiGraph:
+    def build_graph(self) -> nx.DiGraph[str]:
         """Build networkx DiGraph from the MergePlan.
 
         One node per PlanTask (identified by task_id) with attributes:
@@ -659,7 +659,7 @@ class GraphRenderer:
         if self._graph is not None:
             return self._graph
 
-        G = nx.DiGraph()
+        G: nx.DiGraph[str] = nx.DiGraph()
 
         for phase in self._plan.phases:
             for task in phase.tasks:
@@ -884,7 +884,7 @@ class MergePlanRenderer:
 
         # Markdown via Jinja2 (Requirement 8.2)
         md_path = output_dir / "merge_plan.md"
-        env = jinja2.Environment(
+        env = jinja2.Environment(  # nosec B701 - output is Markdown, not HTML; escaping would corrupt it. HTML output must use autoescape=True
             loader=jinja2.FileSystemLoader(str(self._template_dir)),
             autoescape=False,
             undefined=jinja2.StrictUndefined,

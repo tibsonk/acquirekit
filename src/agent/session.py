@@ -344,7 +344,8 @@ class SessionManager:
         # and contains all three required keys.
         creds = self._credentials
         assert creds is not None
-        client = boto3.client(
+        # service is a runtime string; boto3-stubs only types literal service names.
+        client = boto3.client(  # type: ignore[call-overload]
             service,
             region_name=region,
             aws_access_key_id=creds["AccessKeyId"],
