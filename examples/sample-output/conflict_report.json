@@ -1,0 +1,283 @@
+{
+  "schema_version": "1.0",
+  "acquired_account_id": "123456789012",
+  "parent_account_id": "987654321098",
+  "analysis_timestamp": "2026-12-19T03:24:54.930643Z",
+  "conflicts": [
+    {
+      "conflict_id": "CIDR_OVERLAP-f79065966057",
+      "conflict_type": "CIDR_OVERLAP",
+      "severity": "CRITICAL",
+      "title": "CIDR overlap (vpc/vpc): 10.0.0.0/16 (acquired) overlaps 10.0.0.0/16 (parent)",
+      "description": "Acquired vpc vpc-acq-east1 uses CIDR 10.0.0.0/16 which overlaps parent vpc vpc-par-east1 CIDR 10.0.0.0/16. The shared address range is 10.0.0.0/16. Overlapping network ranges prevent the two environments from being connected via VPC peering or a transit gateway without re-addressing.",
+      "acquired_resource_id": "vpc-acq-east1",
+      "parent_resource_id": "vpc-par-east1",
+      "recommended_resolution": "Acquired VPC requires full CIDR re-addressing before peering: the acquired and parent VPC address ranges overlap, so a VPC peering connection cannot be established until one side is renumbered onto a non-overlapping CIDR block.",
+      "metadata": {
+        "acquired_cidr": "10.0.0.0/16",
+        "parent_cidr": "10.0.0.0/16",
+        "overlap_range": "10.0.0.0/16",
+        "level": "vpc/vpc",
+        "acquired_region": "us-east-1",
+        "parent_region": "us-east-1"
+      }
+    },
+    {
+      "conflict_id": "CIDR_OVERLAP-61b7ade8a9fe",
+      "conflict_type": "CIDR_OVERLAP",
+      "severity": "HIGH",
+      "title": "CIDR overlap (subnet/vpc): 10.0.1.0/24 (acquired) overlaps 10.0.0.0/16 (parent)",
+      "description": "Acquired subnet subnet-acq-east1a uses CIDR 10.0.1.0/24 which overlaps parent vpc vpc-par-east1 CIDR 10.0.0.0/16. The shared address range is 10.0.1.0/24. Overlapping network ranges prevent the two environments from being connected via VPC peering or a transit gateway without re-addressing.",
+      "acquired_resource_id": "subnet-acq-east1a",
+      "parent_resource_id": "vpc-par-east1",
+      "recommended_resolution": "Subnet-level re-addressing or VPC segmentation is required before peering: re-number the overlapping subnet(s) onto a non-overlapping range, or segment the affected workloads into a separate VPC, so routing between the connected networks stays unambiguous.",
+      "metadata": {
+        "acquired_cidr": "10.0.1.0/24",
+        "parent_cidr": "10.0.0.0/16",
+        "overlap_range": "10.0.1.0/24",
+        "level": "subnet/vpc",
+        "acquired_region": "us-east-1",
+        "parent_region": "us-east-1"
+      }
+    },
+    {
+      "conflict_id": "CIDR_OVERLAP-921f2152df8a",
+      "conflict_type": "CIDR_OVERLAP",
+      "severity": "HIGH",
+      "title": "CIDR overlap (vpc/subnet): 10.0.0.0/16 (acquired) overlaps 10.0.10.0/24 (parent)",
+      "description": "Acquired vpc vpc-acq-east1 uses CIDR 10.0.0.0/16 which overlaps parent subnet subnet-par-east1a CIDR 10.0.10.0/24. The shared address range is 10.0.10.0/24. Overlapping network ranges prevent the two environments from being connected via VPC peering or a transit gateway without re-addressing.",
+      "acquired_resource_id": "vpc-acq-east1",
+      "parent_resource_id": "subnet-par-east1a",
+      "recommended_resolution": "Subnet-level re-addressing or VPC segmentation is required before peering: re-number the overlapping subnet(s) onto a non-overlapping range, or segment the affected workloads into a separate VPC, so routing between the connected networks stays unambiguous.",
+      "metadata": {
+        "acquired_cidr": "10.0.0.0/16",
+        "parent_cidr": "10.0.10.0/24",
+        "overlap_range": "10.0.10.0/24",
+        "level": "vpc/subnet",
+        "acquired_region": "us-east-1",
+        "parent_region": "us-east-1"
+      }
+    },
+    {
+      "conflict_id": "CIDR_OVERLAP-98bb1a2db286",
+      "conflict_type": "CIDR_OVERLAP",
+      "severity": "HIGH",
+      "title": "CIDR overlap (vpc/subnet): 10.0.0.0/16 (acquired) overlaps 10.0.20.0/24 (parent)",
+      "description": "Acquired vpc vpc-acq-east1 uses CIDR 10.0.0.0/16 which overlaps parent subnet subnet-par-east1b CIDR 10.0.20.0/24. The shared address range is 10.0.20.0/24. Overlapping network ranges prevent the two environments from being connected via VPC peering or a transit gateway without re-addressing.",
+      "acquired_resource_id": "vpc-acq-east1",
+      "parent_resource_id": "subnet-par-east1b",
+      "recommended_resolution": "Subnet-level re-addressing or VPC segmentation is required before peering: re-number the overlapping subnet(s) onto a non-overlapping range, or segment the affected workloads into a separate VPC, so routing between the connected networks stays unambiguous.",
+      "metadata": {
+        "acquired_cidr": "10.0.0.0/16",
+        "parent_cidr": "10.0.20.0/24",
+        "overlap_range": "10.0.20.0/24",
+        "level": "vpc/subnet",
+        "acquired_region": "us-east-1",
+        "parent_region": "us-east-1"
+      }
+    },
+    {
+      "conflict_id": "CIDR_OVERLAP-e019906e04c7",
+      "conflict_type": "CIDR_OVERLAP",
+      "severity": "HIGH",
+      "title": "CIDR overlap (subnet/vpc): 10.0.2.0/24 (acquired) overlaps 10.0.0.0/16 (parent)",
+      "description": "Acquired subnet subnet-acq-east1b uses CIDR 10.0.2.0/24 which overlaps parent vpc vpc-par-east1 CIDR 10.0.0.0/16. The shared address range is 10.0.2.0/24. Overlapping network ranges prevent the two environments from being connected via VPC peering or a transit gateway without re-addressing.",
+      "acquired_resource_id": "subnet-acq-east1b",
+      "parent_resource_id": "vpc-par-east1",
+      "recommended_resolution": "Subnet-level re-addressing or VPC segmentation is required before peering: re-number the overlapping subnet(s) onto a non-overlapping range, or segment the affected workloads into a separate VPC, so routing between the connected networks stays unambiguous.",
+      "metadata": {
+        "acquired_cidr": "10.0.2.0/24",
+        "parent_cidr": "10.0.0.0/16",
+        "overlap_range": "10.0.2.0/24",
+        "level": "subnet/vpc",
+        "acquired_region": "us-east-1",
+        "parent_region": "us-east-1"
+      }
+    },
+    {
+      "conflict_id": "IAM_CONTRADICTION-aacab84d135b",
+      "conflict_type": "IAM_CONTRADICTION",
+      "severity": "HIGH",
+      "title": "Overly permissive policy 'AdministratorAccess' on IAM role 'AcmeAnalyticsRole'",
+      "description": "Acquired IAM role 'AcmeAnalyticsRole' (arn:aws:iam::123456789012:role/AcmeAnalyticsRole) has the overly permissive managed policy 'AdministratorAccess' attached (arn:aws:iam::aws:policy/AdministratorAccess). Broad administrative grants contradict least-privilege standards and should be scoped down before integration.",
+      "acquired_resource_id": "arn:aws:iam::123456789012:role/AcmeAnalyticsRole",
+      "parent_resource_id": "",
+      "recommended_resolution": "Scope role 'AcmeAnalyticsRole' down to least-privilege: replace 'AdministratorAccess' with a policy granting only the specific actions and resources the role actually needs.",
+      "metadata": {
+        "role_name": "AcmeAnalyticsRole",
+        "role_arn": "arn:aws:iam::123456789012:role/AcmeAnalyticsRole",
+        "policy_arn": "arn:aws:iam::aws:policy/AdministratorAccess",
+        "policy_name": "AdministratorAccess",
+        "offending_clause": "attached managed policy AdministratorAccess",
+        "contradiction": "overly_permissive_policy"
+      }
+    },
+    {
+      "conflict_id": "IAM_CONTRADICTION-ed8748dda549",
+      "conflict_type": "IAM_CONTRADICTION",
+      "severity": "HIGH",
+      "title": "External-account trust on IAM role 'AcmePartnerAuditRole' (account 999988887777)",
+      "description": "Acquired IAM role 'AcmePartnerAuditRole' (arn:aws:iam::123456789012:role/AcmePartnerAuditRole) trusts AWS account 999988887777, which is outside both the acquired (123456789012) and parent (987654321098) accounts. This pre-existing third-party trust relationship should be reviewed and re-authorized (or removed) before the accounts are integrated.",
+      "acquired_resource_id": "arn:aws:iam::123456789012:role/AcmePartnerAuditRole",
+      "parent_resource_id": "",
+      "recommended_resolution": "Confirm whether external account 999988887777 still requires access. If so, re-document and constrain the trust (add an ExternalId / condition keys); otherwise remove the external principal from role 'AcmePartnerAuditRole' before integration.",
+      "metadata": {
+        "role_name": "AcmePartnerAuditRole",
+        "role_arn": "arn:aws:iam::123456789012:role/AcmePartnerAuditRole",
+        "external_account_id": "999988887777",
+        "offending_clause": "trust policy Allow to AWS account 999988887777",
+        "contradiction": "external_account_trust"
+      }
+    },
+    {
+      "conflict_id": "NAMING_COLLISION-a64a3bf91e4c",
+      "conflict_type": "NAMING_COLLISION",
+      "severity": "CRITICAL",
+      "title": "Naming collision (S3 bucket): 'acme-app-logs-east-1' exists in both accounts",
+      "description": "The S3 bucket name 'acme-app-logs-east-1' is present in both the acquired and parent accounts. Acquired resource arn:aws:s3:::acme-app-logs-east-1 collides with parent resource arn:aws:s3:::acme-app-logs-east-1. The duplicate name must be resolved before the accounts are merged.",
+      "acquired_resource_id": "arn:aws:s3:::acme-app-logs-east-1",
+      "parent_resource_id": "arn:aws:s3:::acme-app-logs-east-1",
+      "recommended_resolution": "Apply a naming prefix convention before integration: rename the acquired S3 bucket to 'acquired-acme-app-logs-east-1' (or adopt an equivalent namespace strategy) so the acquired and parent resources no longer collide.",
+      "metadata": {
+        "resource_class": "S3 bucket",
+        "colliding_name": "acme-app-logs-east-1",
+        "acquired_resource_id": "acme-app-logs-east-1",
+        "parent_resource_id": "acme-app-logs-east-1",
+        "acquired_arn": "arn:aws:s3:::acme-app-logs-east-1",
+        "parent_arn": "arn:aws:s3:::acme-app-logs-east-1"
+      }
+    },
+    {
+      "conflict_id": "NAMING_COLLISION-e2e10b85e1f1",
+      "conflict_type": "NAMING_COLLISION",
+      "severity": "HIGH",
+      "title": "Naming collision (IAM role): 'AcmeAppRole' exists in both accounts",
+      "description": "The IAM role name 'AcmeAppRole' is present in both the acquired and parent accounts. Acquired resource arn:aws:iam::123456789012:role/AcmeAppRole collides with parent resource arn:aws:iam::987654321098:role/AcmeAppRole. The duplicate name must be resolved before the accounts are merged.",
+      "acquired_resource_id": "arn:aws:iam::123456789012:role/AcmeAppRole",
+      "parent_resource_id": "arn:aws:iam::987654321098:role/AcmeAppRole",
+      "recommended_resolution": "Apply a naming prefix convention before integration: rename the acquired IAM role to 'acquired-AcmeAppRole' (or adopt an equivalent namespace strategy) so the acquired and parent resources no longer collide.",
+      "metadata": {
+        "resource_class": "IAM role",
+        "colliding_name": "AcmeAppRole",
+        "acquired_resource_id": "AcmeAppRole",
+        "parent_resource_id": "AcmeAppRole",
+        "acquired_arn": "arn:aws:iam::123456789012:role/AcmeAppRole",
+        "parent_arn": "arn:aws:iam::987654321098:role/AcmeAppRole"
+      }
+    },
+    {
+      "conflict_id": "NAMING_COLLISION-bfd8e6a058b2",
+      "conflict_type": "NAMING_COLLISION",
+      "severity": "MEDIUM",
+      "title": "Naming collision (Lambda function): 'AcmeOrderProcessor' exists in both accounts",
+      "description": "The Lambda function name 'AcmeOrderProcessor' is present in both the acquired and parent accounts. Acquired resource arn:aws:lambda:us-east-1:123456789012:function:AcmeOrderProcessor collides with parent resource arn:aws:lambda:us-east-1:987654321098:function:AcmeOrderProcessor. The duplicate name must be resolved before the accounts are merged.",
+      "acquired_resource_id": "arn:aws:lambda:us-east-1:123456789012:function:AcmeOrderProcessor",
+      "parent_resource_id": "arn:aws:lambda:us-east-1:987654321098:function:AcmeOrderProcessor",
+      "recommended_resolution": "Apply a naming prefix convention before integration: rename the acquired Lambda function to 'acquired-AcmeOrderProcessor' (or adopt an equivalent namespace strategy) so the acquired and parent resources no longer collide.",
+      "metadata": {
+        "resource_class": "Lambda function",
+        "colliding_name": "AcmeOrderProcessor",
+        "acquired_resource_id": "AcmeOrderProcessor",
+        "parent_resource_id": "AcmeOrderProcessor",
+        "acquired_arn": "arn:aws:lambda:us-east-1:123456789012:function:AcmeOrderProcessor",
+        "parent_arn": "arn:aws:lambda:us-east-1:987654321098:function:AcmeOrderProcessor",
+        "region": "us-east-1"
+      }
+    },
+    {
+      "conflict_id": "RESOURCE_QUOTA-4a37dec22a5e",
+      "conflict_type": "RESOURCE_QUOTA",
+      "severity": "MEDIUM",
+      "title": "Resource quota: combined AWS::EC2::EIP count (6) for region us-east-1 exceeds the default limit of 5",
+      "description": "Consolidating the two accounts would put 6 AWS::EC2::EIP resources in region us-east-1 (2 from the acquired account, 4 from the parent account), exceeding the default AWS quota of 5. A service quota increase is required before migration to avoid hitting the limit.",
+      "acquired_resource_id": "123456789012",
+      "parent_resource_id": "987654321098",
+      "recommended_resolution": "Request a service quota increase for AWS::EC2::EIP via AWS Service Quotas before migration: the combined region us-east-1 count (6) exceeds the default limit of 5. Plan the increase ahead of consolidation so the migration is not blocked by the quota.",
+      "metadata": {
+        "resource_type": "AWS::EC2::EIP",
+        "scope": "region us-east-1",
+        "combined_count": 6,
+        "acquired_count": 2,
+        "parent_count": 4,
+        "default_limit": 5
+      }
+    },
+    {
+      "conflict_id": "SECURITY_GROUP_OVERLAP-cdf664b0faa0",
+      "conflict_type": "SECURITY_GROUP_OVERLAP",
+      "severity": "CRITICAL",
+      "title": "Security group sg-acq001 allows tcp/22 from 0.0.0.0/0",
+      "description": "Acquired security group sg-acq001 (VPC vpc-acq-east1) has an ingress rule allowing tcp/22 from 0.0.0.0/0 (all IPv4 traffic). The exposed range includes a sensitive administration/database port (one of 22, 3389, 3306, 5432, 1433, 27017, 6379), so peering would expose critical services to the entire internet.",
+      "acquired_resource_id": "sg-acq001",
+      "parent_resource_id": "",
+      "recommended_resolution": "Restrict the source CIDR on security group sg-acq001 from 0.0.0.0/0 to the specific required ranges (e.g. the parent VPC or trusted office CIDRs) before peering, and narrow the port range to only the ports the workload requires.",
+      "metadata": {
+        "security_group_id": "sg-acq001",
+        "vpc_id": "vpc-acq-east1",
+        "protocol": "tcp",
+        "from_port": 22,
+        "to_port": 22,
+        "source_cidr": "0.0.0.0/0",
+        "sensitive_port": true,
+        "rule": "open_to_world"
+      }
+    },
+    {
+      "conflict_id": "SECURITY_GROUP_OVERLAP-316b26563297",
+      "conflict_type": "SECURITY_GROUP_OVERLAP",
+      "severity": "HIGH",
+      "title": "Security group sg-acq002 ingress tcp/443 from 10.0.0.0/16 overlaps parent VPC vpc-par-east1",
+      "description": "Acquired security group sg-acq002 (VPC vpc-acq-east1) allows tcp/443 ingress from 10.0.0.0/16, which overlaps parent VPC vpc-par-east1 CIDR 10.0.0.0/16. No parent security group has a matching ingress allowance for this range, so peering the VPCs would grant the acquired side inbound access the parent does not reciprocally permit.",
+      "acquired_resource_id": "sg-acq002",
+      "parent_resource_id": "vpc-par-east1",
+      "recommended_resolution": "Restrict the source CIDR on security group sg-acq002 to the specific required ranges before peering, or add a matching scoped ingress allowance on the parent side, so cross-VPC access is explicit and symmetric rather than implicit.",
+      "metadata": {
+        "security_group_id": "sg-acq002",
+        "vpc_id": "vpc-acq-east1",
+        "protocol": "tcp",
+        "from_port": 443,
+        "to_port": 443,
+        "source_cidr": "10.0.0.0/16",
+        "parent_vpc_id": "vpc-par-east1",
+        "parent_vpc_cidr": "10.0.0.0/16",
+        "rule": "cross_vpc_overlap_no_allowance"
+      }
+    },
+    {
+      "conflict_id": "SECURITY_GROUP_OVERLAP-ed6947f4c8bd",
+      "conflict_type": "SECURITY_GROUP_OVERLAP",
+      "severity": "HIGH",
+      "title": "Security group sg-acq003 allows tcp/8080 from 0.0.0.0/0",
+      "description": "Acquired security group sg-acq003 (VPC vpc-acq-west2) has an ingress rule allowing tcp/8080 from 0.0.0.0/0 (all IPv4 traffic). Peering would expose the parent network to unrestricted inbound access on these ports.",
+      "acquired_resource_id": "sg-acq003",
+      "parent_resource_id": "",
+      "recommended_resolution": "Restrict the source CIDR on security group sg-acq003 from 0.0.0.0/0 to the specific required ranges (e.g. the parent VPC or trusted office CIDRs) before peering, and narrow the port range to only the ports the workload requires.",
+      "metadata": {
+        "security_group_id": "sg-acq003",
+        "vpc_id": "vpc-acq-west2",
+        "protocol": "tcp",
+        "from_port": 8080,
+        "to_port": 8080,
+        "source_cidr": "0.0.0.0/0",
+        "sensitive_port": false,
+        "rule": "open_to_world"
+      }
+    }
+  ],
+  "summary": {
+    "total_conflicts": 14,
+    "conflicts_by_type": {
+      "CIDR_OVERLAP": 5,
+      "IAM_CONTRADICTION": 2,
+      "NAMING_COLLISION": 3,
+      "RESOURCE_QUOTA": 1,
+      "SECURITY_GROUP_OVERLAP": 3
+    },
+    "conflicts_by_severity": {
+      "CRITICAL": 3,
+      "HIGH": 9,
+      "MEDIUM": 2
+    }
+  },
+  "analysis_warnings": []
+}

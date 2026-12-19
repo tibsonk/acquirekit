@@ -1,0 +1,630 @@
+{
+  "schema_version": "1.0",
+  "account_id": "123456789012",
+  "assessment_timestamp": "2026-12-19T03:24:54.919478Z",
+  "inventory_path": "demo-output/inventory.json",
+  "baseline_path": "src/baselines/security_baseline.json",
+  "gaps": [
+    {
+      "gap_id": "1350480c0327a797",
+      "dimension": "Compliance",
+      "finding": "AWS Config is not recording resource configuration changes in the acquired account.",
+      "severity": "HIGH",
+      "current_state": "No AWS Config configuration recorder found in the account.",
+      "required_state": "AWS Config recorder enabled and recording all resource types",
+      "remediation": "Enable AWS Config with a configuration recorder to track resource configuration changes and evaluate compliance rules.",
+      "estimated_effort_hours": 2.0,
+      "resource_id": "123456789012",
+      "metadata": {
+        "check_type": "config_recording",
+        "account_id": "123456789012"
+      }
+    },
+    {
+      "gap_id": "f732fe14569ca9e3",
+      "dimension": "Compliance",
+      "finding": "AWS Trusted Advisor checks are not accessible in the acquired account.",
+      "severity": "MEDIUM",
+      "current_state": "No Trusted Advisor check resources found in the account.",
+      "required_state": "Trusted Advisor accessible with Business or Enterprise support",
+      "remediation": "Ensure the account has Business or Enterprise support plan to access Trusted Advisor checks for cost optimization and security recommendations.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "123456789012",
+      "metadata": {
+        "check_type": "trusted_advisor",
+        "account_id": "123456789012"
+      }
+    },
+    {
+      "gap_id": "0ce942192735caed",
+      "dimension": "DataProtection",
+      "finding": "S3 bucket 'acme-shared-with-partner-east-1' has public access enabled or Block Public Access is not fully configured.",
+      "severity": "CRITICAL",
+      "current_state": "Bucket 'acme-shared-with-partner-east-1' does not have Block Public Access fully enabled.",
+      "required_state": "S3 Block Public Access enabled on all buckets",
+      "remediation": "Enable S3 Block Public Access on bucket 'acme-shared-with-partner-east-1'. Set all four Block Public Access settings to True: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:s3:::acme-shared-with-partner-east-1",
+      "metadata": {
+        "check_type": "s3_public_access",
+        "bucket_name": "acme-shared-with-partner-east-1"
+      }
+    },
+    {
+      "gap_id": "1cd8f48dc6d8d426",
+      "dimension": "DataProtection",
+      "finding": "S3 bucket 'acme-app-logs-east-1' has public access enabled or Block Public Access is not fully configured.",
+      "severity": "CRITICAL",
+      "current_state": "Bucket 'acme-app-logs-east-1' does not have Block Public Access fully enabled.",
+      "required_state": "S3 Block Public Access enabled on all buckets",
+      "remediation": "Enable S3 Block Public Access on bucket 'acme-app-logs-east-1'. Set all four Block Public Access settings to True: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:s3:::acme-app-logs-east-1",
+      "metadata": {
+        "check_type": "s3_public_access",
+        "bucket_name": "acme-app-logs-east-1"
+      }
+    },
+    {
+      "gap_id": "4195a3f1e132f62e",
+      "dimension": "DataProtection",
+      "finding": "S3 bucket 'acme-backups-west-2' has public access enabled or Block Public Access is not fully configured.",
+      "severity": "CRITICAL",
+      "current_state": "Bucket 'acme-backups-west-2' does not have Block Public Access fully enabled.",
+      "required_state": "S3 Block Public Access enabled on all buckets",
+      "remediation": "Enable S3 Block Public Access on bucket 'acme-backups-west-2'. Set all four Block Public Access settings to True: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:s3:::acme-backups-west-2",
+      "metadata": {
+        "check_type": "s3_public_access",
+        "bucket_name": "acme-backups-west-2"
+      }
+    },
+    {
+      "gap_id": "c0e4366dcccefb8e",
+      "dimension": "DataProtection",
+      "finding": "S3 bucket 'acme-data-archive-west-2' has public access enabled or Block Public Access is not fully configured.",
+      "severity": "CRITICAL",
+      "current_state": "Bucket 'acme-data-archive-west-2' does not have Block Public Access fully enabled.",
+      "required_state": "S3 Block Public Access enabled on all buckets",
+      "remediation": "Enable S3 Block Public Access on bucket 'acme-data-archive-west-2'. Set all four Block Public Access settings to True: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:s3:::acme-data-archive-west-2",
+      "metadata": {
+        "check_type": "s3_public_access",
+        "bucket_name": "acme-data-archive-west-2"
+      }
+    },
+    {
+      "gap_id": "207bf4013c011c5b",
+      "dimension": "Encryption",
+      "finding": "S3 bucket 'acme-app-logs-east-1' does not have default encryption enabled.",
+      "severity": "MEDIUM",
+      "current_state": "S3 bucket 'acme-app-logs-east-1' has no default encryption configuration.",
+      "required_state": "All S3 buckets have default encryption enabled",
+      "remediation": "Enable default encryption on the bucket using SSE-S3 (AES-256) or SSE-KMS. Use aws s3api put-bucket-encryption to apply.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:s3:::acme-app-logs-east-1",
+      "metadata": {
+        "check_type": "s3_encryption",
+        "bucket_name": "acme-app-logs-east-1"
+      }
+    },
+    {
+      "gap_id": "32998c146b5bbc57",
+      "dimension": "Encryption",
+      "finding": "S3 bucket 'acme-shared-with-partner-east-1' does not have default encryption enabled.",
+      "severity": "MEDIUM",
+      "current_state": "S3 bucket 'acme-shared-with-partner-east-1' has no default encryption configuration.",
+      "required_state": "All S3 buckets have default encryption enabled",
+      "remediation": "Enable default encryption on the bucket using SSE-S3 (AES-256) or SSE-KMS. Use aws s3api put-bucket-encryption to apply.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:s3:::acme-shared-with-partner-east-1",
+      "metadata": {
+        "check_type": "s3_encryption",
+        "bucket_name": "acme-shared-with-partner-east-1"
+      }
+    },
+    {
+      "gap_id": "70e023b2b91ea642",
+      "dimension": "Encryption",
+      "finding": "S3 bucket 'acme-data-archive-west-2' does not have default encryption enabled.",
+      "severity": "MEDIUM",
+      "current_state": "S3 bucket 'acme-data-archive-west-2' has no default encryption configuration.",
+      "required_state": "All S3 buckets have default encryption enabled",
+      "remediation": "Enable default encryption on the bucket using SSE-S3 (AES-256) or SSE-KMS. Use aws s3api put-bucket-encryption to apply.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:s3:::acme-data-archive-west-2",
+      "metadata": {
+        "check_type": "s3_encryption",
+        "bucket_name": "acme-data-archive-west-2"
+      }
+    },
+    {
+      "gap_id": "e8fbba9f859b7063",
+      "dimension": "Encryption",
+      "finding": "S3 bucket 'acme-backups-west-2' does not have default encryption enabled.",
+      "severity": "MEDIUM",
+      "current_state": "S3 bucket 'acme-backups-west-2' has no default encryption configuration.",
+      "required_state": "All S3 buckets have default encryption enabled",
+      "remediation": "Enable default encryption on the bucket using SSE-S3 (AES-256) or SSE-KMS. Use aws s3api put-bucket-encryption to apply.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:s3:::acme-backups-west-2",
+      "metadata": {
+        "check_type": "s3_encryption",
+        "bucket_name": "acme-backups-west-2"
+      }
+    },
+    {
+      "gap_id": "27a00291b88e96d3",
+      "dimension": "IAM",
+      "finding": "IAM role 'AcmeAnalyticsRole' has policies with wildcard actions ('Action': '*').",
+      "severity": "CRITICAL",
+      "current_state": "Role 'AcmeAnalyticsRole' has policies granting all actions via '*'.",
+      "required_state": "No IAM policies should use wildcard actions",
+      "remediation": "Replace wildcard action with explicit, least-privilege action list. Use IAM Access Analyzer to identify used actions.",
+      "estimated_effort_hours": 2.0,
+      "resource_id": "arn:aws:iam::123456789012:role/AcmeAnalyticsRole",
+      "metadata": {
+        "check_type": "wildcard_actions",
+        "role_name": "AcmeAnalyticsRole"
+      }
+    },
+    {
+      "gap_id": "75029a78f073a78f",
+      "dimension": "IAM",
+      "finding": "IAM role 'AcmeAnalyticsRole' does not enforce MFA in its trust policy.",
+      "severity": "HIGH",
+      "current_state": "Role 'AcmeAnalyticsRole' trust policy does not require MFA for assumption.",
+      "required_state": "All IAM users have MFA enabled",
+      "remediation": "Add an MFA condition (aws:MultiFactorAuthPresent) to the role's trust policy.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:iam::123456789012:role/AcmeAnalyticsRole",
+      "metadata": {
+        "check_type": "mfa_enforcement",
+        "role_name": "AcmeAnalyticsRole"
+      }
+    },
+    {
+      "gap_id": "a947cc5ab6361fe2",
+      "dimension": "IAM",
+      "finding": "IAM role 'AcmeAppRole' does not enforce MFA in its trust policy.",
+      "severity": "HIGH",
+      "current_state": "Role 'AcmeAppRole' trust policy does not require MFA for assumption.",
+      "required_state": "All IAM users have MFA enabled",
+      "remediation": "Add an MFA condition (aws:MultiFactorAuthPresent) to the role's trust policy.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:iam::123456789012:role/AcmeAppRole",
+      "metadata": {
+        "check_type": "mfa_enforcement",
+        "role_name": "AcmeAppRole"
+      }
+    },
+    {
+      "gap_id": "cb5f66d4116805f9",
+      "dimension": "IAM",
+      "finding": "IAM role 'AcmePartnerAuditRole' does not enforce MFA in its trust policy.",
+      "severity": "HIGH",
+      "current_state": "Role 'AcmePartnerAuditRole' trust policy does not require MFA for assumption.",
+      "required_state": "All IAM users have MFA enabled",
+      "remediation": "Add an MFA condition (aws:MultiFactorAuthPresent) to the role's trust policy.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "arn:aws:iam::123456789012:role/AcmePartnerAuditRole",
+      "metadata": {
+        "check_type": "mfa_enforcement",
+        "role_name": "AcmePartnerAuditRole"
+      }
+    },
+    {
+      "gap_id": "61b1d7555f2e8110",
+      "dimension": "IAM",
+      "finding": "IAM role 'AcmeEc2Role' has stale credentials (never used since last use).",
+      "severity": "MEDIUM",
+      "current_state": "Role 'AcmeEc2Role' last used never used ago.",
+      "required_state": "All credentials used within 90 days or deactivated",
+      "remediation": "Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "arn:aws:iam::123456789012:role/AcmeEc2Role",
+      "metadata": {
+        "check_type": "stale_credentials",
+        "role_name": "AcmeEc2Role",
+        "days_since_last_use": "never used"
+      }
+    },
+    {
+      "gap_id": "c7eedc0ecb44f6c4",
+      "dimension": "IAM",
+      "finding": "IAM role 'AcmeLambdaRole' has stale credentials (never used since last use).",
+      "severity": "MEDIUM",
+      "current_state": "Role 'AcmeLambdaRole' last used never used ago.",
+      "required_state": "All credentials used within 90 days or deactivated",
+      "remediation": "Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "arn:aws:iam::123456789012:role/AcmeLambdaRole",
+      "metadata": {
+        "check_type": "stale_credentials",
+        "role_name": "AcmeLambdaRole",
+        "days_since_last_use": "never used"
+      }
+    },
+    {
+      "gap_id": "ded7e41b92353610",
+      "dimension": "IAM",
+      "finding": "IAM role 'AcmePartnerAuditRole' has stale credentials (never used since last use).",
+      "severity": "MEDIUM",
+      "current_state": "Role 'AcmePartnerAuditRole' last used never used ago.",
+      "required_state": "All credentials used within 90 days or deactivated",
+      "remediation": "Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "arn:aws:iam::123456789012:role/AcmePartnerAuditRole",
+      "metadata": {
+        "check_type": "stale_credentials",
+        "role_name": "AcmePartnerAuditRole",
+        "days_since_last_use": "never used"
+      }
+    },
+    {
+      "gap_id": "df2843cc5c79da83",
+      "dimension": "IAM",
+      "finding": "IAM role 'AcmeAppRole' has stale credentials (never used since last use).",
+      "severity": "MEDIUM",
+      "current_state": "Role 'AcmeAppRole' last used never used ago.",
+      "required_state": "All credentials used within 90 days or deactivated",
+      "remediation": "Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "arn:aws:iam::123456789012:role/AcmeAppRole",
+      "metadata": {
+        "check_type": "stale_credentials",
+        "role_name": "AcmeAppRole",
+        "days_since_last_use": "never used"
+      }
+    },
+    {
+      "gap_id": "ffcaba68f6abbd24",
+      "dimension": "IAM",
+      "finding": "IAM role 'AcmeAnalyticsRole' has stale credentials (never used since last use).",
+      "severity": "MEDIUM",
+      "current_state": "Role 'AcmeAnalyticsRole' last used never used ago.",
+      "required_state": "All credentials used within 90 days or deactivated",
+      "remediation": "Review whether this role is still needed. If not, delete it. If so, rotate its credentials and document the use case.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "arn:aws:iam::123456789012:role/AcmeAnalyticsRole",
+      "metadata": {
+        "check_type": "stale_credentials",
+        "role_name": "AcmeAnalyticsRole",
+        "days_since_last_use": "never used"
+      }
+    },
+    {
+      "gap_id": "6072223357c5a214",
+      "dimension": "IncidentResponse",
+      "finding": "Amazon GuardDuty is not enabled in the acquired account.",
+      "severity": "HIGH",
+      "current_state": "No GuardDuty detector found in the account.",
+      "required_state": "GuardDuty enabled in all active regions",
+      "remediation": "Enable Amazon GuardDuty to provide continuous threat detection and monitoring for malicious activity and unauthorized behavior.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "123456789012",
+      "metadata": {
+        "check_type": "guardduty_enabled",
+        "account_id": "123456789012"
+      }
+    },
+    {
+      "gap_id": "8a5b07e6f794f2e6",
+      "dimension": "IncidentResponse",
+      "finding": "AWS Security Hub is not active in the acquired account.",
+      "severity": "HIGH",
+      "current_state": "No Security Hub instance found in the account.",
+      "required_state": "Security Hub enabled with standards active",
+      "remediation": "Enable AWS Security Hub to centralize and prioritize security findings from multiple AWS services and partner tools.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "123456789012",
+      "metadata": {
+        "check_type": "security_hub_enabled",
+        "account_id": "123456789012"
+      }
+    },
+    {
+      "gap_id": "5165028d584c97bd",
+      "dimension": "Logging",
+      "finding": "No CloudTrail trail detected in the account. Audit logging is not configured.",
+      "severity": "CRITICAL",
+      "current_state": "No AWS::CloudTrail::Trail resource found in the environment inventory.",
+      "required_state": "CloudTrail enabled with multi-region trail",
+      "remediation": "Enable CloudTrail with a multi-region trail and configure log file validation. Store logs in an S3 bucket with appropriate lifecycle policies.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "123456789012",
+      "metadata": {
+        "check_type": "cloudtrail_enabled"
+      }
+    },
+    {
+      "gap_id": "3a7237911519c147",
+      "dimension": "Logging",
+      "finding": "VPC 'vpc-acq-west2' does not have VPC Flow Logs enabled.",
+      "severity": "HIGH",
+      "current_state": "VPC 'vpc-acq-west2' in region 'us-west-2' has no associated AWS::EC2::FlowLog resource.",
+      "required_state": "All VPCs have Flow Logs enabled",
+      "remediation": "Enable VPC Flow Logs for this VPC. Configure delivery to CloudWatch Logs or S3 for network traffic analysis.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "vpc-acq-west2",
+      "metadata": {
+        "check_type": "vpc_flow_logs",
+        "vpc_id": "vpc-acq-west2",
+        "region": "us-west-2"
+      }
+    },
+    {
+      "gap_id": "9d3daeb8bec9b49b",
+      "dimension": "Logging",
+      "finding": "VPC 'vpc-acq-east1' does not have VPC Flow Logs enabled.",
+      "severity": "HIGH",
+      "current_state": "VPC 'vpc-acq-east1' in region 'us-east-1' has no associated AWS::EC2::FlowLog resource.",
+      "required_state": "All VPCs have Flow Logs enabled",
+      "remediation": "Enable VPC Flow Logs for this VPC. Configure delivery to CloudWatch Logs or S3 for network traffic analysis.",
+      "estimated_effort_hours": 0.5,
+      "resource_id": "vpc-acq-east1",
+      "metadata": {
+        "check_type": "vpc_flow_logs",
+        "vpc_id": "vpc-acq-east1",
+        "region": "us-east-1"
+      }
+    },
+    {
+      "gap_id": "2afb83e37e6e9cf8",
+      "dimension": "Network",
+      "finding": "Security group 'sg-acq001' allows unrestricted ingress (0.0.0.0/0) on sensitive port(s) 22.",
+      "severity": "CRITICAL",
+      "current_state": "Security group 'sg-acq001' has inbound rule allowing 0.0.0.0/0 on port(s) 22.",
+      "required_state": "No unrestricted ingress on sensitive ports",
+      "remediation": "Restrict the ingress rule to specific CIDR blocks or security groups that require access. For SSH (22), use a bastion host or AWS Systems Manager Session Manager instead.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "sg-acq001",
+      "metadata": {
+        "check_type": "unrestricted_ingress_sensitive",
+        "security_group_id": "sg-acq001",
+        "from_port": 22,
+        "to_port": 22,
+        "cidr": "0.0.0.0/0"
+      }
+    },
+    {
+      "gap_id": "c6d78dfc88a0b811",
+      "dimension": "Network",
+      "finding": "Security group 'sg-acq003' allows unrestricted ingress (0.0.0.0/0) on port(s) 8080.",
+      "severity": "HIGH",
+      "current_state": "Security group 'sg-acq003' has inbound rule allowing 0.0.0.0/0 on port(s) 8080.",
+      "required_state": "No unrestricted ingress from 0.0.0.0/0 on any port",
+      "remediation": "Restrict the ingress rule to specific CIDR blocks or security groups that require access. Use VPC endpoints for AWS service access where possible.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "sg-acq003",
+      "metadata": {
+        "check_type": "unrestricted_ingress_other",
+        "security_group_id": "sg-acq003",
+        "from_port": 8080,
+        "to_port": 8080,
+        "cidr": "0.0.0.0/0"
+      }
+    },
+    {
+      "gap_id": "1b819dbb71dd9287",
+      "dimension": "Tagging",
+      "finding": "Resource 'AcmeOrderProcessor' (AWS::Lambda::Function) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'AcmeOrderProcessor' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'AcmeOrderProcessor'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "arn:aws:lambda:us-east-1:123456789012:function:AcmeOrderProcessor",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::Lambda::Function",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    },
+    {
+      "gap_id": "23b1aa8434c647a9",
+      "dimension": "Tagging",
+      "finding": "Resource 'acme-backups-west-2' (AWS::S3::Bucket) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'acme-backups-west-2' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'acme-backups-west-2'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "arn:aws:s3:::acme-backups-west-2",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::S3::Bucket",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    },
+    {
+      "gap_id": "59a3432e6a5c269d",
+      "dimension": "Tagging",
+      "finding": "Resource 'acme-app-logs-east-1' (AWS::S3::Bucket) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'acme-app-logs-east-1' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'acme-app-logs-east-1'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "arn:aws:s3:::acme-app-logs-east-1",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::S3::Bucket",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    },
+    {
+      "gap_id": "5f16545f1b9f532e",
+      "dimension": "Tagging",
+      "finding": "Resource 'sg-acq003' (AWS::EC2::SecurityGroup) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'sg-acq003' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'sg-acq003'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "sg-acq003",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::EC2::SecurityGroup",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    },
+    {
+      "gap_id": "630002f14d8eee7b",
+      "dimension": "Tagging",
+      "finding": "Resource 'sg-acq002' (AWS::EC2::SecurityGroup) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'sg-acq002' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'sg-acq002'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "sg-acq002",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::EC2::SecurityGroup",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    },
+    {
+      "gap_id": "66ffe837a831c210",
+      "dimension": "Tagging",
+      "finding": "Resource 'sg-acq001' (AWS::EC2::SecurityGroup) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'sg-acq001' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'sg-acq001'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "sg-acq001",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::EC2::SecurityGroup",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    },
+    {
+      "gap_id": "81debeac02609561",
+      "dimension": "Tagging",
+      "finding": "Resource 'acme-shared-with-partner-east-1' (AWS::S3::Bucket) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'acme-shared-with-partner-east-1' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'acme-shared-with-partner-east-1'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "arn:aws:s3:::acme-shared-with-partner-east-1",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::S3::Bucket",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    },
+    {
+      "gap_id": "84901e250cb34de6",
+      "dimension": "Tagging",
+      "finding": "Resource 'acme-data-archive-west-2' (AWS::S3::Bucket) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'acme-data-archive-west-2' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'acme-data-archive-west-2'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "arn:aws:s3:::acme-data-archive-west-2",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::S3::Bucket",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    },
+    {
+      "gap_id": "c275d1916410beab",
+      "dimension": "Tagging",
+      "finding": "Resource 'eipalloc-acq001' (AWS::EC2::EIP) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'eipalloc-acq001' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'eipalloc-acq001'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "eipalloc-acq001",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::EC2::EIP",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    },
+    {
+      "gap_id": "f2c21ff5940ee8ea",
+      "dimension": "Tagging",
+      "finding": "Resource 'eipalloc-acq002' (AWS::EC2::EIP) is missing required tags: Environment, Owner, CostCenter.",
+      "severity": "MEDIUM",
+      "current_state": "Resource 'eipalloc-acq002' has tags: (none). Missing: ['Environment', 'Owner', 'CostCenter'].",
+      "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+      "remediation": "Add the missing tags (Environment, Owner, CostCenter) to resource 'eipalloc-acq002'. Use AWS Tag Editor for bulk tagging operations.",
+      "estimated_effort_hours": 0.25,
+      "resource_id": "eipalloc-acq002",
+      "metadata": {
+        "check_type": "missing_required_tags",
+        "resource_type": "AWS::EC2::EIP",
+        "missing_tags": [
+          "Environment",
+          "Owner",
+          "CostCenter"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "total_gaps": 36,
+    "gaps_by_dimension": {
+      "Compliance": 2,
+      "DataProtection": 4,
+      "Encryption": 4,
+      "IAM": 9,
+      "IncidentResponse": 2,
+      "Logging": 3,
+      "Network": 2,
+      "Tagging": 10
+    },
+    "gaps_by_severity": {
+      "HIGH": 9,
+      "MEDIUM": 20,
+      "CRITICAL": 7
+    }
+  },
+  "warnings": []
+}
