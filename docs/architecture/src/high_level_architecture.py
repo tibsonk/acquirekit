@@ -21,7 +21,7 @@ with Diagram(
     operator = User("Integration\nengineer")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
         agent = Lambda("AcquireKit tools\n(5 modules)")
-        exec_role = IAMRole("AcquireKitAgent\nExecutionRole")
+        exec_role = IAMRole("AcquireKit\nDiscoveryRole")
         model = Bedrock("Claude Sonnet\non Bedrock")
     with Cluster("Acquired account", graph_attr=ACQUIRED_CLUSTER):
         ro_role = IAMRole("AcquireKitReadOnlyRole\n(explicit Deny on writes)")

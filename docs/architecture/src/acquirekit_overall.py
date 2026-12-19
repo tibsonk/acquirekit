@@ -22,26 +22,29 @@ with Diagram(
 ):
     operator = User("Operator")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
-        agent = Bedrock("Bedrock AgentCore\n(managed harness)")
-        with Cluster("Lambda action groups"):
+        runtime = Bedrock("AgentCore Runtime\n(agent container)")
+        gateway = Bedrock("AgentCore Gateway\n(IAM auth)")
+        with Cluster("Lambda tools (Gateway targets)"):
             tools = [
                 Lambda("discovery"),
                 Lambda("security"),
                 Lambda("conflicts"),
-                Lambda("merge_plan"),
+                Lambda("merge-plan"),
                 Lambda("tracker"),
             ]
-        exec_role = IAMRole("AcquireKitAgent\nExecutionRole")
+        disc_role = IAMRole("AcquireKit\nDiscoveryRole")
         sts = IdentityAndAccessManagementIamAWSSts("AWS STS")
         model = Bedrock("Claude Sonnet")
     with Cluster("Acquired account", graph_attr=ACQUIRED_CLUSTER):
         ro_role = IAMRole("AcquireKit\nReadOnlyRole")
         svc = [EC2("EC2 / VPC"), S3("S3"), RDS("RDS"), ECS("ECS / EKS")]
-    operator >> agent
+    operator >> Edge(label="invoke") >> runtime
+    runtime >> Edge(label="InvokeModel") >> model
+    runtime >> Edge(label="SigV4") >> gateway
     for t in tools:
-        agent >> t
+        gateway >> t
     tools[3] >> Edge(label="InvokeModel") >> model
-    tools[0] >> exec_role >> sts
+    tools[0] >> disc_role >> sts
     sts >> Edge(label="AssumeRole + ExternalId", color="#D13212", penwidth="2") >> ro_role
     for s in svc:
         ro_role >> Edge(style="dashed", color="#147EBA") >> s

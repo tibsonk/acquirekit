@@ -25,7 +25,7 @@ with Diagram(
 ):
     cli_user = User("Operator\n(CLI)")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
-        agent = Bedrock("AgentCore")
+        agent = Bedrock("AgentCore\nGateway")
         scanner = Lambda("Discovery scanner\n(Lambda or CLI)")
         sts = IdentityAndAccessManagementIamAWSSts("AWS STS")
     with Cluster("Acquired account", graph_attr=ACQUIRED_CLUSTER):

@@ -24,7 +24,7 @@ Each diagram is written twice: PNG for the README (GitHub shows it everywhere) a
 | `data_flow.py` | `data-flow.png` | Typed documents passed between modules |
 | `iam_trust_model.py` | `iam-trust-model.png` | Role trust chain and the read-only role's allow and deny |
 | `aws_services_map.py` | `aws-services-map.png` | AWS services each module calls |
-| `acquirekit_overall.py` | `acquirekit-overall.png` | Agent, Lambda action groups, cross-account read path |
+| `acquirekit_overall.py` | `acquirekit-overall.png` | AgentCore Runtime and Gateway, Lambda tools, cross-account read path |
 | `module_1_discovery.py` | `module-1-discovery.png` | Discovery entry points, role assumption, collectors |
 
 `_common.py` holds shared colours and the output path. `render_all.py` renders every source.
@@ -33,4 +33,4 @@ Each diagram is written twice: PNG for the README (GitHub shows it everywhere) a
 
 - Parent account cluster: pink. Acquired account cluster: blue.
 - `sts:AssumeRole` edges: red, bold. Read-only API calls: blue, dashed.
-- The `diagrams` package has no AgentCore icon, so AgentCore uses the Bedrock icon with a label.
+- The `diagrams` package has no AgentCore icon, so the AgentCore Runtime and Gateway use the Bedrock icon with a label.
