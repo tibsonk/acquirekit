@@ -1,0 +1,74 @@
+<mxfile host="app.diagrams.net" modified="2025-07-27T00:00:00.000Z" agent="5.0" version="24.0.0" type="device">
+  <diagram name="IAM Trust Model" id="iam-trust-model">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Parent Account container (green) -->
+        <mxCell id="2" value="Parent Account" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#3F8624;fillColor=#E6F5D0;verticalAlign=top;align=left;spacingLeft=30;fontColor=#3F8624;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="80" width="480" height="280" as="geometry" />
+        </mxCell>
+        <!-- Amazon Bedrock icon -->
+        <mxCell id="3" value="Amazon Bedrock&lt;br&gt;Claude Sonnet 4" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.machinelearning;" vertex="1" parent="2">
+          <mxGeometry x="40" y="80" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- AcquireKitAgentExecutionRole -->
+        <mxCell id="4" value="AcquireKitAgent&lt;br&gt;ExecutionRole" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#BF0816;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.iam;" vertex="1" parent="2">
+          <mxGeometry x="210" y="80" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- AWS STS -->
+        <mxCell id="5" value="AWS STS" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#BF0816;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.securityIdentityCompliance;" vertex="1" parent="2">
+          <mxGeometry x="380" y="80" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- Acquired Account container (orange) -->
+        <mxCell id="6" value="Acquired Account" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#E07000;fillColor=#FFF2CC;verticalAlign=top;align=left;spacingLeft=30;fontColor=#E07000;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="440" width="480" height="320" as="geometry" />
+        </mxCell>
+        <!-- CloudFormation Stack -->
+        <mxCell id="7" value="CloudFormation Stack&lt;br&gt;Customer deploys" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.managementGovernance;" vertex="1" parent="6">
+          <mxGeometry x="40" y="60" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- AcquireKitReadOnlyRole -->
+        <mxCell id="8" value="AcquireKit&lt;br&gt;ReadOnlyRole" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#BF0816;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.iam;" vertex="1" parent="6">
+          <mxGeometry x="230" y="60" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- Attached Policies sub-container -->
+        <mxCell id="9" value="Attached Policies" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontColor=#333333;verticalAlign=top;fontSize=11;fontStyle=1;dashed=1;arcSize=8;" vertex="1" parent="6">
+          <mxGeometry x="140" y="180" width="300" height="110" as="geometry" />
+        </mxCell>
+        <!-- SecurityAudit policy -->
+        <mxCell id="10" value="SecurityAudit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontColor=#1565C0;fontSize=11;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="6">
+          <mxGeometry x="155" y="220" width="120" height="40" as="geometry" />
+        </mxCell>
+        <!-- ViewOnlyAccess policy -->
+        <mxCell id="11" value="ViewOnlyAccess" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontColor=#1565C0;fontSize=11;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="6">
+          <mxGeometry x="155" y="270" width="120" height="40" as="geometry" />
+        </mxCell>
+        <!-- Explicit Deny policy -->
+        <mxCell id="12" value="Explicit Deny&lt;br&gt;(all mutations)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#B71C1C;fontColor=#B71C1C;fontSize=11;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="6">
+          <mxGeometry x="295" y="220" width="130" height="40" as="geometry" />
+        </mxCell>
+        <!-- Arrow: Bedrock -> AgentRole (trusts) -->
+        <mxCell id="20" value="trusts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;strokeColor=#333333;strokeWidth=1.5;fontSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="3" target="4" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Arrow: AgentRole -> STS (requests credentials) -->
+        <mxCell id="21" value="requests credentials" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;strokeColor=#333333;strokeWidth=1.5;fontSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="4" target="5" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Arrow: STS -> ReadOnlyRole (AssumeRole + ExternalId) -->
+        <mxCell id="22" value="AssumeRole&lt;br&gt;+ ExternalId&lt;br&gt;(max 1 hour)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;strokeColor=#333333;strokeWidth=1.5;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="5" target="8" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Arrow: CloudFormation -> ReadOnlyRole (creates) -->
+        <mxCell id="23" value="creates" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;strokeColor=#333333;strokeWidth=1.5;fontSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="7" target="8" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Arrow: ReadOnlyRole -> Policies container (no label) -->
+        <mxCell id="24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;strokeColor=#333333;strokeWidth=1.5;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="8" target="9" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

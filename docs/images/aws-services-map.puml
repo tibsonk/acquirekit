@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam rectangleBorderColor #333333
+skinparam arrowColor #333333
+skinparam arrowThickness 1.5
+skinparam rectangleRoundCorner 8
+
+title AcquireKit — AWS Services (Read-Only)
+
+rectangle "**Discovery (Module 1)**" as discovery #E8F5E9 {
+  rectangle "EC2\n//Instances, Volumes, EIPs//" as ec2 #C8E6C9
+  rectangle "VPC\n//Subnets, SGs, NAT//" as vpc #C8E6C9
+  rectangle "S3\n//Buckets//" as s3 #C8E6C9
+  rectangle "RDS\n//DB Instances//" as rds #C8E6C9
+  rectangle "Lambda\n//Functions//" as lambda #C8E6C9
+  rectangle "ECS\n//Clusters, Services//" as ecs #C8E6C9
+  rectangle "EKS\n//Clusters//" as eks #C8E6C9
+  rectangle "IAM\n//Roles, Policies, Users//" as iam #C8E6C9
+  rectangle "CloudFormation\n//Stacks//" as cfn #C8E6C9
+  rectangle "Config\n//Resource Inventory//" as cfg #C8E6C9
+  rectangle "Cost Explorer\n//Spend Data//" as cost #C8E6C9
+}
+
+rectangle "**Security (Module 2)**" as security #FFF3E0 {
+  rectangle "Security Hub\n//Findings//" as hub #FFE0B2
+  rectangle "GuardDuty\n//Threat Detection//" as gd #FFE0B2
+  rectangle "CloudTrail\n//API Activity//" as trail #FFE0B2
+}
+
+rectangle "**AI Engine (Module 4)**" as ai #E3F2FD {
+  rectangle "Amazon Bedrock\n//Claude Sonnet 4//" as br #BBDEFB
+}
+
+rectangle "**Tracking (Module 5)**" as tracking #F3E5F5 {
+  rectangle "AWS Config\n//Compliance Rules//" as tcfg #E1BEE7
+  rectangle "CloudTrail\n//Change Detection//" as ttrail #E1BEE7
+}
+@enduml

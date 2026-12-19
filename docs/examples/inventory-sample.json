@@ -1,0 +1,463 @@
+{
+  "schema_version": "1.0",
+  "account_id": "123456789012",
+  "scan_timestamp": "2025-01-15T14:32:07Z",
+  "regions_scanned": ["us-east-1", "us-west-2"],
+  "regions_skipped": [],
+  "total_resources": 15,
+  "resources_by_type": {
+    "AWS::EC2::Instance": 3,
+    "AWS::EC2::VPC": 2,
+    "AWS::S3::Bucket": 3,
+    "AWS::RDS::DBInstance": 1,
+    "AWS::Lambda::Function": 2,
+    "AWS::EC2::SecurityGroup": 2,
+    "AWS::EC2::EIP": 2
+  },
+  "resources": [
+    {
+      "resource_type": "AWS::EC2::Instance",
+      "resource_id": "i-0a1b2c3d4e5f60001",
+      "arn": "arn:aws:ec2:us-east-1:123456789012:instance/i-0a1b2c3d4e5f60001",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-api-server-1",
+        "Environment": "production",
+        "Team": "platform"
+      },
+      "properties": {
+        "instance_type": "m5.xlarge",
+        "state": "running",
+        "vpc_id": "vpc-0abc1234def567890",
+        "subnet_id": "subnet-0a1b2c3d4e5f00001",
+        "private_ip": "10.0.1.15",
+        "public_ip": "54.210.33.112"
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::Instance",
+      "resource_id": "i-0a1b2c3d4e5f60002",
+      "arn": "arn:aws:ec2:us-east-1:123456789012:instance/i-0a1b2c3d4e5f60002",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-api-server-2",
+        "Environment": "production",
+        "Team": "platform"
+      },
+      "properties": {
+        "instance_type": "m5.xlarge",
+        "state": "running",
+        "vpc_id": "vpc-0abc1234def567890",
+        "subnet_id": "subnet-0a1b2c3d4e5f00002",
+        "private_ip": "10.0.2.22",
+        "public_ip": "54.210.33.115"
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::Instance",
+      "resource_id": "i-0a1b2c3d4e5f60003",
+      "arn": "arn:aws:ec2:us-west-2:123456789012:instance/i-0a1b2c3d4e5f60003",
+      "region": "us-west-2",
+      "tags": {
+        "Name": "proptech-batch-worker",
+        "Environment": "production",
+        "Team": "data-engineering"
+      },
+      "properties": {
+        "instance_type": "c5.2xlarge",
+        "state": "running",
+        "vpc_id": "vpc-0def5678abc901234",
+        "subnet_id": "subnet-0d1e2f3a4b5c00001",
+        "private_ip": "10.1.1.10",
+        "public_ip": null
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::VPC",
+      "resource_id": "vpc-0abc1234def567890",
+      "arn": "arn:aws:ec2:us-east-1:123456789012:vpc/vpc-0abc1234def567890",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-production-vpc",
+        "Environment": "production"
+      },
+      "properties": {
+        "cidr_block": "10.0.0.0/16",
+        "state": "available",
+        "is_default": false
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::VPC",
+      "resource_id": "vpc-0def5678abc901234",
+      "arn": "arn:aws:ec2:us-west-2:123456789012:vpc/vpc-0def5678abc901234",
+      "region": "us-west-2",
+      "tags": {
+        "Name": "proptech-dr-vpc",
+        "Environment": "production"
+      },
+      "properties": {
+        "cidr_block": "10.1.0.0/16",
+        "state": "available",
+        "is_default": false
+      }
+    },
+    {
+      "resource_type": "AWS::S3::Bucket",
+      "resource_id": "acme-proptech-data-lake",
+      "arn": "arn:aws:s3:::acme-proptech-data-lake",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "acme-proptech-data-lake",
+        "Environment": "production",
+        "Team": "data-engineering"
+      },
+      "properties": {
+        "versioning_enabled": true,
+        "encryption": "AES256",
+        "public_access_blocked": true
+      }
+    },
+    {
+      "resource_type": "AWS::S3::Bucket",
+      "resource_id": "acme-proptech-app-assets",
+      "arn": "arn:aws:s3:::acme-proptech-app-assets",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "acme-proptech-app-assets",
+        "Environment": "production",
+        "Team": "platform"
+      },
+      "properties": {
+        "versioning_enabled": false,
+        "encryption": "aws:kms",
+        "public_access_blocked": true
+      }
+    },
+    {
+      "resource_type": "AWS::S3::Bucket",
+      "resource_id": "acme-proptech-logs",
+      "arn": "arn:aws:s3:::acme-proptech-logs",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "acme-proptech-logs",
+        "Environment": "production",
+        "Team": "security"
+      },
+      "properties": {
+        "versioning_enabled": false,
+        "encryption": "AES256",
+        "public_access_blocked": true
+      }
+    },
+    {
+      "resource_type": "AWS::RDS::DBInstance",
+      "resource_id": "proptech-primary-db",
+      "arn": "arn:aws:rds:us-east-1:123456789012:db:proptech-primary-db",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-primary-db",
+        "Environment": "production",
+        "Team": "platform"
+      },
+      "properties": {
+        "engine": "postgres",
+        "engine_version": "15.4",
+        "instance_class": "db.r5.large",
+        "multi_az": true,
+        "storage_encrypted": true,
+        "allocated_storage_gb": 500
+      }
+    },
+    {
+      "resource_type": "AWS::Lambda::Function",
+      "resource_id": "proptech-tenant-onboarding",
+      "arn": "arn:aws:lambda:us-east-1:123456789012:function:proptech-tenant-onboarding",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-tenant-onboarding",
+        "Environment": "production",
+        "Team": "platform"
+      },
+      "properties": {
+        "runtime": "python3.11",
+        "memory_mb": 512,
+        "timeout_seconds": 60,
+        "handler": "handler.lambda_handler"
+      }
+    },
+    {
+      "resource_type": "AWS::Lambda::Function",
+      "resource_id": "proptech-billing-sync",
+      "arn": "arn:aws:lambda:us-east-1:123456789012:function:proptech-billing-sync",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-billing-sync",
+        "Environment": "production",
+        "Team": "data-engineering"
+      },
+      "properties": {
+        "runtime": "python3.11",
+        "memory_mb": 256,
+        "timeout_seconds": 300,
+        "handler": "sync.lambda_handler"
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::SecurityGroup",
+      "resource_id": "sg-0a1b2c3d4e5f00001",
+      "arn": "arn:aws:ec2:us-east-1:123456789012:security-group/sg-0a1b2c3d4e5f00001",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-api-sg",
+        "Environment": "production"
+      },
+      "properties": {
+        "vpc_id": "vpc-0abc1234def567890",
+        "description": "API server security group",
+        "ingress_rules": [
+          {"protocol": "tcp", "from_port": 443, "to_port": 443, "source": "0.0.0.0/0"},
+          {"protocol": "tcp", "from_port": 80, "to_port": 80, "source": "0.0.0.0/0"}
+        ]
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::SecurityGroup",
+      "resource_id": "sg-0a1b2c3d4e5f00002",
+      "arn": "arn:aws:ec2:us-east-1:123456789012:security-group/sg-0a1b2c3d4e5f00002",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-db-sg",
+        "Environment": "production"
+      },
+      "properties": {
+        "vpc_id": "vpc-0abc1234def567890",
+        "description": "Database security group",
+        "ingress_rules": [
+          {"protocol": "tcp", "from_port": 5432, "to_port": 5432, "source": "sg-0a1b2c3d4e5f00001"}
+        ]
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::EIP",
+      "resource_id": "eipalloc-0a1b2c3d4e5f00001",
+      "arn": "arn:aws:ec2:us-east-1:123456789012:elastic-ip/eipalloc-0a1b2c3d4e5f00001",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-api-eip-1",
+        "Environment": "production"
+      },
+      "properties": {
+        "public_ip": "54.210.33.112",
+        "associated_instance_id": "i-0a1b2c3d4e5f60001"
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::EIP",
+      "resource_id": "eipalloc-0a1b2c3d4e5f00002",
+      "arn": "arn:aws:ec2:us-east-1:123456789012:elastic-ip/eipalloc-0a1b2c3d4e5f00002",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "proptech-api-eip-2",
+        "Environment": "production"
+      },
+      "properties": {
+        "public_ip": "54.210.33.115",
+        "associated_instance_id": "i-0a1b2c3d4e5f60002"
+      }
+    }
+  ],
+  "vpcs": [
+    {
+      "vpc_id": "vpc-0abc1234def567890",
+      "region": "us-east-1",
+      "cidr_block": "10.0.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [
+        {
+          "subnet_id": "subnet-0a1b2c3d4e5f00001",
+          "cidr_block": "10.0.1.0/24",
+          "availability_zone": "us-east-1a",
+          "is_public": true
+        },
+        {
+          "subnet_id": "subnet-0a1b2c3d4e5f00002",
+          "cidr_block": "10.0.2.0/24",
+          "availability_zone": "us-east-1b",
+          "is_public": true
+        },
+        {
+          "subnet_id": "subnet-0a1b2c3d4e5f00003",
+          "cidr_block": "10.0.10.0/24",
+          "availability_zone": "us-east-1a",
+          "is_public": false
+        },
+        {
+          "subnet_id": "subnet-0a1b2c3d4e5f00004",
+          "cidr_block": "10.0.11.0/24",
+          "availability_zone": "us-east-1b",
+          "is_public": false
+        }
+      ],
+      "nat_gateway_ids": ["nat-0a1b2c3d4e5f00001"],
+      "peering_connection_ids": [],
+      "tags": {
+        "Name": "proptech-production-vpc",
+        "Environment": "production"
+      }
+    },
+    {
+      "vpc_id": "vpc-0def5678abc901234",
+      "region": "us-west-2",
+      "cidr_block": "10.1.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [
+        {
+          "subnet_id": "subnet-0d1e2f3a4b5c00001",
+          "cidr_block": "10.1.1.0/24",
+          "availability_zone": "us-west-2a",
+          "is_public": false
+        },
+        {
+          "subnet_id": "subnet-0d1e2f3a4b5c00002",
+          "cidr_block": "10.1.2.0/24",
+          "availability_zone": "us-west-2b",
+          "is_public": false
+        }
+      ],
+      "nat_gateway_ids": ["nat-0d1e2f3a4b5c00001"],
+      "peering_connection_ids": ["pcx-0abcdef1234567890"],
+      "tags": {
+        "Name": "proptech-dr-vpc",
+        "Environment": "production"
+      }
+    }
+  ],
+  "iam_roles": [
+    {
+      "role_name": "AcmePropTechAdminRole",
+      "arn": "arn:aws:iam::123456789012:role/AcmePropTechAdminRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [
+        "arn:aws:iam::aws:policy/AdministratorAccess"
+      ],
+      "inline_policy_names": [],
+      "last_used_at": "2025-01-14T09:12:45Z",
+      "last_used_region": "us-east-1",
+      "tags": {
+        "Team": "platform",
+        "Purpose": "admin-operations"
+      }
+    },
+    {
+      "role_name": "PropTechLambdaExecutionRole",
+      "arn": "arn:aws:iam::123456789012:role/PropTechLambdaExecutionRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {"Service": "lambda.amazonaws.com"},
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [
+        "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+        "arn:aws:iam::aws:policy/AmazonDynamoDBFullAccess"
+      ],
+      "inline_policy_names": ["s3-data-lake-access"],
+      "last_used_at": "2025-01-15T14:05:30Z",
+      "last_used_region": "us-east-1",
+      "tags": {
+        "Team": "platform",
+        "Purpose": "lambda-execution"
+      }
+    },
+    {
+      "role_name": "ExternalVendorAccessRole",
+      "arn": "arn:aws:iam::123456789012:role/ExternalVendorAccessRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {"AWS": "arn:aws:iam::987654321098:root"},
+            "Action": "sts:AssumeRole",
+            "Condition": {
+              "StringEquals": {"sts:ExternalId": "vendor-ext-id-2024"}
+            }
+          }
+        ]
+      },
+      "attached_managed_policies": [
+        "arn:aws:iam::aws:policy/ReadOnlyAccess"
+      ],
+      "inline_policy_names": ["restrict-to-s3-logs"],
+      "last_used_at": "2024-12-20T16:45:00Z",
+      "last_used_region": "us-east-1",
+      "tags": {
+        "Team": "security",
+        "Purpose": "vendor-monitoring-access",
+        "Vendor": "MonitorCorp"
+      }
+    }
+  ],
+  "cost_summary": {
+    "lookback_months": 3,
+    "granularity": "MONTHLY",
+    "entries": [
+      {"month": "2024-10", "service": "Amazon Elastic Compute Cloud", "amount_usd": 1842.50, "unit": "USD"},
+      {"month": "2024-10", "service": "Amazon Relational Database Service", "amount_usd": 645.20, "unit": "USD"},
+      {"month": "2024-10", "service": "Amazon Simple Storage Service", "amount_usd": 312.80, "unit": "USD"},
+      {"month": "2024-10", "service": "AWS Lambda", "amount_usd": 28.40, "unit": "USD"},
+      {"month": "2024-11", "service": "Amazon Elastic Compute Cloud", "amount_usd": 1856.30, "unit": "USD"},
+      {"month": "2024-11", "service": "Amazon Relational Database Service", "amount_usd": 645.20, "unit": "USD"},
+      {"month": "2024-11", "service": "Amazon Simple Storage Service", "amount_usd": 335.60, "unit": "USD"},
+      {"month": "2024-11", "service": "AWS Lambda", "amount_usd": 31.15, "unit": "USD"},
+      {"month": "2024-12", "service": "Amazon Elastic Compute Cloud", "amount_usd": 1901.10, "unit": "USD"},
+      {"month": "2024-12", "service": "Amazon Relational Database Service", "amount_usd": 645.20, "unit": "USD"},
+      {"month": "2024-12", "service": "Amazon Simple Storage Service", "amount_usd": 358.90, "unit": "USD"},
+      {"month": "2024-12", "service": "AWS Lambda", "amount_usd": 34.50, "unit": "USD"}
+    ],
+    "total_usd": 8636.85
+  },
+  "cross_account_references": [
+    {
+      "source_resource_arn": "arn:aws:iam::123456789012:role/ExternalVendorAccessRole",
+      "source_resource_type": "AWS::IAM::Role",
+      "foreign_account_id": "987654321098",
+      "relationship": "iam_trust_principal",
+      "detail": "Role ExternalVendorAccessRole trusts account 987654321098 with ExternalId condition"
+    }
+  ],
+  "warnings": [
+    {
+      "service": "ec2",
+      "region": "us-west-2",
+      "resource_id": null,
+      "error_code": "UnauthorizedOperation",
+      "message": "Unable to describe NAT Gateways in us-west-2 — insufficient permissions for ec2:DescribeNatGateways"
+    },
+    {
+      "service": "lambda",
+      "region": "us-west-2",
+      "resource_id": null,
+      "error_code": "AccessDeniedException",
+      "message": "Unable to list Lambda functions in us-west-2 — AccessDeniedException on lambda:ListFunctions"
+    }
+  ],
+  "scan_duration_seconds": 45.2,
+  "scan_profile": "core"
+}

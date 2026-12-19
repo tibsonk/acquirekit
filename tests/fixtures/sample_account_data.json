@@ -1,0 +1,52 @@
+{
+  "_comment": "Seed data for the moto_acquired_account fixture (task 13.1). Loaded by tests/conftest.py to populate two regions (us-east-1, us-west-2) with the resource counts called out in the Module 1 Discovery spec. The 'foreign' AWS account ID is referenced from IAM trust policies, S3 bucket policies, and the VPC peering connection so the CrossAccountReferenceCollector (task 7.4) can find it. moto 5.x cannot create a *true* cross-account VPC peering (CreateVpcPeeringConnection validates that the peer VPC exists in the caller's backend), so the peering AccepterVpcInfo.OwnerId equals the scanned account's ID. Cross-account validation in the integration test is exercised through IAM and S3 policies, which moto supports faithfully.",
+  "account_id": "123456789012",
+  "foreign_account_id": "999988887777",
+  "regions": ["us-east-1", "us-west-2"],
+  "vpcs": [
+    {
+      "name": "acme-prod-vpc",
+      "region": "us-east-1",
+      "cidr": "10.0.0.0/16",
+      "subnets": [
+        {"cidr": "10.0.1.0/24", "az": "us-east-1a", "is_public": true},
+        {"cidr": "10.0.2.0/24", "az": "us-east-1b", "is_public": false}
+      ]
+    },
+    {
+      "name": "acme-data-vpc",
+      "region": "us-west-2",
+      "cidr": "10.1.0.0/16",
+      "subnets": [
+        {"cidr": "10.1.1.0/24", "az": "us-west-2a", "is_public": false},
+        {"cidr": "10.1.2.0/24", "az": "us-west-2b", "is_public": false}
+      ],
+      "peering_with_foreign_account": true
+    }
+  ],
+  "ec2_instances_per_region": {
+    "us-east-1": 10,
+    "us-west-2": 5
+  },
+  "rds_instances": [
+    {"identifier": "acme-mysql-prod", "region": "us-east-1", "engine": "mysql"},
+    {"identifier": "acme-postgres-prod", "region": "us-east-1", "engine": "postgres"},
+    {"identifier": "acme-postgres-data", "region": "us-west-2", "engine": "postgres"}
+  ],
+  "iam_roles": [
+    {"name": "AcmeAppRole", "trust": "self"},
+    {"name": "AcmeLambdaRole", "trust": "lambda-service"},
+    {"name": "AcmeEc2Role", "trust": "ec2-service"},
+    {"name": "AcmeAnalyticsRole", "trust": "self"},
+    {"name": "AcmePartnerAuditRole", "trust": "foreign"}
+  ],
+  "s3_buckets": [
+    {"name": "acme-app-logs-east-1", "region": "us-east-1"},
+    {"name": "acme-shared-with-partner-east-1", "region": "us-east-1", "policy_grants_to_foreign": true},
+    {"name": "acme-data-archive-west-2", "region": "us-west-2"},
+    {"name": "acme-backups-west-2", "region": "us-west-2"}
+  ],
+  "lambda_functions": [
+    {"name": "AcmeOrderProcessor", "region": "us-east-1"}
+  ]
+}

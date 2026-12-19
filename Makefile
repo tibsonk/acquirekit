@@ -1,0 +1,77 @@
+.PHONY: help install test test-unit lint format clean discovery security conflicts merge-plan tracker deploy
+
+PYTHON ?= python3
+
+help:
+	@echo "AcquireKit - common targets"
+	@echo "  install     Install runtime, dev and deploy dependencies (pip install -e .[dev,deploy])"
+	@echo "  test        Run all tests"
+	@echo "  test-unit   Run unit tests only"
+	@echo "  lint        Run ruff and mypy"
+	@echo "  format      Auto-format with ruff"
+	@echo "  clean       Remove caches and build artifacts"
+	@echo "  discovery   Module 1: TARGET_ACCOUNT, ROLE_ARN, EXTERNAL_ID"
+	@echo "  security    Module 2: INVENTORY (BASELINE optional)"
+	@echo "  conflicts   Module 3: ACQUIRED_INVENTORY, PARENT_INVENTORY"
+	@echo "  merge-plan  Module 4: INVENTORY, CONFLICTS, PARENT_ACCOUNT"
+	@echo "  tracker     Module 5: PLAN"
+	@echo "  deploy      Deploy CDK stacks (needs ACQUIREKIT_PARENT_ACCOUNT_ID)"
+
+install:
+	@$(PYTHON) -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else "Python 3.11 or newer is required")'
+	$(PYTHON) -m pip install -e ".[dev,deploy]"
+
+test:
+	pytest tests/ -v
+
+test-unit:
+	pytest tests/unit -v
+
+lint:
+	ruff check src tests
+	mypy src
+
+format:
+	ruff format src tests
+	ruff check --fix src tests
+
+clean:
+	rm -rf .pytest_cache .mypy_cache .ruff_cache build dist *.egg-info
+	find . -type d -name __pycache__ -exec rm -rf {} +
+
+OUTPUT_DIR ?= ./outputs
+BASELINE ?= ./src/baselines/security_baseline.json
+
+discovery:
+	$(PYTHON) -m src.agent.tools.discovery \
+		--target-account $(TARGET_ACCOUNT) \
+		--role-arn $(ROLE_ARN) \
+		--external-id $(EXTERNAL_ID) \
+		--output-dir $(OUTPUT_DIR)
+
+security:
+	$(PYTHON) -m src.agent.tools.security \
+		--inventory $(INVENTORY) \
+		--baseline $(BASELINE) \
+		--output-dir $(OUTPUT_DIR)
+
+conflicts:
+	$(PYTHON) -m src.agent.tools.conflicts \
+		--acquired $(ACQUIRED_INVENTORY) \
+		--parent $(PARENT_INVENTORY) \
+		--output-dir $(OUTPUT_DIR)
+
+merge-plan:
+	$(PYTHON) -m src.agent.tools.merge_plan \
+		--inventory $(INVENTORY) \
+		--conflicts $(CONFLICTS) \
+		--parent-account-id $(PARENT_ACCOUNT) \
+		--output-dir $(OUTPUT_DIR)
+
+tracker:
+	$(PYTHON) -m src.agent.tools.tracker \
+		--plan $(PLAN) \
+		--output-dir $(OUTPUT_DIR)
+
+deploy:
+	./deploy/scripts/deploy_agent.sh

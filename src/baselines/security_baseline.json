@@ -1,0 +1,171 @@
+{
+  "schema_version": "1.0",
+  "dimensions": {
+    "IAM": {
+      "rules": [
+        {
+          "check_type": "wildcard_actions",
+          "description": "Detect IAM policies with Action: '*' granting unrestricted API access",
+          "severity": "CRITICAL",
+          "required_state": "No IAM policies should use wildcard actions",
+          "sensitive_ports": null
+        },
+        {
+          "check_type": "wildcard_resources",
+          "description": "Detect IAM policies with Resource: '*' granting access to all resources",
+          "severity": "HIGH",
+          "required_state": "Policies should specify explicit resource ARNs",
+          "sensitive_ports": null
+        },
+        {
+          "check_type": "mfa_enforcement",
+          "description": "IAM users must have MFA enabled for console and API access",
+          "severity": "HIGH",
+          "required_state": "All IAM users have MFA enabled",
+          "sensitive_ports": null
+        },
+        {
+          "check_type": "stale_credentials",
+          "description": "Credentials unused for more than 90 days should be deactivated",
+          "severity": "MEDIUM",
+          "required_state": "All credentials used within 90 days or deactivated",
+          "sensitive_ports": null
+        }
+      ],
+      "required_tags": []
+    },
+    "Encryption": {
+      "rules": [
+        {
+          "check_type": "ebs_encryption",
+          "description": "EBS volumes must be encrypted at rest using KMS",
+          "severity": "HIGH",
+          "required_state": "All EBS volumes encrypted with KMS",
+          "sensitive_ports": null
+        },
+        {
+          "check_type": "s3_encryption",
+          "description": "S3 buckets must have default encryption enabled",
+          "severity": "MEDIUM",
+          "required_state": "All S3 buckets have default encryption enabled",
+          "sensitive_ports": null
+        },
+        {
+          "check_type": "rds_encryption",
+          "description": "RDS instances must have storage encryption enabled",
+          "severity": "HIGH",
+          "required_state": "All RDS instances have StorageEncrypted=true",
+          "sensitive_ports": null
+        }
+      ],
+      "required_tags": []
+    },
+    "Network": {
+      "rules": [
+        {
+          "check_type": "unrestricted_ingress_sensitive",
+          "description": "Security groups must not allow 0.0.0.0/0 ingress on sensitive ports",
+          "severity": "CRITICAL",
+          "required_state": "No unrestricted ingress on sensitive ports",
+          "sensitive_ports": [22, 3389, 3306, 5432, 1433, 27017, 6379]
+        },
+        {
+          "check_type": "unrestricted_ingress_other",
+          "description": "Security groups should not allow 0.0.0.0/0 ingress on any port",
+          "severity": "HIGH",
+          "required_state": "No unrestricted ingress from 0.0.0.0/0 on any port",
+          "sensitive_ports": null
+        }
+      ],
+      "required_tags": []
+    },
+    "Logging": {
+      "rules": [
+        {
+          "check_type": "cloudtrail_enabled",
+          "description": "CloudTrail must be enabled with multi-region trail for audit logging",
+          "severity": "CRITICAL",
+          "required_state": "CloudTrail enabled with multi-region trail",
+          "sensitive_ports": null
+        },
+        {
+          "check_type": "vpc_flow_logs",
+          "description": "All VPCs must have Flow Logs configured for network traffic visibility",
+          "severity": "HIGH",
+          "required_state": "All VPCs have Flow Logs enabled",
+          "sensitive_ports": null
+        }
+      ],
+      "required_tags": []
+    },
+    "Tagging": {
+      "rules": [
+        {
+          "check_type": "missing_required_tags",
+          "description": "Resources must carry all required cost-allocation and ownership tags",
+          "severity": "MEDIUM",
+          "required_state": "All resources have required tags: Environment, Owner, CostCenter",
+          "sensitive_ports": null
+        }
+      ],
+      "required_tags": ["Environment", "Owner", "CostCenter"]
+    },
+    "DataProtection": {
+      "rules": [
+        {
+          "check_type": "s3_public_access",
+          "description": "S3 buckets must not have public access enabled",
+          "severity": "CRITICAL",
+          "required_state": "S3 Block Public Access enabled on all buckets",
+          "sensitive_ports": null
+        },
+        {
+          "check_type": "s3_wildcard_principal",
+          "description": "S3 bucket policies must not grant access to wildcard principals",
+          "severity": "HIGH",
+          "required_state": "No S3 bucket policies with Principal: '*' without conditions",
+          "sensitive_ports": null
+        }
+      ],
+      "required_tags": []
+    },
+    "IncidentResponse": {
+      "rules": [
+        {
+          "check_type": "guardduty_enabled",
+          "description": "Amazon GuardDuty must be enabled for threat detection",
+          "severity": "HIGH",
+          "required_state": "GuardDuty enabled in all active regions",
+          "sensitive_ports": null
+        },
+        {
+          "check_type": "security_hub_enabled",
+          "description": "AWS Security Hub must be active for centralized findings",
+          "severity": "HIGH",
+          "required_state": "Security Hub enabled with standards active",
+          "sensitive_ports": null
+        }
+      ],
+      "required_tags": []
+    },
+    "Compliance": {
+      "rules": [
+        {
+          "check_type": "config_recording",
+          "description": "AWS Config must be recording resource configuration changes",
+          "severity": "HIGH",
+          "required_state": "AWS Config recorder enabled and recording all resource types",
+          "sensitive_ports": null
+        },
+        {
+          "check_type": "trusted_advisor",
+          "description": "Trusted Advisor checks must be accessible for cost and security optimization",
+          "severity": "MEDIUM",
+          "required_state": "Trusted Advisor accessible with Business or Enterprise support",
+          "sensitive_ports": null
+        }
+      ],
+      "required_tags": []
+    }
+  }
+}

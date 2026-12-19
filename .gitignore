@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Testing
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# AcquireKit outputs (may contain account data)
+/outputs/
+# CDK
+deploy/cdk/cdk.out/
+deploy/cdk/.cdk.staging/
+
+# Secrets / config
+.env
+.env.local
+*.pem
+*.key
+
+# Local/private
+.protoshield/
+.hypothesis/
+_tmp_*

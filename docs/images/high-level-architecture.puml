@@ -1,0 +1,40 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam rectangleBorderColor #333333
+skinparam arrowColor #333333
+skinparam arrowThickness 1.5
+skinparam noteBorderColor #AAAAAA
+skinparam rectangleRoundCorner 8
+
+title AcquireKit — High-Level Architecture
+
+together {
+  rectangle "<<integration engineer>>\n**Operator**" as sa #F5F5F5
+}
+
+rectangle "**Parent Account**" as parent #E8F5E9 {
+  rectangle "Amazon Bedrock\n//Claude Sonnet 4//" as bedrock #C8E6C9
+  rectangle "AcquireKit Agent\n//5 Modules//" as agent #C8E6C9
+  rectangle "AgentExecutionRole\n//IAM Role//" as agentRole #C8E6C9
+}
+
+rectangle "**Acquired Account**" as acquired #FFF3E0 {
+  rectangle "AcquireKitReadOnlyRole\n//SecurityAudit + ViewOnlyAccess//" as readOnlyRole #FFE0B2
+  rectangle "AWS Resources\n//EC2 · VPC · S3 · RDS · Lambda\nIAM · ECS · EKS · CloudFormation//" as resources #FFE0B2
+}
+
+sa -down-> agent : invokes
+agent -right-> bedrock : InvokeModel
+agent -down-> agentRole : assumes
+agentRole -down-> readOnlyRole : sts:AssumeRole\n+ ExternalId (1h)
+readOnlyRole -down-> resources : Read-Only APIs
+
+note right of readOnlyRole
+  **Explicit Deny:**
+  iam:Create*, ec2:Run*,
+  s3:Put*, rds:Delete*
+end note
+@enduml

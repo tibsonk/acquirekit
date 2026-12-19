@@ -1,0 +1,94 @@
+[project]
+name = "acquirekit"
+version = "0.1.0"
+description = "AI-powered AWS M&A cloud environment integration tool"
+requires-python = ">=3.11"
+authors = [{ name = "AcquireKit contributors" }]
+readme = "README.md"
+license = "Apache-2.0"
+dependencies = [
+    "boto3>=1.34.0",
+    "botocore>=1.34.0",
+    "pydantic>=2.0",
+    "rich>=13.0",
+    "jinja2>=3.1",
+    "networkx>=3.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/<OWNER>/acquirekit"
+Repository = "https://github.com/<OWNER>/acquirekit"
+Documentation = "https://github.com/<OWNER>/acquirekit/tree/main/docs"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-timeout>=2.0",
+    "moto>=5.0",
+    "hypothesis>=6.0",
+    "ruff>=0.4.0",
+    "mypy>=1.8.0",
+    "pyyaml>=6.0",
+    "types-PyYAML>=6.0",
+]
+deploy = [
+    "aws-cdk-lib>=2.100.0",
+    "constructs>=10.0.0",
+]
+
+[project.scripts]
+acquirekit-discover = "src.agent.tools.discovery:cli_main"
+acquirekit-assess = "src.agent.tools.security:main"
+acquirekit-conflicts = "src.agent.tools.conflicts:main"
+acquirekit-plan = "src.agent.tools.merge_plan:cli_main"
+acquirekit-track = "src.agent.tools.tracker:cli_main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --tb=short"
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]
+ignore = [
+    "E501",    # Line too long — handled by formatter
+    "E402",    # Module-level import not at top — common in tests with sys.path manipulation
+    "N806",    # Variable in function should be lowercase — used for class refs and graph objects
+    "B017",    # assertRaises(Exception) — intentional in test patterns
+    "B905",    # zip() without strict= — not needed in all contexts
+    "SIM108",  # Use ternary operator — readability preference
+    "SIM117",  # Use single with statement — readability preference
+    "SIM110",  # Use any() instead of loop — readability preference
+    "SIM118",  # Use `in` operator — readability preference
+    "UP042",   # __future__ annotations — keeping for compatibility
+    "B007",    # Loop variable not used — intentional in some patterns
+    "UP031",   # Use format specifiers — minor style
+    "C401",    # Unnecessary generator — minor style
+]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_ignores = true
+
+# shortcut: boto3, botocore and networkx ship no inline types; their results are Any.
+# Upgrade by adding boto3-stubs and types-networkx once the resulting errors are fixed.
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "networkx", "networkx.*"]
+ignore_missing_imports = true

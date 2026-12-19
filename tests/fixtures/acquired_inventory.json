@@ -1,0 +1,278 @@
+{
+  "schema_version": "1.0",
+  "account_id": "123456789012",
+  "scan_timestamp": "2024-01-15T10:00:00Z",
+  "regions_scanned": ["us-east-1", "us-west-2"],
+  "regions_skipped": [],
+  "total_resources": 10,
+  "resources_by_type": {
+    "AWS::S3::Bucket": 4,
+    "AWS::Lambda::Function": 1,
+    "AWS::EC2::SecurityGroup": 3,
+    "AWS::EC2::EIP": 2
+  },
+  "resources": [
+    {
+      "resource_type": "AWS::S3::Bucket",
+      "resource_id": "acme-app-logs-east-1",
+      "arn": "arn:aws:s3:::acme-app-logs-east-1",
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::S3::Bucket",
+      "resource_id": "acme-shared-with-partner-east-1",
+      "arn": "arn:aws:s3:::acme-shared-with-partner-east-1",
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::S3::Bucket",
+      "resource_id": "acme-data-archive-west-2",
+      "arn": "arn:aws:s3:::acme-data-archive-west-2",
+      "region": "us-west-2",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::S3::Bucket",
+      "resource_id": "acme-backups-west-2",
+      "arn": "arn:aws:s3:::acme-backups-west-2",
+      "region": "us-west-2",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::Lambda::Function",
+      "resource_id": "AcmeOrderProcessor",
+      "arn": "arn:aws:lambda:us-east-1:123456789012:function:AcmeOrderProcessor",
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::EC2::SecurityGroup",
+      "resource_id": "sg-acq001",
+      "arn": null,
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {
+        "VpcId": "vpc-acq-east1",
+        "IpPermissions": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "IpRanges": [{"CidrIp": "0.0.0.0/0"}]
+          }
+        ]
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::SecurityGroup",
+      "resource_id": "sg-acq002",
+      "arn": null,
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {
+        "VpcId": "vpc-acq-east1",
+        "IpPermissions": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "IpRanges": [{"CidrIp": "10.0.0.0/16"}]
+          }
+        ]
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::SecurityGroup",
+      "resource_id": "sg-acq003",
+      "arn": null,
+      "region": "us-west-2",
+      "tags": {},
+      "properties": {
+        "VpcId": "vpc-acq-west2",
+        "IpPermissions": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 8080,
+            "ToPort": 8080,
+            "IpRanges": [{"CidrIp": "0.0.0.0/0"}]
+          }
+        ]
+      }
+    },
+    {
+      "resource_type": "AWS::EC2::EIP",
+      "resource_id": "eipalloc-acq001",
+      "arn": null,
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {}
+    },
+    {
+      "resource_type": "AWS::EC2::EIP",
+      "resource_id": "eipalloc-acq002",
+      "arn": null,
+      "region": "us-east-1",
+      "tags": {},
+      "properties": {}
+    }
+  ],
+  "vpcs": [
+    {
+      "vpc_id": "vpc-acq-east1",
+      "region": "us-east-1",
+      "cidr_block": "10.0.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [
+        {
+          "subnet_id": "subnet-acq-east1a",
+          "cidr_block": "10.0.1.0/24",
+          "availability_zone": "us-east-1a",
+          "is_public": true
+        },
+        {
+          "subnet_id": "subnet-acq-east1b",
+          "cidr_block": "10.0.2.0/24",
+          "availability_zone": "us-east-1b",
+          "is_public": false
+        }
+      ],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {"Name": "acme-prod-vpc"}
+    },
+    {
+      "vpc_id": "vpc-acq-west2",
+      "region": "us-west-2",
+      "cidr_block": "10.1.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [
+        {
+          "subnet_id": "subnet-acq-west2a",
+          "cidr_block": "10.1.1.0/24",
+          "availability_zone": "us-west-2a",
+          "is_public": false
+        },
+        {
+          "subnet_id": "subnet-acq-west2b",
+          "cidr_block": "10.1.2.0/24",
+          "availability_zone": "us-west-2b",
+          "is_public": false
+        }
+      ],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {"Name": "acme-data-vpc"}
+    }
+  ],
+  "iam_roles": [
+    {
+      "role_name": "AcmeAppRole",
+      "arn": "arn:aws:iam::123456789012:role/AcmeAppRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "AcmeLambdaRole",
+      "arn": "arn:aws:iam::123456789012:role/AcmeLambdaRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {"Service": "lambda.amazonaws.com"},
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "AcmeEc2Role",
+      "arn": "arn:aws:iam::123456789012:role/AcmeEc2Role",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {"Service": "ec2.amazonaws.com"},
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "AcmeAnalyticsRole",
+      "arn": "arn:aws:iam::123456789012:role/AcmeAnalyticsRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": ["arn:aws:iam::aws:policy/AdministratorAccess"],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "AcmePartnerAuditRole",
+      "arn": "arn:aws:iam::123456789012:role/AcmePartnerAuditRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {"AWS": "arn:aws:iam::999988887777:root"},
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    }
+  ],
+  "cost_summary": null,
+  "cross_account_references": [],
+  "warnings": [],
+  "scan_duration_seconds": 1.5,
+  "scan_profile": "core"
+}

@@ -1,0 +1,89 @@
+<mxfile host="app.diagrams.net" modified="2025-07-27T00:00:00.000Z" agent="5.0" version="24.0.0" type="device">
+  <diagram name="AWS Services Map" id="aws-services-map">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Container 1: Discovery (Module 1) — green border, 2x2 grid top-left -->
+        <mxCell id="c1" value="Discovery (Module 1)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#3F8624;fillColor=#E6F5D0;verticalAlign=top;align=left;spacingLeft=30;fontColor=#3F8624;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="30" width="540" height="350" as="geometry" />
+        </mxCell>
+
+        <!-- Row 1: EC2, VPC, S3, Lambda, RDS, IAM -->
+        <mxCell id="d1" value="EC2" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;" vertex="1" parent="c1">
+          <mxGeometry x="30" y="60" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" value="VPC" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.vpc;" vertex="1" parent="c1">
+          <mxGeometry x="115" y="60" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" value="S3" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#3F8624;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" vertex="1" parent="c1">
+          <mxGeometry x="200" y="60" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d4" value="Lambda" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="c1">
+          <mxGeometry x="285" y="60" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d5" value="RDS" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#4053D6;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;" vertex="1" parent="c1">
+          <mxGeometry x="370" y="60" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d6" value="IAM" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#BF0816;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.iam;" vertex="1" parent="c1">
+          <mxGeometry x="455" y="60" width="48" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- Row 2: ECS, EKS, CloudFormation, Config, Cost Explorer -->
+        <mxCell id="d7" value="ECS" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecs;" vertex="1" parent="c1">
+          <mxGeometry x="30" y="180" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d8" value="EKS" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.eks;" vertex="1" parent="c1">
+          <mxGeometry x="115" y="180" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d9" value="CloudFormation" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudformation;" vertex="1" parent="c1">
+          <mxGeometry x="200" y="180" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d10" value="Config" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.config;" vertex="1" parent="c1">
+          <mxGeometry x="285" y="180" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="d11" value="Cost Explorer" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#E3F2FD;strokeColor=#1565C0;fontColor=#232F3E;verticalAlign=middle;align=center;" vertex="1" parent="c1">
+          <mxGeometry x="360" y="185" width="100" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Container 2: Security Assessment (Module 2) — orange border, top-right -->
+        <mxCell id="c2" value="Security Assessment (Module 2)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_security_identity_background;strokeColor=#E07000;fillColor=#FFF2CC;verticalAlign=top;align=left;spacingLeft=30;fontColor=#E07000;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="600" y="30" width="540" height="200" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s1" value="Security Hub" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#BF0816;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.security_hub;" vertex="1" parent="c2">
+          <mxGeometry x="60" y="70" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="GuardDuty" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#BF0816;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.guardduty;" vertex="1" parent="c2">
+          <mxGeometry x="200" y="70" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="CloudTrail" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudtrail;" vertex="1" parent="c2">
+          <mxGeometry x="340" y="70" width="48" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- Container 3: AI Engine (Module 4) — blue border, bottom-left -->
+        <mxCell id="c3" value="AI Engine (Module 4)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#147EBA;fillColor=#E3F2FD;verticalAlign=top;align=left;spacingLeft=30;fontColor=#147EBA;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="420" width="300" height="200" as="geometry" />
+        </mxCell>
+
+        <mxCell id="a1" value="Amazon Bedrock&lt;br&gt;Claude Sonnet 4" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.machinelearning;" vertex="1" parent="c3">
+          <mxGeometry x="110" y="70" width="48" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- Container 4: Tracking (Module 5) — purple border, bottom-right -->
+        <mxCell id="c4" value="Tracking (Module 5)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#9C27B0;fillColor=#F3E5F5;verticalAlign=top;align=left;spacingLeft=30;fontColor=#9C27B0;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="370" y="420" width="300" height="200" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t1" value="AWS Config" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.config;" vertex="1" parent="c4">
+          <mxGeometry x="60" y="70" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" value="CloudTrail" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudtrail;" vertex="1" parent="c4">
+          <mxGeometry x="200" y="70" width="48" height="48" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

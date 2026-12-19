@@ -1,0 +1,213 @@
+{
+  "schema_version": "1.0",
+  "account_id": "123456789012",
+  "assessment_timestamp": "2025-01-15T14:30:00Z",
+  "inventory_path": "outputs/inventory-123456789012.json",
+  "baseline_path": "src/baselines/security_baseline.json",
+  "gaps": [
+    {
+      "gap_id": "iam-wildcard-actions-admin-role",
+      "dimension": "IAM",
+      "finding": "IAM role has Action:* allowing unrestricted API access across all AWS services",
+      "severity": "CRITICAL",
+      "current_state": "Role 'AcquiredAdminRole' has policy statement with Effect:Allow, Action:*, Resource:*",
+      "required_state": "IAM roles must follow least-privilege with explicitly scoped actions per service",
+      "remediation": "Replace wildcard Action:* with specific service actions required by the workload. Use IAM Access Analyzer to identify actually-used permissions and create a scoped policy.",
+      "estimated_effort_hours": 8.0,
+      "resource_id": "arn:aws:iam::123456789012:role/AcquiredAdminRole",
+      "metadata": {
+        "policy_name": "AdministratorAccess-Custom",
+        "statement_index": 0,
+        "actions_granted": ["*"],
+        "resources": ["*"]
+      }
+    },
+    {
+      "gap_id": "network-ssh-open-to-world",
+      "dimension": "Network",
+      "finding": "Security group allows SSH (port 22) ingress from 0.0.0.0/0",
+      "severity": "CRITICAL",
+      "current_state": "Security group 'sg-0a1b2c3d4e5f67890' allows inbound TCP/22 from 0.0.0.0/0",
+      "required_state": "SSH access must be restricted to known CIDR ranges or accessed via SSM Session Manager",
+      "remediation": "Remove the 0.0.0.0/0 ingress rule on port 22. Implement AWS Systems Manager Session Manager for shell access, or restrict SSH to the corporate VPN CIDR range.",
+      "estimated_effort_hours": 2.0,
+      "resource_id": "arn:aws:ec2:us-east-1:123456789012:security-group/sg-0a1b2c3d4e5f67890",
+      "metadata": {
+        "security_group_name": "legacy-web-servers",
+        "port": 22,
+        "protocol": "tcp",
+        "cidr": "0.0.0.0/0",
+        "vpc_id": "vpc-0abc123def456789"
+      }
+    },
+    {
+      "gap_id": "encryption-ebs-unencrypted-vol",
+      "dimension": "Encryption",
+      "finding": "EBS volume attached to production instance is not encrypted",
+      "severity": "HIGH",
+      "current_state": "EBS volume 'vol-0123456789abcdef0' is unencrypted and attached to instance i-0a1b2c3d4e5f6789",
+      "required_state": "All EBS volumes must be encrypted at rest using AWS KMS (account-level default encryption enabled)",
+      "remediation": "Create an encrypted snapshot of the volume, then create a new encrypted volume from the snapshot. Replace the unencrypted volume attachment. Enable account-level EBS encryption default.",
+      "estimated_effort_hours": 4.0,
+      "resource_id": "arn:aws:ec2:us-east-1:123456789012:volume/vol-0123456789abcdef0",
+      "metadata": {
+        "volume_size_gb": 100,
+        "volume_type": "gp3",
+        "attached_instance": "i-0a1b2c3d4e5f6789",
+        "instance_name": "proptech-app-server-01"
+      }
+    },
+    {
+      "gap_id": "incident-response-no-guardduty",
+      "dimension": "IncidentResponse",
+      "finding": "Amazon GuardDuty is not enabled in the account",
+      "severity": "HIGH",
+      "current_state": "GuardDuty detector is not configured in us-east-1 or any other region",
+      "required_state": "GuardDuty must be enabled in all active regions with S3 protection and EKS audit log monitoring",
+      "remediation": "Enable GuardDuty in all active regions via the Organizations delegated administrator. Enable S3 Protection and EKS Audit Log Monitoring features. Configure findings export to a central Security Hub.",
+      "estimated_effort_hours": 3.0,
+      "resource_id": "arn:aws:guardduty:us-east-1:123456789012:detector/not-configured",
+      "metadata": {
+        "regions_checked": ["us-east-1", "us-west-2", "eu-west-1"],
+        "enabled_in_any_region": false
+      }
+    },
+    {
+      "gap_id": "encryption-rds-unencrypted",
+      "dimension": "Encryption",
+      "finding": "RDS instance storing tenant data is not encrypted at rest",
+      "severity": "HIGH",
+      "current_state": "RDS instance 'proptech-tenant-db' has StorageEncrypted=false",
+      "required_state": "All RDS instances must be encrypted at rest using AWS KMS with a customer-managed key",
+      "remediation": "Create an encrypted snapshot of the RDS instance, then restore a new encrypted instance from the snapshot. Update application connection strings to the new endpoint. Delete the unencrypted instance after validation.",
+      "estimated_effort_hours": 6.0,
+      "resource_id": "arn:aws:rds:us-east-1:123456789012:db:proptech-tenant-db",
+      "metadata": {
+        "engine": "mysql",
+        "engine_version": "8.0.35",
+        "instance_class": "db.r5.large",
+        "multi_az": true,
+        "storage_gb": 500
+      }
+    },
+    {
+      "gap_id": "logging-no-vpc-flow-logs",
+      "dimension": "Logging",
+      "finding": "VPC Flow Logs are not enabled on the production VPC",
+      "severity": "MEDIUM",
+      "current_state": "VPC 'vpc-0abc123def456789' (production) has no flow log configuration",
+      "required_state": "All VPCs must have flow logs enabled with REJECT traffic captured and sent to CloudWatch Logs or S3",
+      "remediation": "Create a VPC Flow Log on vpc-0abc123def456789 capturing REJECT traffic. Configure delivery to a CloudWatch Logs group with 90-day retention or to an S3 bucket with lifecycle policy.",
+      "estimated_effort_hours": 1.5,
+      "resource_id": "arn:aws:ec2:us-east-1:123456789012:vpc/vpc-0abc123def456789",
+      "metadata": {
+        "vpc_name": "proptech-production",
+        "subnets_count": 6,
+        "traffic_type_recommended": "REJECT"
+      }
+    },
+    {
+      "gap_id": "encryption-s3-no-default-encryption",
+      "dimension": "Encryption",
+      "finding": "S3 bucket used for document storage lacks default encryption configuration",
+      "severity": "MEDIUM",
+      "current_state": "Bucket 'proptech-tenant-documents' has no default encryption (SSE) configured",
+      "required_state": "All S3 buckets must have default encryption enabled with SSE-S3 at minimum, SSE-KMS preferred for sensitive data",
+      "remediation": "Enable default encryption on the bucket using SSE-KMS with a customer-managed key. Existing unencrypted objects will remain unencrypted — run a copy-in-place operation to encrypt them.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "arn:aws:s3:::proptech-tenant-documents",
+      "metadata": {
+        "bucket_name": "proptech-tenant-documents",
+        "versioning_enabled": false,
+        "public_access_blocked": true,
+        "object_count_estimate": 1500000
+      }
+    },
+    {
+      "gap_id": "logging-no-cloudtrail-data-events",
+      "dimension": "Logging",
+      "finding": "CloudTrail data events are not enabled for S3 and Lambda",
+      "severity": "MEDIUM",
+      "current_state": "CloudTrail trail exists but only captures management events; no data event selectors configured",
+      "required_state": "CloudTrail must capture data events for S3 object-level operations and Lambda invocations in addition to management events",
+      "remediation": "Add data event selectors to the existing CloudTrail trail for S3 object-level activity and Lambda function invocations. Consider using CloudTrail Lake for advanced querying.",
+      "estimated_effort_hours": 2.0,
+      "resource_id": "arn:aws:cloudtrail:us-east-1:123456789012:trail/proptech-mgmt-trail",
+      "metadata": {
+        "trail_name": "proptech-mgmt-trail",
+        "is_multi_region": true,
+        "has_management_events": true,
+        "has_data_events": false
+      }
+    },
+    {
+      "gap_id": "tagging-missing-required-tags",
+      "dimension": "Tagging",
+      "finding": "Multiple resources are missing required tags (Environment, Owner, CostCenter)",
+      "severity": "LOW",
+      "current_state": "47 of 132 taggable resources are missing one or more required tags from the baseline tag policy",
+      "required_state": "All resources must have the following tags: Environment, Owner, CostCenter, Project, and DataClassification",
+      "remediation": "Deploy an AWS Tag Editor bulk tagging operation to add missing required tags. Implement an SCP or tag policy via Organizations to enforce tagging on resource creation.",
+      "estimated_effort_hours": 4.0,
+      "resource_id": "arn:aws:ec2:us-east-1:123456789012:instance/multiple-resources",
+      "metadata": {
+        "total_taggable_resources": 132,
+        "non_compliant_resources": 47,
+        "missing_tags": ["Environment", "Owner", "CostCenter"],
+        "compliance_percentage": 64.4
+      }
+    },
+    {
+      "gap_id": "compliance-no-config-recorder",
+      "dimension": "Compliance",
+      "finding": "AWS Config recorder is not enabled in the account",
+      "severity": "LOW",
+      "current_state": "No AWS Config recorder or delivery channel is configured in us-east-1",
+      "required_state": "AWS Config must be enabled with a recorder capturing all resource types and delivering to a central S3 bucket",
+      "remediation": "Enable AWS Config with a recorder that captures all supported resource types. Configure a delivery channel to an S3 bucket. Deploy conformance packs aligned to the parent organization's compliance framework.",
+      "estimated_effort_hours": 2.0,
+      "resource_id": "arn:aws:config:us-east-1:123456789012:recorder/not-configured",
+      "metadata": {
+        "regions_checked": ["us-east-1"],
+        "conformance_packs_deployed": 0
+      }
+    },
+    {
+      "gap_id": "iam-stale-credentials",
+      "dimension": "IAM",
+      "finding": "IAM user has access keys unused for over 90 days",
+      "severity": "INFO",
+      "current_state": "IAM user 'svc-legacy-integration' has access key AKIA*** last used 127 days ago",
+      "required_state": "All IAM access keys must be rotated every 90 days; unused keys older than 90 days must be deactivated",
+      "remediation": "Deactivate the unused access key for 'svc-legacy-integration'. Investigate whether the integration is still needed. If active, rotate the key and update the consuming application. Consider migrating to IAM roles.",
+      "estimated_effort_hours": 1.0,
+      "resource_id": "arn:aws:iam::123456789012:user/svc-legacy-integration",
+      "metadata": {
+        "access_key_id": "AKIA**************",
+        "last_used_days_ago": 127,
+        "key_created_date": "2024-02-10T09:15:00Z",
+        "has_console_access": false
+      }
+    }
+  ],
+  "summary": {
+    "total_gaps": 11,
+    "gaps_by_dimension": {
+      "IAM": 2,
+      "Network": 1,
+      "Encryption": 3,
+      "IncidentResponse": 1,
+      "Logging": 2,
+      "Tagging": 1,
+      "Compliance": 1
+    },
+    "gaps_by_severity": {
+      "CRITICAL": 2,
+      "HIGH": 3,
+      "MEDIUM": 3,
+      "LOW": 2,
+      "INFO": 1
+    }
+  },
+  "warnings": []
+}

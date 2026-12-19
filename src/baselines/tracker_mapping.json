@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "mappings": {
+    "security group": ["securityhub-restricted-ssh", "securityhub-vpc-sg-open-only-to-authorized-ports"],
+    "iam": ["securityhub-iam-policy-no-statements-with-admin-access", "securityhub-iam-no-inline-policy-check"],
+    "encryption": ["securityhub-ec2-ebs-encryption-by-default", "securityhub-s3-bucket-server-side-encryption-enabled", "securityhub-rds-storage-encrypted"],
+    "vpc": ["securityhub-vpc-flow-logs-enabled"],
+    "cidr": ["securityhub-vpc-default-security-group-closed"],
+    "tagging": ["required-tags"],
+    "logging": ["securityhub-cloud-trail-cloud-watch-logs-enabled", "securityhub-cloudtrail-enabled"],
+    "peering": ["securityhub-vpc-peering-dns-resolution-check"],
+    "mfa": ["securityhub-iam-root-access-key-check", "securityhub-mfa-enabled-for-iam-console-access"],
+    "public access": ["securityhub-s3-bucket-public-read-prohibited", "securityhub-s3-bucket-public-write-prohibited"]
+  }
+}

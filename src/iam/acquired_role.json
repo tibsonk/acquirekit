@@ -1,0 +1,191 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "AcquireKit Module 1 (Discovery) \u2014 read-only cross-account IAM role deployed in the acquired AWS account. Trusts the parent account principal under an ExternalId condition and combines SecurityAudit + ViewOnlyAccess managed policies with an explicit Deny on all mutating actions.",
+  "Parameters": {
+    "ParentAccountId": {
+      "Type": "String",
+      "Description": "12-digit AWS account ID of the AcquireKit parent account.",
+      "AllowedPattern": "^\\d{12}$",
+      "ConstraintDescription": "ParentAccountId must be exactly 12 digits."
+    },
+    "AgentRoleArn": {
+      "Type": "String",
+      "Description": "ARN of the AcquireKitAgentExecutionRole in the parent account. Only this role may assume the read-only role.",
+      "AllowedPattern": "^arn:aws:iam::\\d{12}:role/[\\w+=,.@/-]+$",
+      "ConstraintDescription": "AgentRoleArn must be an IAM role ARN."
+    },
+    "ExternalId": {
+      "Type": "String",
+      "Description": "Shared secret enforced by the role's trust policy. Provided by AcquireKit during onboarding. Treated as a credential \u2014 never logged or shared in plaintext.",
+      "NoEcho": true,
+      "MinLength": 1,
+      "MaxLength": 1224,
+      "ConstraintDescription": "ExternalId must be a non-empty string."
+    }
+  },
+  "Resources": {
+    "AcquireKitReadOnlyRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "AcquireKitReadOnlyRole",
+        "Description": "Read-only role for AcquireKit cross-account M&A discovery.",
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AllowParentAccountAssumeWithExternalId",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Ref": "AgentRoleArn"
+                }
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "sts:ExternalId": {
+                    "Ref": "ExternalId"
+                  },
+                  "aws:PrincipalAccount": {
+                    "Ref": "ParentAccountId"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/SecurityAudit",
+          "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "AcquireKitMutationDeny",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "DenyAllExceptReadOnly",
+                  "Effect": "Deny",
+                  "Resource": "*",
+                  "NotAction": [
+                    "sts:GetCallerIdentity",
+                    "ec2:Describe*",
+                    "ec2:Get*",
+                    "ec2:Search*",
+                    "rds:Describe*",
+                    "rds:List*",
+                    "s3:Get*",
+                    "s3:List*",
+                    "iam:Get*",
+                    "iam:List*",
+                    "lambda:Get*",
+                    "lambda:List*",
+                    "ecs:Describe*",
+                    "ecs:List*",
+                    "eks:Describe*",
+                    "eks:List*",
+                    "cloudformation:Describe*",
+                    "cloudformation:Get*",
+                    "cloudformation:List*",
+                    "config:Describe*",
+                    "config:Get*",
+                    "config:List*",
+                    "resource-explorer-2:Search",
+                    "resource-explorer-2:List*",
+                    "resource-explorer-2:Get*",
+                    "ce:GetCostAndUsage",
+                    "account:ListRegions",
+                    "organizations:Describe*",
+                    "organizations:List*",
+                    "dynamodb:Describe*",
+                    "dynamodb:List*",
+                    "elasticache:Describe*",
+                    "elasticache:List*",
+                    "route53:Get*",
+                    "route53:List*",
+                    "cloudfront:Get*",
+                    "cloudfront:List*",
+                    "elasticloadbalancing:Describe*",
+                    "elasticfilesystem:Describe*",
+                    "sqs:Get*",
+                    "sqs:List*",
+                    "sns:Get*",
+                    "sns:List*",
+                    "secretsmanager:Describe*",
+                    "secretsmanager:List*",
+                    "kms:Describe*",
+                    "kms:List*",
+                    "kms:GetKeyPolicy",
+                    "kms:GetKeyRotationStatus",
+                    "ecr:Describe*",
+                    "ecr:List*",
+                    "ecr:GetRepositoryPolicy",
+                    "redshift:Describe*",
+                    "redshift:List*",
+                    "es:Describe*",
+                    "es:List*",
+                    "cloudtrail:Describe*",
+                    "cloudtrail:Get*",
+                    "cloudtrail:List*",
+                    "cloudtrail:LookupEvents",
+                    "cloudwatch:Describe*",
+                    "cloudwatch:Get*",
+                    "cloudwatch:List*",
+                    "tag:Get*",
+                    "securityhub:Get*",
+                    "securityhub:List*",
+                    "securityhub:Describe*",
+                    "guardduty:Get*",
+                    "guardduty:List*",
+                    "access-analyzer:Get*",
+                    "access-analyzer:List*",
+                    "trustedadvisor:Describe*",
+                    "trustedadvisor:Get*",
+                    "trustedadvisor:List*",
+                    "support:Describe*"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "AcquireKit"
+          },
+          {
+            "Key": "Module",
+            "Value": "Discovery"
+          },
+          {
+            "Key": "AccessPosture",
+            "Value": "ReadOnly"
+          },
+          {
+            "Key": "acquirekit:purpose",
+            "Value": "read-only-discovery"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "RoleArn": {
+      "Description": "ARN of the AcquireKit read-only role; pass this to the AcquireKit operator.",
+      "Value": {
+        "Fn::GetAtt": [
+          "AcquireKitReadOnlyRole",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": {
+          "Fn::Sub": "${AWS::StackName}-RoleArn"
+        }
+      }
+    }
+  }
+}

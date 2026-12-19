@@ -1,0 +1,178 @@
+{
+  "schema_version": "1.0",
+  "acquired_account_id": "123456789012",
+  "parent_account_id": "987654321098",
+  "analysis_timestamp": "2024-11-15T14:32:08Z",
+  "conflicts": [
+    {
+      "conflict_id": "cidr-vpc-10.0.0.0-16-overlap",
+      "conflict_type": "CIDR_OVERLAP",
+      "severity": "CRITICAL",
+      "title": "VPC CIDR 10.0.0.0/16 fully overlaps parent VPC",
+      "description": "The acquired account VPC (vpc-0abc1234def56789a) uses CIDR 10.0.0.0/16 which completely overlaps the parent account VPC (vpc-0fed9876cba54321b) also using 10.0.0.0/16. Direct VPC peering or Transit Gateway attachment is impossible without re-addressing one side.",
+      "acquired_resource_id": "vpc-0abc1234def56789a",
+      "parent_resource_id": "vpc-0fed9876cba54321b",
+      "recommended_resolution": "Re-address the acquired VPC to a non-overlapping range (e.g., 10.128.0.0/16) before establishing connectivity. Use a phased migration with temporary NAT for cross-VPC traffic during transition.",
+      "metadata": {
+        "acquired_cidr": "10.0.0.0/16",
+        "parent_cidr": "10.0.0.0/16",
+        "overlap_type": "full",
+        "region": "us-east-1"
+      }
+    },
+    {
+      "conflict_id": "cidr-subnet-10.0.1.0-24-overlap",
+      "conflict_type": "CIDR_OVERLAP",
+      "severity": "HIGH",
+      "title": "Subnet 10.0.1.0/24 overlaps parent subnet in production VPC",
+      "description": "The acquired account subnet (subnet-0aaa1111bbbb2222c) in availability zone us-east-1a uses CIDR 10.0.1.0/24 which overlaps a parent account subnet (subnet-0ddd4444eeee5555f) using the same range. Both subnets host production workloads.",
+      "acquired_resource_id": "subnet-0aaa1111bbbb2222c",
+      "parent_resource_id": "subnet-0ddd4444eeee5555f",
+      "recommended_resolution": "Migrate acquired workloads to a new subnet with a non-overlapping CIDR (e.g., 10.128.1.0/24). Update route tables and security groups to reference the new subnet after migration.",
+      "metadata": {
+        "acquired_cidr": "10.0.1.0/24",
+        "parent_cidr": "10.0.1.0/24",
+        "overlap_type": "full",
+        "availability_zone": "us-east-1a"
+      }
+    },
+    {
+      "conflict_id": "naming-s3-acme-app-logs",
+      "conflict_type": "NAMING_COLLISION",
+      "severity": "CRITICAL",
+      "title": "S3 bucket 'acme-app-logs' exists in both accounts",
+      "description": "The S3 bucket 'acme-app-logs' exists in the acquired account and is also referenced in the parent account IAM policies and application configurations. S3 bucket names are globally unique, so consolidation requires renaming one bucket and updating all references.",
+      "acquired_resource_id": "arn:aws:s3:::acme-app-logs",
+      "parent_resource_id": "arn:aws:s3:::acme-app-logs-parent",
+      "recommended_resolution": "Rename the acquired bucket to 'acme-app-logs-acquired' or adopt a unified naming convention (e.g., '{business-unit}-{env}-app-logs'). Update all application configs, IAM policies, and Lambda environment variables referencing the old name.",
+      "metadata": {
+        "bucket_name": "acme-app-logs",
+        "acquired_bucket_region": "us-east-1",
+        "parent_bucket_region": "us-east-1",
+        "objects_count_estimate": 2450000
+      }
+    },
+    {
+      "conflict_id": "naming-iam-role-AdminRole",
+      "conflict_type": "NAMING_COLLISION",
+      "severity": "HIGH",
+      "title": "IAM role 'AdminRole' exists in both accounts",
+      "description": "Both accounts have an IAM role named 'AdminRole' with different trust policies and permission boundaries. When consolidating under AWS Organizations, role name collisions can cause confusion in cross-account access patterns and audit trails.",
+      "acquired_resource_id": "arn:aws:iam::123456789012:role/AdminRole",
+      "parent_resource_id": "arn:aws:iam::987654321098:role/AdminRole",
+      "recommended_resolution": "Rename the acquired account role to 'AdminRole-acquired' or adopt a naming convention that includes the business unit (e.g., 'PropTech-AdminRole'). Update all trust policies and SAML/SSO mappings that reference the role by name.",
+      "metadata": {
+        "role_name": "AdminRole",
+        "acquired_policies": ["AdministratorAccess"],
+        "parent_policies": ["AdministratorAccess", "SecurityAudit"]
+      }
+    },
+    {
+      "conflict_id": "naming-lambda-data-processor-us-east-1",
+      "conflict_type": "NAMING_COLLISION",
+      "severity": "MEDIUM",
+      "title": "Lambda function 'data-processor' exists in same region",
+      "description": "Both accounts have a Lambda function named 'data-processor' deployed in us-east-1. While Lambda names are account-scoped, consolidation into a single account would cause a naming conflict. Both functions serve different business logic.",
+      "acquired_resource_id": "arn:aws:lambda:us-east-1:123456789012:function:data-processor",
+      "parent_resource_id": "arn:aws:lambda:us-east-1:987654321098:function:data-processor",
+      "recommended_resolution": "Adopt a prefixed naming convention during migration (e.g., 'proptech-data-processor' vs 'core-data-processor'). Update all EventBridge rules, API Gateway integrations, and Step Functions that invoke the function by name.",
+      "metadata": {
+        "function_name": "data-processor",
+        "region": "us-east-1",
+        "acquired_runtime": "python3.11",
+        "parent_runtime": "python3.11"
+      }
+    },
+    {
+      "conflict_id": "iam-wildcard-principal-trust-policy",
+      "conflict_type": "IAM_CONTRADICTION",
+      "severity": "CRITICAL",
+      "title": "Wildcard principal in acquired role trust policy",
+      "description": "The acquired account role 'CrossAccountDataRole' (arn:aws:iam::123456789012:role/CrossAccountDataRole) has a trust policy with Principal set to '*' (wildcard). This allows any AWS account to assume the role, creating an uncontrolled access path that contradicts the parent's zero-trust IAM posture.",
+      "acquired_resource_id": "arn:aws:iam::123456789012:role/CrossAccountDataRole",
+      "parent_resource_id": "",
+      "recommended_resolution": "Replace the wildcard principal with the specific account IDs or ARNs that require access. Add an aws:PrincipalOrgID condition to restrict assumptions to the organization. Enable IAM Access Analyzer to monitor external access.",
+      "metadata": {
+        "role_name": "CrossAccountDataRole",
+        "trust_principal": "*",
+        "condition_keys": [],
+        "parent_policy_requirement": "explicit_principal_with_external_id"
+      }
+    },
+    {
+      "conflict_id": "iam-external-account-trust-999988887777",
+      "conflict_type": "IAM_CONTRADICTION",
+      "severity": "HIGH",
+      "title": "External account 999988887777 trusted in role policy",
+      "description": "The acquired account role 'VendorIntegrationRole' trusts external account 999988887777 which is not part of the parent organization. This trust relationship was not documented in the acquired company's architecture docs and may represent a third-party vendor or legacy integration.",
+      "acquired_resource_id": "arn:aws:iam::123456789012:role/VendorIntegrationRole",
+      "parent_resource_id": "",
+      "recommended_resolution": "Investigate the external account relationship with the acquired team. If it is a legitimate vendor, migrate to a parent-managed vendor access pattern using IAM Roles Anywhere or a dedicated vendor account within the organization. If orphaned, revoke the trust.",
+      "metadata": {
+        "role_name": "VendorIntegrationRole",
+        "trusted_account": "999988887777",
+        "external_id_present": false,
+        "last_assumed": "2024-09-22T08:15:00Z"
+      }
+    },
+    {
+      "conflict_id": "sg-ssh-0.0.0.0-0-ingress",
+      "conflict_type": "SECURITY_GROUP_OVERLAP",
+      "severity": "CRITICAL",
+      "title": "Security group allows SSH from 0.0.0.0/0",
+      "description": "Security group 'sg-0abcdef1234567890' in the acquired account allows inbound SSH (port 22) from 0.0.0.0/0 (all IPv4 addresses). This violates the parent account's security baseline which requires SSH access restricted to corporate CIDR ranges or bastion hosts only.",
+      "acquired_resource_id": "sg-0abcdef1234567890",
+      "parent_resource_id": "",
+      "recommended_resolution": "Restrict the SSH ingress rule to the corporate VPN CIDR range (e.g., 10.200.0.0/16) or replace with AWS Systems Manager Session Manager for shell access. Remove the 0.0.0.0/0 rule immediately as a critical remediation.",
+      "metadata": {
+        "security_group_id": "sg-0abcdef1234567890",
+        "protocol": "tcp",
+        "port": 22,
+        "source_cidr": "0.0.0.0/0",
+        "parent_baseline_max_cidr": "10.200.0.0/16",
+        "associated_instances": ["i-0123456789abcdef0", "i-0fedcba9876543210"]
+      }
+    },
+    {
+      "conflict_id": "quota-eip-us-east-1-exceeded",
+      "conflict_type": "RESOURCE_QUOTA",
+      "severity": "MEDIUM",
+      "title": "Elastic IPs per region exceeds default quota when combined",
+      "description": "The acquired account uses 3 Elastic IPs and the parent account uses 5 Elastic IPs in us-east-1. The combined total of 8 exceeds the default regional quota of 5 EIPs per account. Merging workloads into a single account will require a quota increase request.",
+      "acquired_resource_id": "us-east-1:eip-allocation",
+      "parent_resource_id": "us-east-1:eip-allocation",
+      "recommended_resolution": "Submit a Service Quotas increase request for Elastic IPs in us-east-1 to at least 10 before migration. Review whether all EIPs are actively attached — release any unattached EIPs to reduce the combined count.",
+      "metadata": {
+        "resource_type": "AWS::EC2::EIP",
+        "region": "us-east-1",
+        "acquired_count": 3,
+        "parent_count": 5,
+        "combined_count": 8,
+        "default_quota": 5,
+        "quota_code": "L-0263D0A3"
+      }
+    }
+  ],
+  "summary": {
+    "total_conflicts": 9,
+    "conflicts_by_type": {
+      "CIDR_OVERLAP": 2,
+      "NAMING_COLLISION": 3,
+      "IAM_CONTRADICTION": 2,
+      "SECURITY_GROUP_OVERLAP": 1,
+      "RESOURCE_QUOTA": 1
+    },
+    "conflicts_by_severity": {
+      "CRITICAL": 4,
+      "HIGH": 3,
+      "MEDIUM": 2
+    }
+  },
+  "analysis_warnings": [
+    {
+      "analyzer": "ResourceQuotaAnalyzer",
+      "message": "Unable to retrieve Service Quotas for AWS::RDS::DBInstance in eu-west-1 — AccessDenied. Quota conflicts in that region may be underreported.",
+      "skipped_resource": null
+    }
+  ]
+}

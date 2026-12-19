@@ -1,0 +1,62 @@
+<mxfile host="app.diagrams.net" modified="2025-07-27T00:00:00.000Z" agent="5.0" version="24.0.0" type="device">
+  <diagram name="High-Level Architecture" id="high-level">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Parent Account container -->
+        <mxCell id="2" value="Parent Account" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#3F8624;fillColor=#E6F5D0;verticalAlign=top;align=left;spacingLeft=30;fontColor=#3F8624;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="200" y="150" width="500" height="280" as="geometry" />
+        </mxCell>
+        <!-- Amazon Bedrock -->
+        <mxCell id="3" value="Amazon Bedrock&lt;br&gt;(Claude Sonnet 4)" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.machinelearning;" vertex="1" parent="2">
+          <mxGeometry x="50" y="60" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- AcquireKit Agent -->
+        <mxCell id="4" value="AcquireKit Agent&lt;br&gt;(5 Modules)" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="2">
+          <mxGeometry x="220" y="60" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- AgentExecutionRole -->
+        <mxCell id="5" value="AgentExecution&lt;br&gt;Role" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#BF0816;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.iam;" vertex="1" parent="2">
+          <mxGeometry x="390" y="60" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- Acquired Account container -->
+        <mxCell id="6" value="Acquired Account" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#E07000;fillColor=#FFF2CC;verticalAlign=top;align=left;spacingLeft=30;fontColor=#E07000;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="200" y="500" width="500" height="200" as="geometry" />
+        </mxCell>
+        <!-- ReadOnlyRole -->
+        <mxCell id="7" value="AcquireKit&lt;br&gt;ReadOnlyRole" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#BF0816;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.iam;" vertex="1" parent="6">
+          <mxGeometry x="100" y="50" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- AWS Resources -->
+        <mxCell id="8" value="AWS Resources&lt;br&gt;EC2 · VPC · S3 · RDS&lt;br&gt;Lambda · IAM · ECS" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3E;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.aws_cloud;" vertex="1" parent="6">
+          <mxGeometry x="320" y="50" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- integration engineer -->
+        <mxCell id="9" value="Solutions&lt;br&gt;Architect" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3E;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.users;" vertex="1" parent="1">
+          <mxGeometry x="50" y="260" width="60" height="60" as="geometry" />
+        </mxCell>
+        <!-- Arrow: operator -> Agent -->
+        <mxCell id="10" value="invokes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;exitDx=0;exitDy=0;strokeColor=#333333;strokeWidth=1.5;fontSize=10;" edge="1" source="9" target="4" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Arrow: Agent -> Bedrock -->
+        <mxCell id="11" value="InvokeModel" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;strokeColor=#333333;strokeWidth=1.5;fontSize=10;" edge="1" source="4" target="3" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Arrow: AgentRole -> ReadOnlyRole -->
+        <mxCell id="12" value="sts:AssumeRole&lt;br&gt;+ ExternalId (1h)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;strokeColor=#333333;strokeWidth=1.5;fontSize=10;" edge="1" source="5" target="7" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Arrow: ReadOnlyRole -> Resources -->
+        <mxCell id="13" value="Read-Only APIs&lt;br&gt;Describe*, List*, Get*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;strokeColor=#333333;strokeWidth=1.5;fontSize=10;" edge="1" source="7" target="8" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Note -->
+        <mxCell id="14" value="Explicit Deny:&lt;br&gt;iam:Create*, ec2:Run*,&lt;br&gt;s3:Put*, rds:Delete*" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fontSize=10;fillColor=#FFEBEE;strokeColor=#B71C1C;fontColor=#B71C1C;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="530" y="560" width="180" height="70" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

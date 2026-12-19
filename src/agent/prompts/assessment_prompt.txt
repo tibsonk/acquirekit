@@ -1,0 +1,19 @@
+You are evaluating the security posture of an acquired AWS environment against the parent company's security baseline.
+
+## Acquired Environment Inventory
+{{ inventory }}
+
+## Parent Security Baseline
+{{ baseline }}
+
+## Task
+For each baseline dimension, identify gaps between the acquired environment's current state and the required state. Output a structured list of SecurityGap entries with:
+- dimension
+- finding
+- severity (CRITICAL | HIGH | MEDIUM | LOW | INFO)
+- current_state
+- required_state
+- remediation
+- estimated_effort_hours
+
+Be precise. Do not invent findings without evidence in the inventory.

@@ -1,0 +1,78 @@
+# AcquireKit
+
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)
+
+> **Disclaimer:** AcquireKit is an independent open-source project. It is **not an official AWS product** and is not endorsed by or supported by Amazon Web Services.
+
+AcquireKit is an open-source tool for teams doing M&A AWS integrations. It automates the assessment and integration planning of acquired company AWS environments. It compresses 4-12 weeks of manual M&A cloud integration work into under 1 week through automated discovery, security assessment, conflict detection, and Claude-powered merge plan generation.
+
+## Quick Start
+
+```bash
+pip install .
+acquirekit-discover \
+  --target-account <ACQUIRED_ACCOUNT_ID> \
+  --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_ID>:role/AcquireKitReadOnlyRole \
+  --external-id <YOUR_EXTERNAL_ID>
+```
+
+## Modules
+
+| Module | Command | Purpose | Output |
+|--------|---------|---------|--------|
+| 1. Discovery | `acquirekit-discover` | Read-only scan of acquired AWS account | `EnvironmentInventory` (JSON + MD) |
+| 2. Security | `acquirekit-assess` | Compare inventory against parent baseline | `SecurityScorecard` (JSON + MD) |
+| 3. Conflicts | `acquirekit-conflicts` | Detect CIDR overlaps, naming collisions, IAM contradictions | `ConflictReport` (JSON + MD) |
+| 4. Merge Plan | `acquirekit-plan` | AI-generated phased integration roadmap | `MergePlan` (JSON + MD + Mermaid) |
+| 5. Tracker | `acquirekit-track` | Monitor remediation progress via AWS Config | `TrackerStatus` (JSON + MD) |
+
+## Module Status
+
+| Module | Built | Tested with moto / mocks | Tested live against AWS |
+|--------|-------|--------------------------|-------------------------|
+| 1. Discovery | Yes | Yes | No |
+| 2. Security | Yes | Yes | No |
+| 3. Conflicts | Yes | Yes | No (pure computation on inventories) |
+| 4. Merge Plan | Yes | Yes (Bedrock calls mocked) | No |
+| 5. Tracker | Yes | Yes | No |
+
+The CDK stacks and deploy scripts have unit tests only and have not been deployed. Treat all modules as pre-release and review the IAM templates before use.
+
+## Architecture
+
+![AcquireKit Architecture](docs/images/readme-architecture.png)
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details including IAM trust model, data flow, and AWS service maps.
+
+## Prerequisites
+
+- Python 3.11+
+- AWS CLI configured with parent account credentials
+- Amazon Bedrock access (Claude Sonnet model)
+- Target account with `AcquireKitReadOnlyRole` deployed
+
+## Configuration
+
+Set the following environment variables:
+
+```bash
+ACQUIREKIT_REGION=us-east-1
+ACQUIREKIT_PARENT_ACCOUNT_ID=<parent account id>
+ACQUIREKIT_AGENT_ROLE_ARN=arn:aws:iam::<id>:role/AcquireKitAgentExecutionRole
+ACQUIREKIT_MODEL_ID=anthropic.claude-sonnet-4-20250514
+ACQUIREKIT_BASELINE_PATH=./src/baselines/
+ACQUIREKIT_OUTPUT_PATH=./outputs/
+```
+
+## Security
+
+AcquireKit is strictly read-only. It never modifies any resource in any AWS account. The cross-account IAM role uses SecurityAudit + ViewOnlyAccess managed policies with an explicit Deny on all mutating actions.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding standards, and pull request guidelines.
+
+## License
+
+Apache 2.0 — see [LICENSE](LICENSE) for full text.

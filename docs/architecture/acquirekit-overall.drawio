@@ -1,0 +1,192 @@
+<mxfile host="app.diagrams.net" modified="2026-06-08T00:00:00.000Z" agent="AcquireKit" version="24.0.0">
+  <diagram name="AcquireKit Overall" id="acquirekit-overall">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="960" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="AcquireKit — Overall System Architecture" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=20;fontStyle=1;fontColor=#232F3E;" vertex="1" parent="1">
+          <mxGeometry x="500" y="10" width="500" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- =============================== -->
+        <!-- Parent AWS Account              -->
+        <!-- =============================== -->
+        <mxCell id="parent-acct" value="Parent AWS Account" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=14;fontStyle=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#CD2264;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#CD2264;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="700" height="880" as="geometry" />
+        </mxCell>
+
+        <!-- Bedrock AgentCore -->
+        <mxCell id="bedrock-agent" value="Amazon Bedrock&#10;AgentCore" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="parent-acct">
+          <mxGeometry x="60" y="80" width="78" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- Claude Sonnet (Bedrock model) -->
+        <mxCell id="bedrock-claude" value="Bedrock Claude Sonnet&#10;(merge plan + assessment)" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="parent-acct">
+          <mxGeometry x="540" y="80" width="78" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- Action Groups container (5 Lambdas) -->
+        <mxCell id="action-groups" value="Lambda Action Groups" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF5E6;strokeColor=#ED7100;fontSize=12;fontStyle=1;verticalAlign=top;spacingTop=8;dashed=0;" vertex="1" parent="parent-acct">
+          <mxGeometry x="20" y="240" width="660" height="160" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m1-lambda" value="Module 1&#10;Discovery" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="action-groups">
+          <mxGeometry x="20" y="40" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="m2-lambda" value="Module 2&#10;Security" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="action-groups">
+          <mxGeometry x="148" y="40" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="m3-lambda" value="Module 3&#10;Conflicts" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="action-groups">
+          <mxGeometry x="276" y="40" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="m4-lambda" value="Module 4&#10;Merge Plan" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="action-groups">
+          <mxGeometry x="404" y="40" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="m5-lambda" value="Module 5&#10;Tracker" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="action-groups">
+          <mxGeometry x="532" y="40" width="78" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- Outputs S3 -->
+        <mxCell id="output-s3" value="Outputs S3 Bucket&#10;(JSON + Markdown)" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#7AA116;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.simple_storage_service;" vertex="1" parent="parent-acct">
+          <mxGeometry x="300" y="450" width="78" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- Parent baseline row label -->
+        <mxCell id="baseline-label" value="Parent Baseline Sources (read by Modules 2 and 4)" style="text;html=1;align=center;fontSize=11;fontStyle=2;fontColor=#666;" vertex="1" parent="parent-acct">
+          <mxGeometry x="40" y="585" width="600" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Agent Execution Role -->
+        <mxCell id="agent-exec-role" value="AcquireKit&#10;AgentExecutionRole" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management_iam;" vertex="1" parent="parent-acct">
+          <mxGeometry x="60" y="620" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="parent-config" value="AWS Config&#10;(parent baseline)" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.config;" vertex="1" parent="parent-acct">
+          <mxGeometry x="220" y="620" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="parent-orgs" value="Organizations&#10;(SCPs)" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.organizations;" vertex="1" parent="parent-acct">
+          <mxGeometry x="380" y="620" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="parent-cloudtrail" value="CloudTrail&#10;(audit)" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudtrail;" vertex="1" parent="parent-acct">
+          <mxGeometry x="540" y="620" width="78" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- =============================== -->
+        <!-- Acquired AWS Account            -->
+        <!-- =============================== -->
+        <mxCell id="acquired-acct" value="Acquired AWS Account (read-only access)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=14;fontStyle=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#147EBA;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#147EBA;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="780" y="60" width="700" height="880" as="geometry" />
+        </mxCell>
+
+        <!-- AcquireKit ReadOnly Role (top-center, entry point) -->
+        <mxCell id="ro-role" value="AcquireKit&#10;ReadOnlyRole" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management_iam;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="310" y="80" width="78" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- API surface annotation -->
+        <mxCell id="api-surface" value="Read-only API surface — Describe* / Get* / List* / Search&#10;(explicit Deny on all mutating actions)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCDFE0;strokeColor=#DD344C;fontSize=11;fontStyle=2;fontColor=#DD344C;align=center;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="60" y="220" width="580" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Services grid (4 cols x 4 rows) -->
+        <!-- Row 1 -->
+        <mxCell id="acq-vpc" value="VPC" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.vpc;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="60" y="310" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-ec2" value="EC2" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="220" y="310" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-s3" value="S3" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#7AA116;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.simple_storage_service;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="380" y="310" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-rds" value="RDS" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="540" y="310" width="78" height="78" as="geometry" />
+        </mxCell>
+        <!-- Row 2 -->
+        <mxCell id="acq-iam" value="IAM" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management_iam;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="60" y="420" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-lambda" value="Lambda" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="220" y="420" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-ecs" value="ECS" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.elastic_container_service;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="380" y="420" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-eks" value="EKS" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.elastic_kubernetes_service;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="540" y="420" width="78" height="78" as="geometry" />
+        </mxCell>
+        <!-- Row 3 -->
+        <mxCell id="acq-cfn" value="CloudFormation" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudformation;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="60" y="530" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-config" value="Config" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.config;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="220" y="530" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-cloudtrail" value="CloudTrail" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudtrail;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="380" y="530" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-ce" value="Cost Explorer" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cost_explorer;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="540" y="530" width="78" height="78" as="geometry" />
+        </mxCell>
+        <!-- Row 4 -->
+        <mxCell id="acq-securityhub" value="Security Hub" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.security_hub;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="140" y="640" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-guardduty" value="GuardDuty" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.guardduty;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="300" y="640" width="78" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="acq-rex" value="Resource&#10;Explorer" style="sketch=0;points=[];outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.resource_explorer;" vertex="1" parent="acquired-acct">
+          <mxGeometry x="460" y="640" width="78" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- =============================== -->
+        <!-- Edges (all orthogonal, rounded) -->
+        <!-- =============================== -->
+
+        <!-- AgentCore → Action Groups (down) -->
+        <mxCell id="e1" value="orchestrate&#10;action groups" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.06;entryY=0;entryDx=0;entryDy=0;strokeColor=#01A88D;strokeWidth=2;fontSize=10;fontStyle=2;fontColor=#01A88D;labelBackgroundColor=#FFFFFF;" edge="1" parent="parent-acct" source="bedrock-agent" target="action-groups">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- AgentCore → Claude (right) -->
+        <mxCell id="e2" value="InvokeModel&#10;(Module 2 + 4)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#01A88D;strokeWidth=2;fontSize=10;fontStyle=2;fontColor=#01A88D;labelBackgroundColor=#FFFFFF;" edge="1" parent="parent-acct" source="bedrock-agent" target="bedrock-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Action Groups → Outputs S3 (down) -->
+        <mxCell id="e3" value="write JSON + MD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#7AA116;strokeWidth=2;fontSize=10;fontStyle=2;fontColor=#7AA116;labelBackgroundColor=#FFFFFF;" edge="1" parent="parent-acct" source="action-groups" target="output-s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- AgentExecRole → Parent Config (read baseline) -->
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;strokeColor=#666666;strokeWidth=1.5;" edge="1" parent="parent-acct" source="agent-exec-role" target="parent-config">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="reads parent baseline" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;strokeColor=#666666;strokeWidth=1.5;fontSize=10;fontStyle=2;fontColor=#666666;labelBackgroundColor=#FFFFFF;" edge="1" parent="parent-acct" source="parent-config" target="parent-orgs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;strokeColor=#666666;strokeWidth=1.5;" edge="1" parent="parent-acct" source="parent-orgs" target="parent-cloudtrail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Cross-account: AgentExecRole → ReadOnly Role -->
+        <mxCell id="e7" value="sts:AssumeRole&#10;(ExternalId, Duration=3600)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;strokeColor=#DD344C;strokeWidth=3;fontSize=12;fontStyle=1;fontColor=#DD344C;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="agent-exec-role" target="ro-role">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="760" y="660" />
+              <mxPoint x="760" y="200" />
+              <mxPoint x="1130" y="200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ReadOnly Role → API surface annotation -->
+        <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#DD344C;strokeWidth=2;" edge="1" parent="acquired-acct" source="ro-role" target="api-surface">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

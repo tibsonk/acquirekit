@@ -1,0 +1,225 @@
+{
+  "agentName": "AcquireKit",
+  "description": "AI-powered M&A cloud environment integration tool. Discovers, assesses, and plans the integration of acquired company AWS environments.",
+  "foundationModel": "anthropic.claude-sonnet-4-20250514",
+  "agentResourceRoleArn": "arn:aws:iam::<PARENT_ACCOUNT_ID>:role/AcquireKitAgentExecutionRole",
+  "instruction": "See src/agent/prompts/system_prompt.txt",
+  "idleSessionTTLInSeconds": 1800,
+  "actionGroups": [
+    {
+      "actionGroupName": "DiscoveryTools",
+      "description": "Scan and inventory acquired AWS accounts",
+      "actionGroupExecutor": {
+        "lambda": "arn:aws:lambda:<REGION>:<ACCOUNT>:function:acquirekit-discovery"
+      },
+      "functionSchema": {
+        "functions": [
+          {
+            "name": "run_discovery",
+            "description": "Read-only scan of an acquired account.",
+            "parameters": {
+              "target_account_id": {
+                "type": "string",
+                "required": true,
+                "description": "12-digit acquired account ID"
+              },
+              "role_arn": {
+                "type": "string",
+                "required": true,
+                "description": "ARN of AcquireKitReadOnlyRole"
+              },
+              "external_id": {
+                "type": "string",
+                "required": true,
+                "description": "ExternalId for the role"
+              },
+              "regions": {
+                "type": "string",
+                "required": false,
+                "description": "Comma-separated regions"
+              },
+              "output_dir": {
+                "type": "string",
+                "required": false,
+                "description": "Output directory"
+              },
+              "include_cost_data": {
+                "type": "string",
+                "required": false,
+                "description": "true or false"
+              },
+              "cost_lookback_months": {
+                "type": "string",
+                "required": false,
+                "description": "Months of cost data"
+              },
+              "scan_profile": {
+                "type": "string",
+                "required": false,
+                "description": "core or full"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "actionGroupName": "SecurityAssessment",
+      "description": "Evaluate security posture against parent baseline",
+      "actionGroupExecutor": {
+        "lambda": "arn:aws:lambda:<REGION>:<ACCOUNT>:function:acquirekit-security"
+      },
+      "functionSchema": {
+        "functions": [
+          {
+            "name": "assess",
+            "description": "Compare an inventory against the security baseline.",
+            "parameters": {
+              "inventory_path": {
+                "type": "string",
+                "required": true,
+                "description": "Path to inventory JSON"
+              },
+              "baseline_path": {
+                "type": "string",
+                "required": true,
+                "description": "Path to baseline JSON"
+              },
+              "output_dir": {
+                "type": "string",
+                "required": false,
+                "description": "Output directory"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "actionGroupName": "ConflictDetection",
+      "description": "Identify infrastructure conflicts between accounts",
+      "actionGroupExecutor": {
+        "lambda": "arn:aws:lambda:<REGION>:<ACCOUNT>:function:acquirekit-conflicts"
+      },
+      "functionSchema": {
+        "functions": [
+          {
+            "name": "detect",
+            "description": "Find conflicts between acquired and parent inventories.",
+            "parameters": {
+              "acquired_path": {
+                "type": "string",
+                "required": true,
+                "description": "Path to acquired inventory JSON"
+              },
+              "parent_path": {
+                "type": "string",
+                "required": true,
+                "description": "Path to parent inventory JSON"
+              },
+              "output_dir": {
+                "type": "string",
+                "required": false,
+                "description": "Output directory"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "actionGroupName": "MergePlan",
+      "description": "Generate a phased integration roadmap with Claude on Bedrock",
+      "actionGroupExecutor": {
+        "lambda": "arn:aws:lambda:<REGION>:<ACCOUNT>:function:acquirekit-merge-plan"
+      },
+      "functionSchema": {
+        "functions": [
+          {
+            "name": "generate",
+            "description": "Generate a merge plan from inventory and conflict report.",
+            "parameters": {
+              "inventory_path": {
+                "type": "string",
+                "required": true,
+                "description": "Path to inventory JSON"
+              },
+              "conflicts_path": {
+                "type": "string",
+                "required": true,
+                "description": "Path to conflict report JSON"
+              },
+              "parent_account_id": {
+                "type": "string",
+                "required": true,
+                "description": "12-digit parent account ID"
+              },
+              "scorecard_path": {
+                "type": "string",
+                "required": false,
+                "description": "Path to scorecard JSON"
+              },
+              "output_dir": {
+                "type": "string",
+                "required": false,
+                "description": "Output directory"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "actionGroupName": "IntegrationTracker",
+      "description": "Monitor remediation progress",
+      "actionGroupExecutor": {
+        "lambda": "arn:aws:lambda:<REGION>:<ACCOUNT>:function:acquirekit-tracker"
+      },
+      "functionSchema": {
+        "functions": [
+          {
+            "name": "track",
+            "description": "Track remediation progress of a merge plan.",
+            "parameters": {
+              "plan_path": {
+                "type": "string",
+                "required": true,
+                "description": "Path to merge plan JSON"
+              },
+              "output_dir": {
+                "type": "string",
+                "required": false,
+                "description": "Output directory"
+              },
+              "live": {
+                "type": "string",
+                "required": false,
+                "description": "true to poll AWS Config"
+              },
+              "role_arn": {
+                "type": "string",
+                "required": false,
+                "description": "Role ARN for live mode"
+              },
+              "external_id": {
+                "type": "string",
+                "required": false,
+                "description": "ExternalId for live mode"
+              },
+              "region": {
+                "type": "string",
+                "required": false,
+                "description": "Region for live mode"
+              },
+              "mapping_table_path": {
+                "type": "string",
+                "required": false,
+                "description": "Path to mapping table"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

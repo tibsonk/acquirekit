@@ -1,0 +1,204 @@
+{
+  "_comment": "Expected EnvironmentInventory output produced by running DiscoveryScanner.run() against the moto_acquired_account fixture (task 13.1 seed). The integration test in task 13.2 masks scan_timestamp, scan_duration_seconds, and any AWS-generated IDs (vpc-*, subnet-*, i-*, sg-*, db-*, pcx-*, etc.) before comparing this file to the actual output. This file is a structural reference: counts, regions, and cross-account principals are pinned exactly; resource IDs and ARNs that AWS would assign are masked with the literal '<MASKED>' string. Several collectors (RDS, IAM, S3, Lambda, Cost, CrossAccount) are still pending implementation per tasks 6.2 / 7.1 / 7.2 / 7.3 / 7.4; the corresponding entries in this file describe the ultimate expected output and the integration test assertions in 13.2 will be tightened as those collectors land.",
+
+  "schema_version": "1.0",
+  "account_id": "123456789012",
+  "scan_timestamp": "<MASKED>",
+  "scan_duration_seconds": "<MASKED>",
+
+  "regions_scanned": ["us-east-1", "us-west-2"],
+  "regions_skipped": [],
+
+  "total_resources": 32,
+  "resources_by_type": {
+    "AWS::EC2::Instance": 15,
+    "AWS::EC2::SecurityGroup": 2,
+    "AWS::EC2::VPC": 2,
+    "AWS::IAM::Role": 5,
+    "AWS::Lambda::Function": 1,
+    "AWS::RDS::DBInstance": 3,
+    "AWS::S3::Bucket": 4
+  },
+
+  "_resources_by_region_breakdown": {
+    "_comment": "Diagnostic breakdown the integration test asserts against; not part of the EnvironmentInventory schema. Each created VPC carries exactly one default SG (auto-created by moto on create_vpc), so the per-region SG count equals the per-region created-VPC count.",
+    "us-east-1": {
+      "AWS::EC2::Instance": 10,
+      "AWS::EC2::SecurityGroup": 1,
+      "AWS::EC2::VPC": 1,
+      "AWS::RDS::DBInstance": 2,
+      "AWS::S3::Bucket": 2,
+      "AWS::Lambda::Function": 1
+    },
+    "us-west-2": {
+      "AWS::EC2::Instance": 5,
+      "AWS::EC2::SecurityGroup": 1,
+      "AWS::EC2::VPC": 1,
+      "AWS::RDS::DBInstance": 1,
+      "AWS::S3::Bucket": 2
+    },
+    "global": {
+      "AWS::IAM::Role": 5
+    }
+  },
+
+  "vpcs": [
+    {
+      "vpc_id": "<MASKED>",
+      "region": "us-east-1",
+      "cidr_block": "10.0.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [
+        {"subnet_id": "<MASKED>", "cidr_block": "10.0.1.0/24", "availability_zone": "us-east-1a", "is_public": true},
+        {"subnet_id": "<MASKED>", "cidr_block": "10.0.2.0/24", "availability_zone": "us-east-1b", "is_public": false}
+      ],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": [],
+      "tags": {"Name": "acme-prod-vpc"}
+    },
+    {
+      "vpc_id": "<MASKED>",
+      "region": "us-west-2",
+      "cidr_block": "10.1.0.0/16",
+      "additional_cidr_blocks": [],
+      "is_default": false,
+      "subnets": [
+        {"subnet_id": "<MASKED>", "cidr_block": "10.1.1.0/24", "availability_zone": "us-west-2a", "is_public": false},
+        {"subnet_id": "<MASKED>", "cidr_block": "10.1.2.0/24", "availability_zone": "us-west-2b", "is_public": false}
+      ],
+      "nat_gateway_ids": [],
+      "peering_connection_ids": ["<MASKED>"],
+      "tags": {"Name": "acme-data-vpc"}
+    }
+  ],
+
+  "iam_roles": [
+    {
+      "role_name": "AcmeAppRole",
+      "arn": "arn:aws:iam::123456789012:role/AcmeAppRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::123456789012:root"}, "Action": "sts:AssumeRole"}
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "AcmeLambdaRole",
+      "arn": "arn:aws:iam::123456789012:role/AcmeLambdaRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "AcmeEc2Role",
+      "arn": "arn:aws:iam::123456789012:role/AcmeEc2Role",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {"Effect": "Allow", "Principal": {"Service": "ec2.amazonaws.com"}, "Action": "sts:AssumeRole"}
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "AcmeAnalyticsRole",
+      "arn": "arn:aws:iam::123456789012:role/AcmeAnalyticsRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::123456789012:root"}, "Action": "sts:AssumeRole"}
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    },
+    {
+      "role_name": "AcmePartnerAuditRole",
+      "arn": "arn:aws:iam::123456789012:role/AcmePartnerAuditRole",
+      "trust_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::999988887777:root"}, "Action": "sts:AssumeRole"}
+        ]
+      },
+      "attached_managed_policies": [],
+      "inline_policy_names": [],
+      "last_used_at": null,
+      "last_used_region": null,
+      "tags": {}
+    }
+  ],
+
+  "cost_summary": null,
+
+  "cross_account_references": [
+    {
+      "source_resource_arn": "arn:aws:iam::123456789012:role/AcmePartnerAuditRole",
+      "source_resource_type": "AWS::IAM::Role",
+      "foreign_account_id": "999988887777",
+      "relationship": "iam_trust_principal",
+      "detail": "IAM role AcmePartnerAuditRole trusts arn:aws:iam::999988887777:root"
+    },
+    {
+      "source_resource_arn": "arn:aws:s3:::acme-shared-with-partner-east-1",
+      "source_resource_type": "AWS::S3::Bucket",
+      "foreign_account_id": "999988887777",
+      "relationship": "s3_bucket_policy_principal",
+      "detail": "S3 bucket acme-shared-with-partner-east-1 grants access to arn:aws:iam::999988887777:root"
+    }
+  ],
+
+  "warnings": [],
+
+  "_resource_ids_summary": {
+    "_comment": "Resources the integration test should find by ID. IDs that AWS would generate are masked; deterministic identifiers (bucket names, role names, function names, RDS identifiers) are pinned. The peering connection's AccepterVpcInfo.OwnerId equals the foreign account ID — the integration test asserts this directly off the EC2 describe response.",
+    "iam_role_names": [
+      "AcmeAppRole",
+      "AcmeLambdaRole",
+      "AcmeEc2Role",
+      "AcmeAnalyticsRole",
+      "AcmePartnerAuditRole"
+    ],
+    "s3_bucket_names": [
+      "acme-app-logs-east-1",
+      "acme-shared-with-partner-east-1",
+      "acme-data-archive-west-2",
+      "acme-backups-west-2"
+    ],
+    "rds_db_instance_identifiers": [
+      "acme-mysql-prod",
+      "acme-postgres-prod",
+      "acme-postgres-data"
+    ],
+    "lambda_function_names": [
+      "AcmeOrderProcessor"
+    ],
+    "vpc_cidr_blocks": [
+      "10.0.0.0/16",
+      "10.1.0.0/16"
+    ],
+    "vpc_peering_accepter_owner_ids": ["999988887777"]
+  }
+}

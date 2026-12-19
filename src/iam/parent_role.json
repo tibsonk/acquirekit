@@ -1,0 +1,87 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "AcquireKit parent baseline reader role. Read-only role in the parent account, assumed only by AcquireKitAgentExecutionRole to inventory the parent environment for conflict detection.",
+  "Parameters": {
+    "AgentRoleArn": {
+      "Type": "String",
+      "Description": "ARN of AcquireKitAgentExecutionRole in this account.",
+      "AllowedPattern": "^arn:aws:iam::\\d{12}:role/[\\w+=,.@/-]+$"
+    }
+  },
+  "Resources": {
+    "AcquireKitParentReaderRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "AcquireKitParentReaderRole",
+        "Description": "Read-only role used to read the parent baseline.",
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AllowAgentRole",
+              "Effect": "Allow",
+              "Principal": { "AWS": { "Ref": "AgentRoleArn" } },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/SecurityAudit",
+          "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "AcquireKitParentMutationDeny",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "DenyAllExceptReadOnly",
+                  "Effect": "Deny",
+                  "Resource": "*",
+                  "NotAction": [
+                    "sts:GetCallerIdentity",
+                    "ec2:Describe*",
+                    "ec2:Get*",
+                    "rds:Describe*",
+                    "rds:List*",
+                    "s3:Get*",
+                    "s3:List*",
+                    "iam:Get*",
+                    "iam:List*",
+                    "lambda:Get*",
+                    "lambda:List*",
+                    "ecs:Describe*",
+                    "ecs:List*",
+                    "eks:Describe*",
+                    "eks:List*",
+                    "cloudformation:Describe*",
+                    "cloudformation:Get*",
+                    "cloudformation:List*",
+                    "config:Describe*",
+                    "config:Get*",
+                    "config:List*",
+                    "organizations:Describe*",
+                    "organizations:List*",
+                    "tag:Get*"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          { "Key": "Project", "Value": "AcquireKit" },
+          { "Key": "AccessPosture", "Value": "ReadOnly" }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "RoleArn": {
+      "Description": "ARN of the parent baseline reader role.",
+      "Value": { "Fn::GetAtt": ["AcquireKitParentReaderRole", "Arn"] }
+    }
+  }
+}
