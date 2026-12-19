@@ -107,6 +107,10 @@ jobs:
           mkdir -p /tmp/layer/python
           ACQUIREKIT_LAYER_DIR=/tmp/layer make check-iac
 
+      # These tests skip when cfn-guard is not on PATH (the test job has none), so run them here.
+      - name: Run the cfn-guard tests
+        run: pytest tests/unit/test_guard_rules.py -o addopts="" -q
+
   docs:
     runs-on: ubuntu-latest
     steps:
