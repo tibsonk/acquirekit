@@ -1,0 +1,176 @@
+[
+  {
+    "target": "discovery",
+    "function": "acquirekit-discovery",
+    "module": "discovery",
+    "tool": {
+      "name": "run_discovery",
+      "description": "Read-only scan of one acquired AWS account. Returns an inventory summary and the s3:// URIs of the inventory JSON and Markdown.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target_account_id": {
+            "type": "string",
+            "description": "12-digit ID of the acquired account."
+          },
+          "role_arn": {
+            "type": "string",
+            "description": "ARN of AcquireKitReadOnlyRole in the acquired account."
+          },
+          "account_alias": {
+            "type": "string",
+            "description": "Alias of the acquired account. The Lambda reads its ExternalId from Secrets Manager. Never ask for or pass an ExternalId."
+          },
+          "regions": {
+            "type": "string",
+            "description": "Comma-separated regions. Omit to scan every enabled region."
+          },
+          "include_cost_data": {
+            "type": "boolean",
+            "description": "Read Cost Explorer data. Default true."
+          },
+          "cost_lookback_months": {
+            "type": "integer",
+            "description": "Months of cost data, 1 to 12. Default 3."
+          },
+          "scan_profile": {
+            "type": "string",
+            "description": "core (13 services) or full (core plus 14 extended).",
+            "enum": [
+              "core",
+              "full"
+            ]
+          }
+        },
+        "required": [
+          "target_account_id",
+          "role_arn",
+          "account_alias"
+        ]
+      }
+    }
+  },
+  {
+    "target": "security",
+    "function": "acquirekit-security",
+    "module": "security",
+    "tool": {
+      "name": "assess",
+      "description": "Compare an inventory against the security baseline. Returns the gap counts by severity and the location of the scorecard.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "inventory_path": {
+            "type": "string",
+            "description": "Inventory JSON: s3:// URI in the outputs bucket, as returned by the earlier tool."
+          },
+          "baseline_path": {
+            "type": "string",
+            "description": "Baseline JSON as an s3:// URI. Omit to use the bundled baseline."
+          }
+        },
+        "required": [
+          "inventory_path"
+        ]
+      }
+    }
+  },
+  {
+    "target": "conflicts",
+    "function": "acquirekit-conflicts",
+    "module": "conflicts",
+    "tool": {
+      "name": "detect",
+      "description": "Find CIDR overlaps, naming collisions and IAM contradictions between the acquired and the parent inventory.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "acquired_path": {
+            "type": "string",
+            "description": "Acquired-account inventory JSON: s3:// URI in the outputs bucket, as returned by the earlier tool."
+          },
+          "parent_path": {
+            "type": "string",
+            "description": "Parent inventory JSON: s3:// URI in the outputs bucket, as returned by the earlier tool."
+          }
+        },
+        "required": [
+          "acquired_path",
+          "parent_path"
+        ]
+      }
+    }
+  },
+  {
+    "target": "merge-plan",
+    "function": "acquirekit-merge-plan",
+    "module": "merge_plan",
+    "tool": {
+      "name": "generate",
+      "description": "Generate a phased integration plan from the inventory, conflicts and (optionally) the security scorecard.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "inventory_path": {
+            "type": "string",
+            "description": "Acquired inventory JSON: s3:// URI in the outputs bucket, as returned by the earlier tool."
+          },
+          "conflicts_path": {
+            "type": "string",
+            "description": "Conflict report JSON: s3:// URI in the outputs bucket, as returned by the earlier tool."
+          },
+          "parent_account_id": {
+            "type": "string",
+            "description": "12-digit ID of the parent account."
+          },
+          "scorecard_path": {
+            "type": "string",
+            "description": "Security scorecard JSON (optional): s3:// URI in the outputs bucket, as returned by the earlier tool."
+          }
+        },
+        "required": [
+          "inventory_path",
+          "conflicts_path",
+          "parent_account_id"
+        ]
+      }
+    }
+  },
+  {
+    "target": "tracker",
+    "function": "acquirekit-tracker",
+    "module": "tracker",
+    "tool": {
+      "name": "track",
+      "description": "Report remediation progress against a merge plan. Live mode reads AWS Config and CloudTrail signals from the acquired account.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "plan_path": {
+            "type": "string",
+            "description": "Merge plan JSON: s3:// URI in the outputs bucket, as returned by the earlier tool."
+          },
+          "live": {
+            "type": "boolean",
+            "description": "Read live signals. Default false."
+          },
+          "role_arn": {
+            "type": "string",
+            "description": "AcquireKitReadOnlyRole ARN (live mode only)."
+          },
+          "account_alias": {
+            "type": "string",
+            "description": "Alias of the acquired account (live mode only). The Lambda reads its ExternalId from Secrets Manager."
+          },
+          "region": {
+            "type": "string",
+            "description": "Region to read signals from (live mode only)."
+          }
+        },
+        "required": [
+          "plan_path"
+        ]
+      }
+    }
+  }
+]

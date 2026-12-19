@@ -2466,12 +2466,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 # ---------------------------------------------------------------------------
-# AgentCore action group entry point
+# AgentCore Gateway Lambda target entry point
 # ---------------------------------------------------------------------------
 
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
-    """AgentCore action group entry point for ``ConflictDetection.detect``.
+    """AgentCore Gateway Lambda target for ``ConflictDetection.detect``.
 
     Parameters: ``acquired_path`` and ``parent_path`` (required),
     ``output_dir`` (default ``/tmp/outputs``). Makes no AWS API calls.
@@ -2484,7 +2484,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     )
     from src.outputs.conflict_renderer import ConflictReportRenderer
 
-    params = parse_parameters(event)
+    params = parse_parameters(event, context, tool="detect")
     require(params, "acquired_path", "parent_path")
     output_dir = Path(params.get("output_dir") or DEFAULT_OUTPUT_DIR)
     acquired = _load_acquired_inventory(Path(params["acquired_path"]))
@@ -2500,7 +2500,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         "json_path": str(json_path),
         "markdown_path": str(markdown_path),
     }
-    return build_response(event, "ConflictDetection", "detect", payload)
+    return build_response(params, payload)
 
 
 if __name__ == "__main__":

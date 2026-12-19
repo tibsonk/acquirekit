@@ -3418,15 +3418,15 @@ def main() -> None:
 
 
 # ---------------------------------------------------------------------------
-# AgentCore action group entry point
+# AgentCore Gateway Lambda target entry point
 # ---------------------------------------------------------------------------
 
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
-    """AgentCore action group entry point for ``SecurityAssessment.assess``.
+    """AgentCore Gateway Lambda target for ``SecurityAssessment.assess``.
 
-    Parameters: ``inventory_path`` and ``baseline_path`` (required),
-    ``output_dir`` (default ``/tmp/outputs``). Live mode is not exposed.
+    Arguments: ``inventory_path`` (required) and ``baseline_path`` (default: the
+    bundled ``security_baseline.json``). Live mode is not exposed.
     Input and output errors raise ``ValueError`` / ``RuntimeError``.
     """
     from src.agent.lambda_utils import (
@@ -3436,13 +3436,16 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         require,
     )
 
-    params = parse_parameters(event)
-    require(params, "inventory_path", "baseline_path")
+    params = parse_parameters(event, context, tool="assess")
+    require(params, "inventory_path")
     output_dir = Path(params.get("output_dir") or DEFAULT_OUTPUT_DIR)
+    baseline_path = params.get("baseline_path") or str(
+        Path(__file__).resolve().parents[2] / "baselines" / "security_baseline.json"
+    )
     try:
         scorecard = SecurityAssessor().assess(
             inventory_path=Path(params["inventory_path"]),
-            baseline_path=Path(params["baseline_path"]),
+            baseline_path=Path(baseline_path),
             output_dir=output_dir,
         )
     except SystemExit as exc:
@@ -3452,7 +3455,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         "gaps_by_severity": {str(k): v for k, v in scorecard.summary.gaps_by_severity.items()},
         "output_dir": str(output_dir),
     }
-    return build_response(event, "SecurityAssessment", "assess", payload)
+    return build_response(params, payload)
 
 
 if __name__ == "__main__":

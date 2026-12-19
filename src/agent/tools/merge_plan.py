@@ -1054,12 +1054,12 @@ def cli_main() -> None:
 
 
 # ---------------------------------------------------------------------------
-# AgentCore action group entry point
+# AgentCore Gateway Lambda target entry point
 # ---------------------------------------------------------------------------
 
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
-    """AgentCore action group entry point for ``MergePlan.generate``.
+    """AgentCore Gateway Lambda target for ``MergePlan.generate``.
 
     Parameters: ``inventory_path``, ``conflicts_path``, ``parent_account_id``
     (required); ``scorecard_path``, ``output_dir`` (default ``/tmp/outputs``).
@@ -1071,7 +1071,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         require,
     )
 
-    params = parse_parameters(event)
+    params = parse_parameters(event, context, tool="generate")
     require(params, "inventory_path", "conflicts_path", "parent_account_id")
     output_dir = Path(params.get("output_dir") or DEFAULT_OUTPUT_DIR)
     scorecard: SecurityScorecard | None = None
@@ -1098,7 +1098,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         "attempts_used": result.attempts_used,
         "paths": {fmt: str(p) for fmt, p in paths.items()},
     }
-    return build_response(event, "MergePlan", "generate", payload)
+    return build_response(params, payload)
 
 
 if __name__ == "__main__":

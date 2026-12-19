@@ -2552,25 +2552,14 @@ def _build_agentcore_event(
     output_dir: Path,
     regions: tuple[str, ...] = _FIXTURE_REGIONS,
 ) -> dict[str, Any]:
-    """Build a minimal AgentCore action-group invocation event.
-
-    AgentCore wraps every parameter as ``{"name": str, "value": str}``
-    regardless of the underlying field type (cf.
-    :func:`src.agent.tools.discovery._build_request_from_event`). We mirror
-    that wire shape exactly so the test exercises the same coercion path
-    a real AgentCore call would.
-    """
+    """Build the flat argument map an AgentCore Gateway passes to the Lambda."""
     return {
-        "actionGroup": "DiscoveryTools",
-        "function": "run_discovery",
-        "parameters": [
-            {"name": "target_account_id", "value": _FIXTURE_ACCOUNT_ID},
-            {"name": "role_arn", "value": _FIXTURE_ROLE_ARN},
-            {"name": "account_alias", "value": "acquired-co"},
-            {"name": "regions", "value": ",".join(regions)},
-            {"name": "output_dir", "value": str(output_dir)},
-            {"name": "include_cost_data", "value": "false"},
-        ],
+        "target_account_id": _FIXTURE_ACCOUNT_ID,
+        "role_arn": _FIXTURE_ROLE_ARN,
+        "account_alias": "acquired-co",
+        "regions": ",".join(regions),
+        "output_dir": str(output_dir),
+        "include_cost_data": False,
     }
 
 
@@ -2584,20 +2573,12 @@ def test_lambda_handler_happy_path_returns_agentcore_response_shape(
     moto_acquired_account: dict[str, Any],
     tmp_path: Path,
 ) -> None:
-    """``lambda_handler`` returns the AgentCore response shape and writes artefacts.
+    """``lambda_handler`` returns the scan summary and writes artefacts.
 
-    The AgentCore action-group response contract requires:
+    The AgentCore Gateway passes the returned object on as the tool result, so
+    the handler returns the summary dict itself, not an action-group envelope.
 
-    * ``messageVersion == "1.0"``.
-    * ``response.actionGroup`` echoes the request's ``actionGroup``
-      (here ``"DiscoveryTools"``).
-    * ``response.function`` echoes the request's ``function``
-      (here ``"run_discovery"``).
-    * ``response.functionResponse.responseBody["application/json"].body``
-      is a JSON-encoded **string** — AgentCore does not accept nested
-      dicts at the body slot because the LLM consumes it directly.
-
-    The decoded body must contain six fields (Requirement 9.5):
+    The result must contain six fields (Requirement 9.5):
     ``account_id``, ``total_resources``, ``regions_scanned``,
     ``warning_count``, ``json_path``, ``markdown_path``. The two path
     fields must point at files that actually exist on disk after the
@@ -2611,19 +2592,8 @@ def test_lambda_handler_happy_path_returns_agentcore_response_shape(
 
     response = lambda_handler(event, context=None)
 
-    # AgentCore envelope shape.
-    assert response["messageVersion"] == "1.0"
-    inner = response["response"]
-    assert inner["actionGroup"] == "DiscoveryTools"
-    assert inner["function"] == "run_discovery"
-
-    body_raw = inner["functionResponse"]["responseBody"]["application/json"]["body"]
-    assert isinstance(body_raw, str), (
-        f"AgentCore expects responseBody.application/json.body to be a JSON "
-        f"string, got {type(body_raw).__name__}"
-    )
-
-    body = json.loads(body_raw)
+    # The Gateway passes the returned object on as the tool result.
+    body = response
 
     expected_keys = {
         "account_id",
@@ -2771,9 +2741,7 @@ def test_lambda_handler_and_cli_main_produce_identical_inventory(
     # --- Lambda invocation --------------------------------------------------
     event = _build_agentcore_event(output_dir=lambda_dir)
     response = lambda_handler(event, context=None)
-    body = json.loads(
-        response["response"]["functionResponse"]["responseBody"]["application/json"]["body"]
-    )
+    body = response
     lambda_inventory = json.loads(Path(body["json_path"]).read_text())
 
     # --- CLI invocation -----------------------------------------------------

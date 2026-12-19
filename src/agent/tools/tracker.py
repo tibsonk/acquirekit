@@ -957,12 +957,12 @@ def cli_main() -> None:
 
 
 # ---------------------------------------------------------------------------
-# AgentCore action group entry point
+# AgentCore Gateway Lambda target entry point
 # ---------------------------------------------------------------------------
 
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
-    """AgentCore action group entry point for ``IntegrationTracker.track``.
+    """AgentCore Gateway Lambda target for ``IntegrationTracker.track``.
 
     Parameters: ``plan_path`` (required); ``output_dir`` (default
     ``/tmp/outputs``), ``live``, ``role_arn``, ``account_alias`` (live mode: the ExternalId is read
@@ -978,7 +978,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         require,
     )
 
-    params = parse_parameters(event)
+    params = parse_parameters(event, context, tool="track")
     require(params, "plan_path")
     request = TrackerRequest(
         plan_path=Path(params["plan_path"]),
@@ -1006,7 +1006,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         "json_path": str(result.json_path),
         "markdown_path": str(result.markdown_path),
     }
-    return build_response(event, "IntegrationTracker", "track", payload)
+    return build_response(params, payload)
 
 
 if __name__ == "__main__":

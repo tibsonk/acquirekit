@@ -78,7 +78,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.agent.errors import RegionEnumerationError
 from src.agent.external_id import resolve_external_id
-from src.agent.lambda_utils import DEFAULT_OUTPUT_DIR
+from src.agent.lambda_utils import (
+    DEFAULT_OUTPUT_DIR,
+    build_response,
+    parse_parameters,
+    require,
+)
 from src.agent.session import SessionManager
 from src.outputs.renderer import InventoryRenderer
 from src.outputs.schemas.inventory_schema import (
@@ -6759,28 +6764,24 @@ _T = TypeVar("_T")
 
 
 # ---------------------------------------------------------------------------
-# lambda_handler — AgentCore action group entry point (task 11.1)
-# (design.md §"As a Bedrock AgentCore action group";
-#  Requirements 9.1, 9.2, 9.4, 9.5, 12.1, 12.4)
+# lambda_handler: AgentCore Gateway Lambda target (tool ``run_discovery``)
 # ---------------------------------------------------------------------------
 
 
-# AgentCore parameters arrive as ``[{"name": ..., "value": ...}]`` regardless
-# of the underlying field type — every value is a string. The coercion
-# helpers below normalise those strings back into the Python types
+# A model may send booleans and lists as strings ("true", "us-east-1,eu-west-1").
+# The coercion helpers below normalise them into the Python types
 # ``DiscoveryRequest`` expects.
 _TRUE_TOKENS: frozenset[str] = frozenset({"true", "1", "yes", "y", "on"})
 
 
 def _coerce_bool(value: Any) -> bool:
-    """Coerce an AgentCore string parameter to ``bool``.
+    """Coerce an tool argument to ``bool``.
 
-    AgentCore wraps every parameter value as a string, so a checkbox-style
-    boolean comes through as ``"true"`` / ``"false"``. We accept the common
+    A model may send a boolean as a string, so it can arrive as ``"true"`` / ``"false"``. We accept the common
     affirmative tokens (``true`` / ``1`` / ``yes`` / ``y`` / ``on``,
     case-insensitive) as ``True``; everything else is ``False``. Native
     Python bools are passed through unchanged for callers that bypass the
-    string-only convention.
+    string convention.
     """
     if isinstance(value, bool):
         return value
@@ -6790,13 +6791,13 @@ def _coerce_bool(value: Any) -> bool:
 
 
 def _coerce_regions(value: Any) -> list[str] | None:
-    """Coerce an AgentCore region parameter into ``list[str] | None``.
+    """Coerce an region argument into ``list[str] | None``.
 
     Accepts:
 
     * ``None`` → ``None`` (let the scanner enumerate every enabled region).
     * ``list[str]`` → returned as-is after stripping whitespace.
-    * ``str`` → split on commas (the canonical AgentCore textual encoding
+    * ``str`` → split on commas (the canonical textual encoding
       for list parameters). Empty strings (after strip) are dropped; an
       input that is empty / whitespace-only collapses to ``None`` so a
       missing-list and an empty-list-in-string look identical to the
@@ -6815,29 +6816,14 @@ def _coerce_regions(value: Any) -> list[str] | None:
     raise ValueError(f"regions parameter must be list[str] or str, got {type(value).__name__}")
 
 
-def _build_request_from_event(event: dict[str, Any]) -> DiscoveryRequest:
-    """Map an AgentCore ``event["parameters"]`` list to a ``DiscoveryRequest``.
+def _build_request_from_params(params: dict[str, Any]) -> DiscoveryRequest:
+    """Map the Gateway tool arguments to a ``DiscoveryRequest``.
 
-    AgentCore action group invocations carry parameters as a
-    ``list[{"name", "value"}]``. We collapse that into a name → value dict,
-    coerce string-typed values back into the Python types
-    ``DiscoveryRequest`` expects, and let the model's
-    ``model_validator`` enforce the ExternalId / ARN / account-id
-    invariants (Requirement 1.7 / 10.1 / 10.2; Properties 5, 7) before any
-    AWS client is constructed.
-
-    ``output_dir`` defaults to ``/tmp/outputs`` here — the only writable
-    path inside an AWS Lambda execution environment (Requirement 9.4).
+    The ``DiscoveryRequest`` validator enforces the ExternalId / ARN /
+    account-id invariants before any AWS client is constructed. ``output_dir``
+    defaults to ``/tmp/outputs``, the only writable path in Lambda.
     """
-    params: dict[str, Any] = {}
-    for entry in event.get("parameters", []) or []:
-        if not isinstance(entry, dict):
-            continue
-        name = entry.get("name")
-        if not isinstance(name, str) or name == "":
-            continue
-        params[name] = entry.get("value")
-
+    require(params, "target_account_id", "role_arn", "account_alias")
     kwargs: dict[str, Any] = {
         "target_account_id": params["target_account_id"],
         "role_arn": params["role_arn"],
@@ -6845,132 +6831,55 @@ def _build_request_from_event(event: dict[str, Any]) -> DiscoveryRequest:
         # alias and the Lambda reads the secret from Secrets Manager.
         "external_id": resolve_external_id(params.get("account_alias")),
     }
-
     if "regions" in params:
         kwargs["regions"] = _coerce_regions(params["regions"])
-
-    # Lambda's writable filesystem is /tmp; default there when the caller
-    # does not pass an explicit output_dir (Requirement 9.4).
     kwargs["output_dir"] = params.get("output_dir") or DEFAULT_OUTPUT_DIR
-
     if "include_cost_data" in params:
         kwargs["include_cost_data"] = _coerce_bool(params["include_cost_data"])
-
     if "cost_lookback_months" in params:
-        # int(...) raises ValueError on garbage strings; we let that
-        # propagate to the AgentCore caller as a 500 — a malformed integer
-        # is a programming error, not a transient failure.
         kwargs["cost_lookback_months"] = int(params["cost_lookback_months"])
-
     if "scan_profile" in params:
         kwargs["scan_profile"] = params["scan_profile"]
-
     return DiscoveryRequest(**kwargs)
 
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
-    """AgentCore action group entry point for ``DiscoveryTools.run_discovery``.
+    """AgentCore Gateway Lambda target for the ``run_discovery`` tool.
 
-    Implements the response shape from ``design.md`` §"As a Bedrock
-    AgentCore action group". The handler:
+    ``event`` is the flat map of tool arguments: ``target_account_id``,
+    ``role_arn`` and ``account_alias`` (required), and optionally ``regions``
+    (comma-separated), ``include_cost_data``, ``cost_lookback_months`` and
+    ``scan_profile``. The ExternalId is never an argument: it is read from
+    Secrets Manager by ``account_alias``.
 
-    1. Parses ``event["parameters"]`` (a ``list[{"name", "value"}]``) into
-       a :class:`DiscoveryRequest`. ``output_dir`` defaults to
-       ``/tmp/outputs`` — the only writable path inside the Lambda
-       execution environment (Requirement 9.4).
-    2. Drives :meth:`DiscoveryScanner.run` against a fresh
-       :class:`SessionManager`. ``DiscoveryRequest`` validation runs
-       *before* any AWS API call, so ExternalId / ARN / account-id
-       mismatches surface as ``pydantic.ValidationError`` here
-       (Requirement 1.7 / 10.1 / 10.2; Properties 5, 7).
-    3. Persists the populated :class:`EnvironmentInventory` to disk via
-       :class:`InventoryRenderer.write_json` and ``write_markdown`` at the
-       paths reported on :class:`DiscoveryResult`. The scanner itself
-       returns the *intended* paths; the handler is responsible for the
-       actual file writes (per task 11.1).
-    4. Returns the AgentCore action-group response shape with a
-       ``responseBody.application/json.body`` payload containing
-       ``account_id``, ``total_resources``, ``regions_scanned``,
-       ``warning_count``, ``json_path``, and ``markdown_path``
-       (Requirements 9.5, 12.1, 12.4).
+    Fatal errors from the scanner (:class:`~src.agent.errors.STSAssumeRoleError`,
+    :class:`~src.agent.errors.RegionEnumerationError`) propagate. The Gateway
+    reports them to the caller as a tool error.
 
-    Fatal errors from the scanner —
-    :class:`~src.agent.errors.STSAssumeRoleError` and
-    :class:`~src.agent.errors.RegionEnumerationError` — are allowed to
-    propagate. AWS Lambda surfaces them to the AgentCore agent as a 500
-    with the exception message, which is the correct behaviour per
-    Requirement 5.7: a discovery scan that cannot assume the role or
-    enumerate regions has nothing useful to report.
-
-    Args:
-        event: AgentCore Lambda invocation event. Expected shape::
-
-            {
-                "actionGroup": "DiscoveryTools",
-                "function": "run_discovery",
-                "parameters": [
-                    {"name": "target_account_id", "value": "987654321098"},
-                    {
-                        "name": "role_arn",
-                        "value": "arn:aws:iam::987654321098:role/AcquireKitReadOnlyRole",
-                    },
-                    {"name": "account_alias", "value": "acquired-co"},
-                    # optional:
-                    {"name": "regions", "value": "us-east-1,us-west-2"},
-                    {"name": "output_dir", "value": "/tmp/outputs"},
-                    {"name": "include_cost_data", "value": "true"},
-                    {"name": "cost_lookback_months", "value": "3"},
-                ],
-            }
-
-        context: AWS Lambda context object. Unused — present for the
-            standard ``handler(event, context)`` signature.
-
-    Returns:
-        A dict with the AgentCore action-group response shape. The
-        ``body`` key under ``responseBody.application/json`` is a
-        ``json.dumps`` string (not a nested dict) — AgentCore expects the
-        response body to be string-typed so the LLM can read it directly.
+    Returns the scan summary: ``account_id``, ``total_resources``,
+    ``regions_scanned``, ``warning_count``, ``json_path``, ``markdown_path``.
+    In deployed mode the paths are ``s3://`` URIs of the outputs bucket.
     """
-    request = _build_request_from_event(event)
+    params = parse_parameters(event, context, tool="run_discovery")
+    request = _build_request_from_params(params)
 
     scanner = DiscoveryScanner(session=SessionManager())
     result = scanner.run(request)
 
-    # The scanner reports the *intended* artefact paths on DiscoveryResult;
-    # the handler is responsible for actually writing them (task 11.1). We
-    # let any OutputWriteError propagate — Lambda surfaces it as a 500 and
-    # the in-memory inventory is recoverable from the exception's
-    # ``inventory`` attribute (per ``OutputWriteError`` contract).
+    # The scanner reports the *intended* artefact paths; the handler writes them.
     renderer = InventoryRenderer()
     renderer.write_json(result.inventory, Path(result.json_path))
     renderer.write_markdown(result.inventory, Path(result.markdown_path))
 
-    body = json.dumps(
-        {
-            "account_id": result.inventory.account_id,
-            "total_resources": result.inventory.total_resources,
-            "regions_scanned": result.inventory.regions_scanned,
-            "warning_count": len(result.inventory.warnings),
-            "json_path": result.json_path,
-            "markdown_path": result.markdown_path,
-        }
-    )
-
-    return {
-        "messageVersion": "1.0",
-        "response": {
-            "actionGroup": event.get("actionGroup", "DiscoveryTools"),
-            "function": event.get("function", "run_discovery"),
-            "functionResponse": {
-                "responseBody": {
-                    "application/json": {
-                        "body": body,
-                    }
-                }
-            },
-        },
+    payload = {
+        "account_id": result.inventory.account_id,
+        "total_resources": result.inventory.total_resources,
+        "regions_scanned": result.inventory.regions_scanned,
+        "warning_count": len(result.inventory.warnings),
+        "json_path": result.json_path,
+        "markdown_path": result.markdown_path,
     }
+    return build_response(params, payload)
 
 
 # ---------------------------------------------------------------------------
