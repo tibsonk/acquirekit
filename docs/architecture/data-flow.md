@@ -12,6 +12,10 @@ flowchart LR
     ParentBaseline[Parent Baseline] --> M2
     ParentBaseline --> M3
 
+    OrgState[Parent Organization\n+ Control Tower] -->|collect-org| LZ[Landing-zone check]
+    M1 -->|EnvironmentInventory| LZ
+    LZ -->|LandingZoneReport| M4
+
     M2 -->|SecurityScorecard| M4[Module 4: Merge Plan Generation\n Claude on Bedrock]
     M3 -->|ConflictReport| M4
 
@@ -33,6 +37,8 @@ flowchart LR
 
 4. **Module 3 (Conflict Detection)**: Receives the `EnvironmentInventory` and compares it against the `Parent Baseline` infrastructure (CIDR ranges, naming conventions, IAM policies). Produces a `ConflictReport` identifying overlaps and contradictions.
 
-5. **Module 4 (Merge Plan Generation)**: Uses Claude on Amazon Bedrock to synthesize the `SecurityScorecard` and `ConflictReport` into a phased `MergePlan` with prioritized remediation steps.
+5. **Landing-zone check** (optional): reads the parent Organization and Control Tower and the acquired account's state, and produces a `LandingZoneReport` (findings and a suggested target OU). See [Landing-zone check](landing-zone.md).
+
+5. **Module 4 (Merge Plan Generation)**: Uses Claude on Amazon Bedrock to synthesize the `SecurityScorecard`, `ConflictReport` and (when present) `LandingZoneReport` into a phased `MergePlan` with prioritized remediation steps.
 
 6. **Module 5 (Integration Tracker)**: Takes the `MergePlan` and monitors remediation progress by polling AWS Config and CloudTrail for compliance signals. Outputs a `TrackerStatus` dashboard showing completion status per action item.

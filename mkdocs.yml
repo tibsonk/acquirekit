@@ -51,6 +51,7 @@ nav:
       - Overview: ARCHITECTURE.md
       - Data flow: architecture/data-flow.md
       - AgentCore design: architecture/agentcore.md
+      - Landing-zone check: architecture/landing-zone.md
       - IAM trust model: architecture/iam-trust-model.md
       - Module interactions: architecture/module-interactions.md
       - Diagram sources: architecture/README.md

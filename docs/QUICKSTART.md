@@ -47,26 +47,34 @@ Pick a long random ExternalId (at least 16 characters) and keep it secret.
 
 ```bash
 export PARENT_ACCOUNT_ID=111111111111
-export DISCOVERY_ROLE_ARN=arn:aws:iam::111111111111:role/AcquireKitDiscoveryRole
+export OPERATOR_ROLE_ARN=arn:aws:iam::111111111111:role/MyOperatorRole   # the role you run the CLI as
+export DISCOVERY_ROLE_ARN=""   # set to the AcquireKitDiscoveryRole ARN to use the deployed agent
+export TRACKER_ROLE_ARN=""
 export EXTERNAL_ID="$(openssl rand -hex 16)"
 # Run with credentials for the ACQUIRED account:
 deploy/scripts/setup_cross_account_role.sh
 ```
 
 The script prints the role ARN. The template is `acquirekit/iam/acquired_role.yaml`. Read it before you deploy.
-`DISCOVERY_ROLE_ARN` is the principal in the parent account that is allowed to assume the role. If you
-run from your own CLI session, use the ARN of that role instead. Set `TRACKER_ROLE_ARN` too if the Integration Tracker should read the account.
+The role trusts a list of principals in the parent account: `OPERATOR_ROLE_ARN` (your CLI role),
+`DISCOVERY_ROLE_ARN` and `TRACKER_ROLE_ARN` (the deployed agent's Lambda roles). Each one you set must exist.
+The script joins them into the template parameter `TrustedRoleArns`.
+Put the ExternalId in `ACQUIREKIT_EXTERNAL_ID` or a file read with `--external-id-file`, not in
+`--external-id`: a flag value shows in the process list and in shell history.
 
 ### 2. Scan the acquired account
 
 Run with parent-account credentials. Set `ACQUIREKIT_REGION` if you do not use `us-east-1`
-(see `.env.example`).
+(see `.env.example`). The commands below read the ExternalId from the environment:
+
+```bash
+export ACQUIREKIT_EXTERNAL_ID="$EXTERNAL_ID"
+```
 
 ```bash
 acquirekit discover \
   --target-account 222222222222 \
   --role-arn arn:aws:iam::222222222222:role/AcquireKitReadOnlyRole \
-  --external-id "$EXTERNAL_ID" \
   --output-dir ./outputs
 ```
 
@@ -90,7 +98,6 @@ Or do it all at once, scan included:
 ```bash
 acquirekit run --target-account 222222222222 \
   --role-arn arn:aws:iam::222222222222:role/AcquireKitReadOnlyRole \
-  --external-id "$EXTERNAL_ID" \
   --parent-inventory ./parent-outputs/inventory.json \
   --parent-account-id 111111111111
 ```
@@ -115,15 +122,37 @@ Add `--token-budget 50000` to a real run to refuse it when the worst case is ove
 ### Many accounts (AWS Organizations)
 
 Deploy `acquirekit/iam/stackset_role.yaml` as a StackSet to the member accounts, with the same
-ExternalId everywhere. Then, with credentials for the Organizations management account:
+ExternalId everywhere and your parent operator role in `TrustedRoleArns`. Deploy
+`acquired_role.yaml` in the acquired management account too, so you can list the members from the parent:
 
 ```bash
-acquirekit discover-org --external-id "$EXTERNAL_ID" --output-dir ./org-outputs
+acquirekit discover-org --org-account <ACQUIRED_MANAGEMENT_ACCOUNT_ID> --output-dir ./org-outputs
 ```
+
+Two hops: your role assumes `AcquireKitReadOnlyRole` in the management account only to call
+`organizations:ListAccounts`, then assumes the role in each member. Without `--org-account` the
+command lists the accounts with your own credentials, which must then be a role inside the acquired
+Organization's management (or delegated administrator) account.
 
 You get one inventory per account in `./org-outputs/<account-id>/` and an `index.md`.
 An account that fails (no role, wrong ExternalId) is logged and skipped. Use `--exclude` to
 leave accounts out.
+
+### Can the account join your Organization or Control Tower?
+
+```bash
+acquirekit landing-zone collect-org --output-dir ./outputs      # parent management account credentials
+acquirekit landing-zone collect-account --target-account 222222222222 \
+  --role-arn arn:aws:iam::222222222222:role/AcquireKitReadOnlyRole \
+  --inventory ./outputs/inventory.json --output-dir ./outputs
+acquirekit landing-zone check --inventory ./outputs/inventory.json \
+  --org-snapshot ./outputs/organization_snapshot.json \
+  --account-state ./outputs/account_state.json --output-dir ./outputs
+```
+
+The report lists findings with a severity and a fix, and a suggested target OU. Give
+`--org-snapshot` and `--account-state` to `acquirekit run` to put it in the merge plan and in
+`report.html`. Details: [Landing-zone check](architecture/landing-zone.md).
 
 ### Helpers
 

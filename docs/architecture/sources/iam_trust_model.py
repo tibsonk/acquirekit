@@ -28,6 +28,7 @@ with Diagram(
         gateway_role = IAMRole("AcquireKit\nGatewayRole\n(invoke 5 Lambdas)")
         lambda_svc = Lambda("lambda.amazonaws.com")
         disc_role = IAMRole("AcquireKit DiscoveryRole\nand TrackerRole")
+        operator_role = IAMRole("Operator role\n(CLI scans)")
         sts = IdentityAndAccessManagementIamAWSSts("AWS STS\n(session <= 1 h)")
     with Cluster("Acquired account", graph_attr=ACQUIRED_CLUSTER):
         stack = Cloudformation("Customer-deployed\nstack")
@@ -38,6 +39,7 @@ with Diagram(
     agentcore >> Edge(label="trusted by") >> gateway_role
     lambda_svc >> Edge(label="trusted by") >> disc_role
     disc_role >> Edge(label="AssumeRole") >> sts
+    operator_role >> Edge(label="AssumeRole\n(TrustedRoleArns)") >> sts
     sts >> Edge(label="  + ExternalId", color="#D13212", penwidth="2") >> ro_role
     stack >> Edge(label="creates") >> ro_role
     ro_role >> Edge(label="allows", tailport="s") >> allow

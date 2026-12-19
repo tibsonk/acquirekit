@@ -10,6 +10,7 @@ flowchart TB
         GatewayRole["AcquireKitGatewayRole\n(invoke the 5 tool Lambdas)"]
         LambdaSvc["lambda.amazonaws.com"]
         ToolRoles["AcquireKitDiscoveryRole\nAcquireKitTrackerRole"]
+        OperatorRole["Operator role\n(CLI scans)"]
     end
 
     subgraph acquired["Acquired Account"]
@@ -20,6 +21,7 @@ flowchart TB
     AgentCore -- "Trusted by\n(SourceAccount + SourceArn)" --> RuntimeRole
     AgentCore -- "Trusted by\n(SourceAccount + SourceArn)" --> GatewayRole
     LambdaSvc -- "Trusted by" --> ToolRoles
+    OperatorRole -- "sts:AssumeRole\n+ ExternalId" --> ReadOnly
     ToolRoles -- "sts:AssumeRole\n+ ExternalId\n(1-hour session limit)" --> ReadOnly
     ReadOnly -- "SecurityAudit\n+ ViewOnlyAccess" --> Resources
     ReadOnly -. "Explicit Deny:\niam:Create*, ec2:Run*,\ns3:Put*, rds:Delete*,\nall mutating actions" .-> Resources
@@ -30,7 +32,7 @@ flowchart TB
 ## Trust Chain Summary
 
 1. **AgentCore** (`bedrock-agentcore.amazonaws.com`) is trusted by `AcquireKitAgentCoreRuntimeRole` and `AcquireKitGatewayRole`. Both trust policies require `aws:SourceAccount`. The Runtime role may call Bedrock (one Claude model and the Guardrail) and the Gateway. The Gateway role may invoke the five tool functions. Neither role has `sts:AssumeRole`.
-2. **Lambda** is trusted by `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole`. Only these two roles assume `AcquireKitReadOnlyRole` in the acquired account, using `sts:AssumeRole` with a required `ExternalId` condition. The ExternalId is read from Secrets Manager by account alias; the model never sees it. STS sessions are limited to **1 hour** maximum duration.
+2. **Lambda** is trusted by `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole`. Only these two roles, and any operator role you add to `TrustedRoleArns`, assume `AcquireKitReadOnlyRole` in the acquired account, using `sts:AssumeRole` with a required `ExternalId` condition. The ExternalId is read from Secrets Manager by account alias; the model never sees it. STS sessions are limited to **1 hour** maximum duration.
 3. **ReadOnlyRole** grants access to AWS resources through two AWS managed policies:
    - `SecurityAudit` - read access to security configuration
    - `ViewOnlyAccess` - read access to resource metadata

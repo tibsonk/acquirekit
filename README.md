@@ -20,8 +20,9 @@ acquirekit report --input-dir ./demo-output   # one combined report.html
 acquirekit discover \
   --output-dir ./outputs \
   --target-account <ACQUIRED_ACCOUNT_ID> \
-  --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_ID>:role/AcquireKitReadOnlyRole \
-  --external-id <YOUR_EXTERNAL_ID>
+  --role-arn arn:aws:iam::<ACQUIRED_ACCOUNT_ID>:role/AcquireKitReadOnlyRole
+# The ExternalId comes from ACQUIREKIT_EXTERNAL_ID or --external-id-file.
+# --external-id <value> also works, but a flag value shows in the process list.
 ```
 
 ### Commands
@@ -30,7 +31,8 @@ acquirekit discover \
 |---|---|
 | `acquirekit demo` | Offline run on sample data |
 | `acquirekit discover` | Module 1 on one account |
-| `acquirekit discover-org` | Scan every account in an AWS Organization |
+| `acquirekit discover-org` | Scan every account in an AWS Organization. `--org-account` lists the members through a role in the acquired management account (two-hop), so a parent operator can scan an acquired Organization |
+| `acquirekit landing-zone` | Check whether an account can join your Organization or Control Tower landing zone: OUs, SCPs, RCPs, controls, root user, Config, GuardDuty. Suggests a target OU. Read-only |
 | `acquirekit run` | Run the pipeline. `--dry-run` shows the plan and cost, `--token-budget` caps Bedrock tokens |
 | `acquirekit report` | Build one combined `report.html` from the module outputs. [Sample](examples/sample-output/report.html) |
 | `acquirekit role-link` | Print a Launch Stack link for the customer role |
@@ -52,6 +54,7 @@ Any tool works, or none. All rules are in [AGENTS.md](AGENTS.md). Pointer files 
 | 3. Conflicts | `acquirekit-conflicts` | Detect CIDR overlaps, naming collisions, IAM contradictions | `ConflictReport` (JSON + MD) |
 | 4. Merge Plan | `acquirekit-plan` | AI-generated phased integration roadmap | `MergePlan` (JSON + MD + Mermaid) |
 | 5. Tracker | `acquirekit-track` | Monitor remediation progress via AWS Config | `TrackerStatus` (JSON + MD) |
+| Landing-zone check (feeds 4) | `acquirekit landing-zone` | Readiness of the account for an Organization or Control Tower landing zone | `LandingZoneReport` (JSON + MD) |
 
 ## Module Status
 
@@ -62,6 +65,7 @@ Any tool works, or none. All rules are in [AGENTS.md](AGENTS.md). Pointer files 
 | 3. Conflicts | Yes | Yes | No (pure computation on inventories) |
 | 4. Merge Plan | Yes | Yes (Bedrock calls mocked) | No |
 | 5. Tracker | Yes | Yes | No |
+| Landing-zone check | Yes | Yes (Organizations with moto, Control Tower with a fake client) | No |
 
 The CDK stacks and deploy scripts have unit tests only and have not been deployed. Deploying needs no Docker: the agent ships as an AgentCore direct code deployment zip built with pip, and [AWS CloudShell](docs/DEPLOYMENT_AGENT_GUIDE.md) works as the deploy host (`deploy/scripts/deploy_cloudshell.sh`). Treat all modules as pre-release and review the IAM templates before use.
 

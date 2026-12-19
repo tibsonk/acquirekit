@@ -19,6 +19,7 @@ Deploy the CloudFormation template (`acquirekit/iam/acquired_role.yaml`) in your
 | Parameter | Description |
 |-----------|-------------|
 | `ParentAccountId` | The AcquireKit parent account ID (provided by your integration contact) |
+| `TrustedRoleArns` | Comma-separated role ARNs in the parent account that may assume the role (your integration contact gives them: the operator role, and for the deployed agent `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole`). These roles must already exist in the parent account |
 | `ExternalId` | The unique ID from Step 1 |
 
 Deployment takes approximately 2 minutes and creates a single IAM role.

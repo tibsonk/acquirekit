@@ -50,6 +50,9 @@ flowchart TD
         M_IN --> M_PROC --> M_OUT
     end
 
+    LZ_OUT[/"Landing-zone check (optional)\nLandingZoneReport"/]
+    LZ_OUT --> M_IN
+
     %% Module 5: Tracker
     subgraph "Module 5: Tracker"
         direction LR

@@ -22,6 +22,8 @@ NOT_PATHS = {"acquirekit/external-id"}
 SKIP_DOCS = {"CHANGELOG.md"}
 # Directories the tools create; they are not tracked.
 GENERATED = ("outputs", "demo-output", "site", "cdk.out", "build", "dist", ".venv")
+# Build output that is git-ignored, so it is never in the tracked file list.
+BUILD_OUTPUT = frozenset({"deploy/cdk/cdk.out", "deploy/cdk/.agent-package"})
 _TOKEN = re.compile(r"`([^`\n]+)`")
 _LINE_SUFFIX = re.compile(r":\d+(-\d+)?$")
 
@@ -39,6 +41,8 @@ def tracked_files(root: Path) -> list[str]:
 
 def _exists(token: str, files: list[str], dirs: set[str]) -> bool:
     token = token.rstrip("/")
+    if token in BUILD_OUTPUT:
+        return True
     if "*" in token:
         return any(fnmatch.fnmatch(f, token) for f in files)
     return token in files or token in dirs

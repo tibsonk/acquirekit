@@ -45,8 +45,8 @@ Their definitions live in `acquirekit/iam/` (CloudFormation JSON and YAML, custo
 | `AcquireKitAgentCoreRuntimeRole` | Parent | `bedrock-agentcore.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` (AgentCore resources in this account and region) | Read its code package (zip mode: `s3:GetObject` on the one object) or pull its image (container mode), write its own logs, X-Ray, `cloudwatch:PutMetricData` (namespace `bedrock-agentcore`), `bedrock:InvokeModel*` on the one Claude model and its inference profile, `bedrock:ApplyGuardrail` on the AcquireKit Guardrail, `bedrock-agentcore:InvokeGateway` on the AcquireKit Gateway. No `sts:AssumeRole` | Runs the agent. It cannot reach an acquired account |
 | `AcquireKitGatewayRole` | Parent | `bedrock-agentcore.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` of `gateway/acquirekit-gateway-*` | `lambda:InvokeFunction` on the five tool functions only | Lets the Gateway call the tools |
 | `AcquireKitDiscoveryRole`, `AcquireKitTrackerRole` and three more | Parent | `lambda.amazonaws.com` | One role per tool Lambda. Only discovery and tracker may `sts:AssumeRole`, only into `AcquireKitReadOnlyRole` of the listed accounts | The tools do the cross-account work |
-| `AcquireKitParentReaderRole` | Parent | The discovery Lambda role | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Reads the parent account to build the baseline inventory without write access |
-| `AcquireKitReadOnlyRole` | Acquired | `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole` (the Lambda roles), only with the matching `sts:ExternalId` (minimum 16 characters) and `aws:PrincipalAccount` = the parent account. Sessions last at most 1 hour | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Lets AcquireKit read the acquired account. The customer deploys it and can delete it at any time |
+| `AcquireKitParentReaderRole` | Parent | The discovery Lambda role | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Reads the parent account to build the baseline inventory without write access. Also holds `organizations:Describe*`, `organizations:List*`, `controltower:Get*` and `controltower:List*` for the landing-zone check; deploy it in the Organization management account for that check |
+| `AcquireKitReadOnlyRole` | Acquired | every role in `TrustedRoleArns` (the operator role and, for the agent, `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole`), only with the matching `sts:ExternalId` (minimum 16 characters) and `aws:PrincipalAccount` = the parent account. Sessions last at most 1 hour | `SecurityAudit` and `ViewOnlyAccess`, plus the Deny statements below | Lets AcquireKit read the acquired account. The customer deploys it and can delete it at any time |
 
 Deny statements on both reader roles (do not weaken them):
 
@@ -190,7 +190,7 @@ deploy/scripts/deploy_cloudshell.sh --check     # prerequisites only, changes no
 deploy/scripts/deploy_cloudshell.sh             # install, bootstrap if needed, deploy
 ```
 
-The script makes a venv in `~/.acquirekit-venv`, runs `pip install -e ".[deploy]"`, checks for the `CDKToolkit` stack and runs `npx aws-cdk@2 bootstrap` when it is missing, then calls `deploy_agent.sh`. It stops with a plain message when Python, Node.js, the AWS CLI, 800 MB of free space in `$HOME`, credentials or the inputs are missing. `--yes` skips the IAM-change approval prompt. The CloudShell identity needs the permissions in section 4. CloudShell keeps `$HOME` (1 GB) between sessions and deletes inactive sessions' other files; re-run the script after a restart.
+The script makes a venv in `~/.acquirekit-venv`, runs `pip install -e ".[deploy]"`, checks for the `CDKToolkit` stack and runs `npx aws-cdk@2 bootstrap` when it is missing, then calls `deploy_agent.sh`. It stops with a plain message when Python, Node.js, the AWS CLI, 850 MB of free space in `$HOME`, credentials or the inputs are missing. `--yes` skips the IAM-change approval prompt. `--clean` deletes `deploy/cdk/cdk.out`, `deploy/cdk/.agent-package` and the pip cache first, which frees about 250 MB. CloudShell's default `python3` is 3.9: run `sudo dnf install -y python3.12` first. The CloudShell identity needs the permissions in section 4. CloudShell keeps `$HOME` (1 GB) between sessions and deletes inactive sessions' other files; re-run the script after a restart.
 
 ```text
  browser ─> CloudShell ─ git clone ─> venv (pip install) ─> npx aws-cdk bootstrap / deploy
@@ -203,6 +203,9 @@ The script makes a venv in `~/.acquirekit-venv`, runs `pip install -e ".[deploy]
 ```bash
 export EXTERNAL_ID="$(openssl rand -hex 16)"
 export PARENT_ACCOUNT_ID="$ACQUIREKIT_PARENT_ACCOUNT_ID"
+# The role trusts a list (TrustedRoleArns). By default: the two Lambda roles. Add your own
+# operator role to scan from the CLI too:
+export OPERATOR_ROLE_ARN="<PARENT_OPERATOR_ROLE_ARN>"   # optional
 export DISCOVERY_ROLE_ARN="arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitDiscoveryRole"
 export TRACKER_ROLE_ARN="arn:aws:iam::${PARENT_ACCOUNT_ID}:role/AcquireKitTrackerRole"
 aws sts get-caller-identity          # Account must be <ACQUIRED_ACCOUNT_ID>

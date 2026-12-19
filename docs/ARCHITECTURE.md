@@ -15,7 +15,9 @@ The agent runs on Amazon Bedrock AgentCore Runtime and calls five Lambda tools t
 ## Cross-Account Access Pattern
 
 1. Customer deploys `AcquireKitReadOnlyRole` via CloudFormation in their acquired account
-2. The parent-account `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole` (the Lambda execution roles of those two tools) assume that role with ExternalId. The agent itself cannot.
+2. The parent-account `AcquireKitDiscoveryRole` and `AcquireKitTrackerRole` (the Lambda execution roles of those two tools) assume that role with ExternalId, and so can any operator role listed in the role's `TrustedRoleArns`. The agent itself cannot. For an acquired Organization, `discover-org --org-account` first assumes the role in the Organization's management account to list the members (two hops).
+
+The optional [landing-zone check](architecture/landing-zone.md) reads the parent Organization and Control Tower and the acquired account, and feeds the merge plan.
 3. STS sessions limited to 1 hour; refreshed as needed
 4. All API calls are read-only — explicit Deny on mutating actions
 

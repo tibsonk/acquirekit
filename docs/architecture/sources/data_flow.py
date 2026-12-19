@@ -3,7 +3,7 @@
 from diagrams import Cluster, Diagram, Edge
 from diagrams.aws.compute import Lambda
 from diagrams.aws.general import User
-from diagrams.aws.management import Cloudtrail, Config
+from diagrams.aws.management import Cloudtrail, Config, ControlTower, Organizations
 from diagrams.aws.ml import Bedrock
 from diagrams.aws.storage import S3
 
@@ -26,7 +26,13 @@ with Diagram(
     ):
         cfg = Config("Config")
         trail = Cloudtrail("CloudTrail")
+    with Cluster(
+        "Parent organization (read-only)", graph_attr={"bgcolor": "#E8F3FA", "pencolor": "#147EBA"}
+    ):
+        orgs = Organizations("Organizations\n(OUs, SCPs, RCPs)")
+        ct = ControlTower("Control Tower\n(controls, baselines)")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
+        lz = Lambda("Landing-zone check")
         m1 = Lambda("1 Discovery")
         m3 = Lambda("3 Conflicts")
         m2 = Lambda("2 Security")
@@ -37,6 +43,10 @@ with Diagram(
     m1 >> Edge(label="EnvironmentInventory") >> m3
     m2 >> Edge(label="SecurityScorecard") >> m4
     m3 >> Edge(label="ConflictReport") >> m4
+    orgs >> Edge(style="dashed", label="OrganizationSnapshot") >> lz
+    ct >> Edge(style="dashed") >> lz
+    m1 >> Edge(label="EnvironmentInventory") >> lz
+    lz >> Edge(label="LandingZoneReport") >> m4
     m4 >> Edge(label="MergePlan") >> m5
     m4 >> Edge(label="prompt / plan", style="dashed", constraint="false") >> model
     m2 >> Edge(label="prompt / findings", style="dashed", constraint="false") >> model
