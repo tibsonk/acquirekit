@@ -34,17 +34,16 @@ class IamCollector:
     Walks IAM in two top-level steps:
 
     1. ``iam.list_roles`` (paginated) → flat list of role payloads. Each
-       role is then enriched with four per-role calls:
+       role is then enriched with three per-role calls:
 
-       * ``iam.get_role`` — returns ``AssumeRolePolicyDocument`` as a dict
+       * ``iam.get_role`` — also returns ``RoleLastUsed`` (``LastUsedDate``, ``Region``).
+         It returns ``AssumeRolePolicyDocument`` as a dict
          (``list_roles`` returns it URL-encoded), plus role tags and
          metadata. Calling ``get_role`` is the simplest way to obtain the
          decoded trust policy without ``urllib.parse.unquote`` /
          ``json.loads`` plumbing.
        * ``iam.list_attached_role_policies`` — managed-policy ARNs.
        * ``iam.list_role_policies`` — inline-policy names.
-       * ``iam.get_role_last_used`` — ``RoleLastUsed.LastUsedDate`` and
-         ``Region`` for the security scorecard.
 
        Each enrichment call is independently defensive: a failure emits one
        :class:`PartialDataWarning` and leaves the corresponding fields
@@ -247,16 +246,13 @@ class IamCollector:
             )
             warnings.extend(inline_warnings)
 
-            # 2d. get_role_last_used → LastUsedDate + Region.
-            last_used_response = _iam_safe_call(
-                client=client,
-                operation="get_role_last_used",
-                kwargs={"RoleName": role_name},
-                resource_id=role_name,
-                warnings=warnings,
-            )
-            if isinstance(last_used_response, dict):
-                last_used_block = last_used_response.get("RoleLastUsed")
+            # 2d. LastUsedDate + Region come from ``get_role`` (``Role.RoleLastUsed``).
+            # There is no ``iam.get_role_last_used`` API.
+            if isinstance(get_role_response, dict):
+                role_block = get_role_response.get("Role")
+                last_used_block = (
+                    role_block.get("RoleLastUsed") if isinstance(role_block, dict) else None
+                )
                 if isinstance(last_used_block, dict):
                     raw_date = last_used_block.get("LastUsedDate")
                     if isinstance(raw_date, datetime):
@@ -372,8 +368,7 @@ def _iam_safe_call(
 ) -> Any:
     """Invoke a non-paginated IAM API call defensively.
 
-    The four per-role enrichment calls (``get_role``, ``get_role_last_used``,
-    plus any future addition) are all single-shot ``Describe`` / ``Get``
+    The per-role enrichment calls (``get_role`` and any future addition) are all single-shot ``Describe`` / ``Get``
     operations. Wrap them so failures convert to one
     :class:`PartialDataWarning` per call and leave the calling field at
     its default value. Returns the raw API response on success or

@@ -245,6 +245,12 @@ def test_collector_emits_resource_type(scan: Any, resource_type: str) -> None:
     assert resource_type in types, f"{resource_type} missing; got {sorted(types)}"
 
 
+def test_iam_role_enrichment_makes_no_unknown_api_call(scan: Any) -> None:
+    """Live bug: a call to the non-existent ``iam.get_role_last_used`` warned once per role."""
+    bad = [w for w in scan.inventory.warnings if w.service == "iam"]
+    assert bad == []
+
+
 def test_s3_bucket_details_are_collected(scan: Any) -> None:
     bucket = next(r for r in scan.inventory.resources if r.resource_id == "ak-bucket-one")
     assert bucket.region == _REGION
