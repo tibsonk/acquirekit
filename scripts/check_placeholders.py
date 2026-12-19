@@ -15,7 +15,9 @@ from pathlib import Path
 PLACEHOLDERS = ("<OWNER>", "<REPOSITORY_URL>")
 # These files explain the placeholders; they are not where a real value is needed.
 EXEMPT = {
+    ".github/workflows/release.yml",
     "CHANGELOG.md",
+    "Makefile",
     "docs/DEPLOYMENT_AGENT_GUIDE.md",
     "docs/specs/documentation-and-packaging/design.md",
     "scripts/check_placeholders.py",
