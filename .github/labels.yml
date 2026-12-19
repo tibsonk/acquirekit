@@ -1,0 +1,15 @@
+- {name: bug, color: d73a4a, description: Something is broken}
+- {name: enhancement, color: a2eeef, description: New feature or request}
+- {name: documentation, color: 0075ca, description: Docs only}
+- {name: question, color: d876e3, description: Needs more information}
+- {name: security, color: b60205, description: Security related}
+- {name: dependencies, color: 0366d6, description: Dependency update}
+- {name: github-actions, color: 000000, description: Workflow update}
+- {name: good first issue, color: 7057ff, description: Good for new contributors}
+- {name: help wanted, color: 008672, description: Maintainers want help}
+- {name: breaking-change, color: e99695, description: Changes public behaviour}
+- {name: module:discovery, color: c5def5, description: Module 1}
+- {name: module:security, color: c5def5, description: Module 2}
+- {name: module:conflicts, color: c5def5, description: Module 3}
+- {name: module:merge-plan, color: c5def5, description: Module 4}
+- {name: module:tracker, color: c5def5, description: Module 5}
