@@ -190,16 +190,19 @@ def test_optional_permissions_boundary(name: str) -> None:
 
 
 def test_no_new_allow_in_customer_role(acquired: dict[str, Any]) -> None:
-    """The customer role grants through the two AWS read-only managed policies and one Allow.
+    """The customer role grants through the two AWS read-only managed policies and two Allows.
 
-    The one Allow is ``ce:GetCostAndUsage``, which neither managed policy grants.
+    The Allows are ``ce:GetCostAndUsage`` and ``resource-explorer-2:Search``, which neither
+    managed policy grants.
     """
     props = _role(acquired, "AcquireKitReadOnlyRole")
     stmts = [s for p in props["Policies"] for s in p["PolicyDocument"]["Statement"]]
     allows = [s for s in stmts if s["Effect"] != "Deny"]
-    assert allows == [
-        {"Sid": "AllowCostRead", "Effect": "Allow", "Action": "ce:GetCostAndUsage", "Resource": "*"}
+    assert [(s["Sid"], s["Action"]) for s in allows] == [
+        ("AllowCostRead", "ce:GetCostAndUsage"),
+        ("AllowResourceExplorerSearch", "resource-explorer-2:Search"),
     ]
+    assert all(s["Resource"] == "*" for s in allows)
     assert any(s["Effect"] == "Deny" for s in stmts)
 
 

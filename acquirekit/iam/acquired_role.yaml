@@ -262,14 +262,18 @@ Resources:
                   - 'cloudformation:GetTemplate'
                   - 'codebuild:BatchGetProjects'
                   - 'states:DescribeStateMachine'
-        # SecurityAudit and ViewOnlyAccess do not grant Cost Explorer.
-        - PolicyName: AcquireKitCostRead
+        # SecurityAudit and ViewOnlyAccess grant neither Cost Explorer nor Resource Explorer search.
+        - PolicyName: AcquireKitExtraRead
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
               - Sid: AllowCostRead
                 Effect: Allow
                 Action: 'ce:GetCostAndUsage'
+                Resource: '*'
+              - Sid: AllowResourceExplorerSearch
+                Effect: Allow
+                Action: 'resource-explorer-2:Search'
                 Resource: '*'
       Tags:
         - Key: Project
