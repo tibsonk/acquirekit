@@ -17,6 +17,7 @@ GRAPH_ATTR = {
     "nodesep": "0.8",
     "ranksep": "1.0",
     "bgcolor": "white",
+    "splines": "spline",  # ortho cannot place edge labels; they float away from the edge
 }
 NODE_ATTR = {"fontname": "Helvetica", "fontsize": "13"}
 EDGE_ATTR = {"fontname": "Helvetica", "fontsize": "12"}

@@ -23,7 +23,7 @@ with Diagram("AcquireKit: IAM trust model", filename=str(OUT_DIR / "iam-trust-mo
         deny = IdentityAndAccessManagementIamPermissions("Inline Deny:\nwrites and secret reads")
     bedrock >> Edge(label="trusted by") >> exec_role
     exec_role >> Edge(label="AssumeRole") >> sts
-    sts >> Edge(label="+ ExternalId", color="#D13212", penwidth="2") >> ro_role
+    sts >> Edge(label="  + ExternalId", color="#D13212", penwidth="2") >> ro_role
     stack >> Edge(label="creates") >> ro_role
-    ro_role >> Edge(label="allows") >> allow
-    ro_role >> Edge(label="denies", color="#D13212") >> deny
+    ro_role >> Edge(label="allows", tailport="s") >> allow
+    ro_role >> Edge(label="denies", color="#D13212", tailport="e") >> deny

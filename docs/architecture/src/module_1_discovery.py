@@ -24,7 +24,7 @@ with Diagram("AcquireKit: Module 1 discovery", filename=str(OUT_DIR / "module-1-
         sts = IdentityAndAccessManagementIamAWSSts("AWS STS")
     with Cluster("Acquired account", graph_attr=ACQUIRED_CLUSTER):
         role = IAMRole("AcquireKit\nReadOnlyRole")
-        with Cluster("Per-region collectors"):
+        with Cluster("Per-region collectors", graph_attr={"labeljust": "l"}):
             regional = [EC2("EC2"), VPC("VPC"), RDS("RDS"), Lambda("Lambda"), ECS("ECS"),
                         EKS("EKS"), Cloudformation("CloudFormation")]
         with Cluster("Global collectors"):
@@ -32,6 +32,6 @@ with Diagram("AcquireKit: Module 1 discovery", filename=str(OUT_DIR / "module-1-
     cli_user >> scanner
     agent >> scanner
     scanner >> sts
-    sts >> Edge(label="AssumeRole + ExternalId", color="#D13212", penwidth="2") >> role
+    sts >> Edge(label="  AssumeRole + ExternalId", color="#D13212", penwidth="2") >> role
     for n in regional + glob:
-        role >> Edge(style="dashed", color="#147EBA") >> n
+        role >> Edge(style="dashed", color="#147EBA", tailport="s") >> n

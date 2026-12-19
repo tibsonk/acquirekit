@@ -19,8 +19,8 @@ with Diagram("AcquireKit: data flow", filename=str(OUT_DIR / "data-flow"),
         trail = Cloudtrail("CloudTrail")
     with Cluster("Parent account", graph_attr=PARENT_CLUSTER):
         m1 = Lambda("1 Discovery")
-        m2 = Lambda("2 Security")
         m3 = Lambda("3 Conflicts")
+        m2 = Lambda("2 Security")
         m4 = Lambda("4 Merge plan")
         m5 = Lambda("5 Tracker")
         model = Bedrock("Claude Sonnet")
@@ -29,8 +29,8 @@ with Diagram("AcquireKit: data flow", filename=str(OUT_DIR / "data-flow"),
     m2 >> Edge(label="SecurityScorecard") >> m4
     m3 >> Edge(label="ConflictReport") >> m4
     m4 >> Edge(label="MergePlan") >> m5
-    m4 >> Edge(label="prompt / plan", style="dashed") >> model
-    m2 >> Edge(label="prompt / findings", style="dashed") >> model
+    m4 >> Edge(label="prompt / plan", style="dashed", constraint="false") >> model
+    m2 >> Edge(label="prompt / findings", style="dashed", constraint="false") >> model
     cfg >> Edge(style="dashed") >> m1
     cfg >> Edge(style="dashed", label="status") >> m5
     trail >> Edge(style="dashed") >> m5
