@@ -2,7 +2,7 @@
 # Deploy AcquireKit from AWS CloudShell: a browser tab and nothing installed locally.
 #
 # In CloudShell (signed in to the PARENT account, in the Region you want):
-#   git clone <REPOSITORY_URL> acquirekit && cd acquirekit
+#   git clone https://github.com/tibsonk/acquirekit.git acquirekit && cd acquirekit
 #   ACQUIREKIT_ACQUIRED_ACCOUNT_IDS=<ACQUIRED_ACCOUNT_ID>[,<ACQUIRED_ACCOUNT_ID>...] \
 #   deploy/scripts/deploy_cloudshell.sh
 #

@@ -185,7 +185,7 @@ Nothing is installed on your computer. CloudShell has Python, Node.js, git and t
 3. Clone and run:
 
 ```bash
-git clone <REPOSITORY_URL> acquirekit && cd acquirekit
+git clone https://github.com/tibsonk/acquirekit.git acquirekit && cd acquirekit
 export ACQUIREKIT_ACQUIRED_ACCOUNT_IDS=<ACQUIRED_ACCOUNT_ID>   # comma-separated for several
 deploy/scripts/deploy_cloudshell.sh --check     # prerequisites only, changes nothing
 deploy/scripts/deploy_cloudshell.sh             # install, bootstrap if needed, deploy

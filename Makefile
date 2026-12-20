@@ -11,7 +11,7 @@ help:
 	@echo "  check       Lint, type-check and test (what CI runs)"
 	@echo "  diagrams    Render docs/architecture/sources/*.py to docs/images/ (needs Pillow: pip install -e .[docs])"
 	@echo "  demo        Offline demo on sample data; reports go to ./demo-output/"
-	@echo "  check-placeholders  Fail if <OWNER> or <REPOSITORY_URL> is still in a file (the release job runs it)"
+	@echo "  check-placeholders  Fail if repository placeholders remain (the release job runs it)"
 	@echo "  publish-check  Release check: placeholders, stray files, IDs, e-mails, paths, size, make check"
 	@echo "  check-docs  Check the paths named in the docs, then build the site (strict)"
 	@echo "  docs        Build the docs site into ./site (mkdocs, strict)"

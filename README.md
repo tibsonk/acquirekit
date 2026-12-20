@@ -12,7 +12,7 @@ AcquireKit is an open-source tool for teams doing M&A AWS integrations. It autom
 ## Quick Start
 
 ```bash
-git clone https://github.com/<OWNER>/acquirekit.git && cd acquirekit
+git clone https://github.com/tibsonk/acquirekit.git && cd acquirekit
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 acquirekit demo        # offline demo, writes ./demo-output/ (see docs/QUICKSTART.md)

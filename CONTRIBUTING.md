@@ -14,7 +14,7 @@ Thank you for your interest in contributing to AcquireKit! This guide covers eve
 2. **Add the upstream remote** so you can pull future changes:
 
    ```bash
-   git remote add upstream git@github.com:<OWNER>/acquirekit.git
+   git remote add upstream git@github.com:tibsonk/acquirekit.git
    ```
 
 3. **Create a feature branch** from `main`:

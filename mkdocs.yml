@@ -3,7 +3,7 @@ site_description: Assess an acquired company's AWS account and plan its merge. R
 docs_dir: docs
 site_dir: site
 # Set repo_url when the repository has a public home.
-# repo_url: https://github.com/<OWNER>/acquirekit
+repo_url: https://github.com/tibsonk/acquirekit
 
 theme:
   name: material

@@ -7,7 +7,7 @@ From install to your first report in about 10 minutes. Part 1 needs no AWS accou
 You need Python 3.11 or newer (tested on 3.11 to 3.15) and git.
 
 ```bash
-git clone https://github.com/<OWNER>/acquirekit.git
+git clone https://github.com/tibsonk/acquirekit.git
 cd acquirekit
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,deploy]"
@@ -177,7 +177,7 @@ sudo dnf install -y python3.12
 3. Run:
 
 ```bash
-git clone https://github.com/<OWNER>/acquirekit.git && cd acquirekit
+git clone https://github.com/tibsonk/acquirekit.git && cd acquirekit
 export ACQUIREKIT_ACQUIRED_ACCOUNT_IDS=222222222222
 deploy/scripts/deploy_cloudshell.sh --check   # checks Python, Node.js, disk, credentials; changes nothing
 deploy/scripts/deploy_cloudshell.sh           # venv, pip install, CDK bootstrap if needed, deploy

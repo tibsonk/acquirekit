@@ -5,6 +5,7 @@ abstract: "Read-only assessment and integration planning for acquired AWS enviro
 type: software
 version: 0.1.0
 license: Apache-2.0
-repository-code: "https://github.com/<OWNER>/acquirekit"
+repository-code: "https://github.com/tibsonk/acquirekit"
 authors:
   - name: "AcquireKit contributors"
+date-released: 2026-12-19
