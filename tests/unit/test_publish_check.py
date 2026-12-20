@@ -52,7 +52,7 @@ def test_clean_repo_passes(tmp_path: Path) -> None:
 def test_flags_each_problem(tmp_path: Path) -> None:
     mod = _load("publish_check")
     files = {
-        "a.md": "id 384756291047 mail me@corp.test path /Users/jane/x key AKIAABCDEFGHIJKLMNOP",
+        "a.md": "id 384756291047 mail me@corp.test path /Users/jane/x key AKIA" + "A" * 16,
         "deploy/cdk/cdk.out/x.json": "{}",
         "b.txt": "x" * 2000,
         "c.md": "https://github.com/<OWNER>/acquirekit",
