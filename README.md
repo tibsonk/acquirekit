@@ -70,7 +70,7 @@ Any tool works, or none. All rules are in [AGENTS.md](AGENTS.md). Pointer files 
 | Landing-zone check | Yes | Yes (Organizations with moto, Control Tower with a fake client) | Yes (Control Tower landing zone, CLI and agent) |
 | Mapping and runbook | Yes | Yes (golden files) | No (offline, uses the outputs above) |
 
-The CDK stacks were deployed once in a test account and the agent ran discovery and the landing-zone check. Deploying needs no Docker: the agent ships as an AgentCore direct code deployment zip built with pip, and [AWS CloudShell](docs/DEPLOYMENT_AGENT_GUIDE.md) works as the deploy host (`deploy/scripts/deploy_cloudshell.sh`). Treat all modules as pre-release and review the IAM templates before use.
+The CDK stacks were deployed once in a test account and the agent ran discovery and the landing-zone check. Deploying needs no Docker: the agent ships as an AgentCore direct code deployment zip built with pip, and [AWS CloudShell](docs/DEPLOYMENT_AGENT_GUIDE.md) works as the deploy host (`deploy/scripts/deploy_cloudshell.sh`). What the live test did not cover: [Known limitations of 0.1.0](docs/LIVE_TEST_PLAN.md#known-limitations-of-010). Treat all modules as pre-release and review the IAM templates before use.
 
 ## Architecture
 

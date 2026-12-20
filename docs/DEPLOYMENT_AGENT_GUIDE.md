@@ -306,4 +306,3 @@ From `.env.example`:
 - Repository URLs contain `<OWNER>` placeholders. Replace them before you publish a fork; `make publish-check` fails while one is left.
 - Proven live: the AgentCore stack deploys (first deploy about 10 minutes), the Runtime starts from the zip (zip runtime), the Runtime role's trust conditions work, and the Gateway invoked the three tools tried (discovery, security, landing-zone) over SigV4. The Runtime MCP client timeout is 900 s, because the security tool takes about a minute.
 - Not proven: the Gateway alarm dimension, the container runtime mode (`-c agentRuntimeMode=container`; Docker was not available), the JWT option, and the merge-plan, conflicts and tracker tools through the Gateway. See `docs/architecture/agentcore.md`.
-- The diagrams use the icon set bundled in the `diagrams` package. Refresh it against the current AWS Architecture Icons when you update the package.

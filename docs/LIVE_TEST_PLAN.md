@@ -1,6 +1,6 @@
 # Live test plan
 
-This plan is for the first runs against real AWS accounts. Its goal is to evaluate individual acquired accounts so they can be merged into a new or existing AWS Organization or Control Tower landing zone. AcquireKit has never run against a real account, so every scenario says what you should see and what counts as a pass.
+This plan is for the first runs against real AWS accounts. Its goal is to evaluate individual acquired accounts so they can be merged into a new or existing AWS Organization or Control Tower landing zone. Every scenario says what you should see and what counts as a pass. The first live run and what it left open are in [Known limitations of 0.1.0](#known-limitations-of-010).
 
 All account IDs below are placeholders. Replace each `<...>` with your own value and keep real IDs, ExternalIds and credentials out of files in this repository.
 
@@ -432,6 +432,19 @@ Event history is per Region. Repeat for each Region the scan covered (all enable
 3. Parent account, if you deployed: `cd deploy/cdk && npx --yes aws-cdk@2 destroy --all -c acquired_account_ids=<ACQUIRED_ACCOUNT_A>`. The outputs bucket and the KMS key are retained by design; empty and delete the bucket and schedule the key for deletion if you are done. Delete the secrets `acquirekit/external-id/`. Delete the CDK asset objects for the agent package in the bootstrap bucket if you want the zip gone.
 4. Delete the S5 and S6 seeds if you have not yet, and the `./live-test` folder.
 5. Confirm nothing is left: `aws cloudformation list-stacks --stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE --query "StackSummaries[?starts_with(StackName, 'AcquireKit')]"` returns an empty list in each account.
+
+## Known limitations of 0.1.0
+
+The first live run used three sandbox accounts. S1, S2, S4 and S7 passed. These items were not proven and ship as known limitations:
+
+| Item | State at 0.1.0 |
+|------|----------------|
+| S3, acquired company with its own Organization | Not run. The two-hop scan through an acquired management account is tested with moto only. |
+| S5, IAM conflicts | 4 of 7 seeds detected (CIDR overlap and naming collisions). The 3 IAM seeds were not created, so their detection and their removal on re-run are unverified live. |
+| S6, permissions boundary | The wrong-ExternalId case passed. Recording boundary-denied calls as warnings is tested with moto only. |
+| AgentCore Gateway | Discovery, security and landing-zone ran through the Gateway. Conflicts, merge plan and tracker ran from the CLI only. |
+| Human review | No account expert has judged a merge plan, runbook or suggested target OU. Review them before you act on them. |
+| Test stacks | The test deployment was built before the last fixes (output encryption, tool timeout). Redeploy from the release before you rerun any scenario. |
 
 ---
 
